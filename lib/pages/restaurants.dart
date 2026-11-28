@@ -387,7 +387,15 @@ class _SubFormState extends State<_SubForm> {
 
   @override
   Widget build(BuildContext context) {
-    final months = ((_end.difference(_start).inDays) / 30.4).round();
+    final durMins = _end.difference(_start).inMinutes;
+    final months = (durMins / (30.4 * 1440)).round();
+    final durLabel = durMins < 60
+        ? '$durMins دقيقة'
+        : durMins < 1440
+            ? 'حوالي ${(durMins / 60).round()} ساعة'
+            : durMins < 30 * 1440
+                ? 'حوالي ${(durMins / 1440).ceil()} يوم'
+                : 'حوالي $months شهر';
     return AlertDialog(
       title: Text('اشتراك ${widget.r['name']}'),
       content: SizedBox(
@@ -425,7 +433,7 @@ class _SubFormState extends State<_SubForm> {
                       onPressed: () => _pick(false), child: Text('إلى: ${dOnly(_end.toIso8601String())}'))),
             ]),
             const SizedBox(height: 8),
-            Text('المدة: حوالي $months شهر', style: const TextStyle(color: Colors.grey)),
+            Text('المدة: $durLabel', style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, children: [
               for (final m in [1, 3, 6, 12])
