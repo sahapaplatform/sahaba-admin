@@ -6,6 +6,10 @@ import 'pages/overview.dart';
 import 'pages/orders.dart';
 import 'pages/restaurants.dart';
 import 'pages/menu.dart';
+import 'pages/modifiers.dart';
+import 'pages/coupons.dart';
+import 'pages/zones.dart';
+
 import 'pages/plans.dart';
 import 'pages/payments.dart';
 import 'pages/audit.dart';
@@ -146,6 +150,9 @@ class _ShellState extends State<Shell> {
     ('الطلبات', Icons.receipt_long_outlined),
     ('المطاعم', Icons.storefront_outlined),
     ('المنيو', Icons.menu_book_outlined),
+    ('إضافات المنيو', Icons.add_circle_outline),
+    ('الكوبونات', Icons.local_offer_outlined),
+    ('مناطق التوصيل', Icons.map_outlined),
     ('الخطط والاشتراكات', Icons.workspace_premium_outlined),
     ('المدفوعات', Icons.payments_outlined),
     ('سجل العمليات', Icons.history),
@@ -162,8 +169,14 @@ class _ShellState extends State<Shell> {
       case 3:
         return MenuPage(key: UniqueKey());
       case 4:
-        return PlansPage(key: UniqueKey());
+        return ModifiersPage(key: UniqueKey());
       case 5:
+        return CouponsPage(key: UniqueKey());
+      case 6:
+        return ZonesPage(key: UniqueKey());
+      case 7:
+        return PlansPage(key: UniqueKey());
+      case 8:
         return PaymentsPage(key: UniqueKey());
       default:
         return AuditPage(key: UniqueKey());

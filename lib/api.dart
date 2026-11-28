@@ -16,6 +16,8 @@ class ApiException implements Exception {
     'RATE_LIMITED': 'طلبات كتيرة، استنى شوية',
     'invalid_credentials': 'الإيميل أو كلمة السر غلط',
     'network': 'مفيش اتصال بالسيرفر',
+    'UPLOAD_FAILED': 'فشل رفع الصورة',
+    'STORAGE_ERROR': 'مشكلة في تخزين الصور',
   };
   String get message => _ar[code] ?? 'خطأ: $code';
   @override
@@ -185,5 +187,17 @@ class Api {
   Future<String> rotateCode(String restaurantId) async {
     final j = await _req('POST', 'restaurants/$restaurantId/rotate-code');
     return (j as Map)['code'] as String;
+  }
+
+  Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
+  Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
+
+  /// Uploads image bytes to the menu-media bucket and returns the public URL.
+  Future<String> uploadImage(String restaurantId, String kind, String ext, List<int> bytes) async {
+    final j = await _req('POST', 'uploads', body: {'restaurant_id': restaurantId, 'kind': kind, 'ext': ext}) as Map;
+    final r = await http.put(Uri.parse(j['upload_url'] as String),
+        headers: {'content-type': j['content_type'] as String, 'x-upsert': 'true'}, body: bytes);
+    if (r.statusCode >= 300) throw ApiException('UPLOAD_FAILED', r.statusCode);
+    return j['public_url'] as String;
   }
 }

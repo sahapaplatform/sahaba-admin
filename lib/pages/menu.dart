@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../common.dart';
+import '../forms.dart';
 
 class MenuPage extends StatefulWidget {
   const MenuPage({super.key});
@@ -9,14 +10,15 @@ class MenuPage extends StatefulWidget {
 }
 
 class _MenuData {
-  final List<Map<String, dynamic>> cats, items, variants;
-  _MenuData(this.cats, this.items, this.variants);
+  final List<Map<String, dynamic>> cats, items, variants, groups;
+  _MenuData(this.cats, this.items, this.variants, this.groups);
 }
 
 class _MenuPageState extends State<MenuPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid;
   Future<_MenuData>? _f;
+  _MenuData? _last;
 
   @override
   void initState() {
@@ -42,120 +44,250 @@ class _MenuPageState extends State<MenuPage> {
           Api.i.list('categories', query: q),
           Api.i.list('items', query: q),
           Api.i.list('variants', query: q),
+          Api.i.list('modifier-groups', query: q),
         ]);
-        return _MenuData(r[0], r[1], r[2]);
+        return _last = _MenuData(r[0], r[1], r[2], r[3]);
       }();
     });
   }
 
-  Future<void> _guard(Future<void> Function() fn) async {
+  Future<void> _guard(Future<void> Function() fn, {String? done}) async {
     try {
       await fn();
+      if (done != null && mounted) toast(context, done);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
   }
 
-  Future<String?> _ask(String title, {String label = 'الاسم', String initial = '', bool number = false}) async {
-    final ctl = TextEditingController(text: initial);
+  int? _int(String s) => int.tryParse(s.trim());
+
+  // ---------- categories ----------
+  Future<void> _editCat([Map<String, dynamic>? c]) async {
+    final name = TextEditingController(text: '${c?['name'] ?? ''}');
+    final desc = TextEditingController(text: '${c?['description'] ?? ''}');
+    final img = TextEditingController(text: '${c?['image_url'] ?? ''}');
+    final sort = TextEditingController(text: '${c?['sort_order'] ?? 0}');
+    var active = c?['is_active'] != false;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctl,
-          autofocus: true,
-          keyboardType: number ? TextInputType.number : null,
-          decoration: InputDecoration(labelText: label),
-          onSubmitted: (_) => Navigator.pop(c, true),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(c == null ? 'قسم جديد' : 'تعديل القسم'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم القسم')),
+                TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
+                ImageField(controller: img, restaurantId: _rid!, kind: 'categories'),
+                numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('القسم ظاهر للزباين'),
+                    value: active,
+                    onChanged: (v) => set(() => active = v)),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
-        ],
       ),
     );
-    if (ok != true || ctl.text.trim().isEmpty) return null;
-    return ctl.text.trim();
-  }
-
-  Future<void> _addCat() async {
-    final n = await _ask('قسم جديد');
-    if (n == null) return;
-    _guard(() => Api.i.create('categories', {'restaurant_id': _rid, 'name': n}));
-  }
-
-  Future<void> _renameCat(Map<String, dynamic> c) async {
-    final n = await _ask('تعديل اسم القسم', initial: '${c['name']}');
-    if (n == null) return;
-    _guard(() => Api.i.update('categories', c['id'] as String, {'name': n}));
+    if (ok != true) return;
+    if (name.text.trim().isEmpty) {
+      if (mounted) toast(context, 'الاسم مطلوب', error: true);
+      return;
+    }
+    final body = {
+      'name': name.text.trim(),
+      'description': desc.text.trim().isEmpty ? null : desc.text.trim(),
+      'image_url': img.text.trim().isEmpty ? null : img.text.trim(),
+      'sort_order': _int(sort.text) ?? 0,
+      'is_active': active,
+    };
+    _guard(() async {
+      if (c == null) {
+        await Api.i.create('categories', {'restaurant_id': _rid, ...body});
+      } else {
+        await Api.i.update('categories', c['id'] as String, body);
+      }
+    }, done: 'اتحفظ');
   }
 
   Future<void> _delCat(Map<String, dynamic> c) async {
     if (!await confirmDialog(context, 'مسح قسم "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('categories', c['id'] as String));
+    _guard(() => Api.i.remove('categories', c['id'] as String), done: 'اتمسح');
   }
 
-  Future<void> _addItem(Map<String, dynamic> cat) async {
-    final name = TextEditingController();
-    final price = TextEditingController();
-    final desc = TextEditingController();
+  // ---------- items ----------
+  Future<void> _editItem(Map<String, dynamic> cat, [Map<String, dynamic>? it]) async {
+    final d = _last!;
+    final name = TextEditingController(text: '${it?['name'] ?? ''}');
+    final desc = TextEditingController(text: '${it?['description'] ?? ''}');
+    final img = TextEditingController(text: '${it?['image_url'] ?? ''}');
+    final price = TextEditingController(text: it?['base_price'] == null ? '' : '${numOf(it!['base_price'])}');
+    final sort = TextEditingController(text: '${it?['sort_order'] ?? 0}');
+    var avail = it?['is_available'] != false;
+    var mode = '${it?['pricing_mode'] ?? 'single'}';
+    // modifier group links
+    Set<String> linked = {};
+    final before = <String>{};
+    if (it != null && d.groups.isNotEmpty) {
+      try {
+        final j = await Api.i.get('item-modifier-groups', query: {'menu_item_id': it['id'] as String});
+        for (final l in ((j as Map)['links'] as List)) {
+          before.add((l as Map)['modifier_group_id'] as String);
+        }
+        linked = {...before};
+      } catch (e) {
+        if (mounted) toast(context, errText(e), error: true);
+        return;
+      }
+    }
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text('صنف جديد في ${cat['name']}'),
-        content: SizedBox(
-          width: 380,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')),
-            TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
-            TextField(
-                controller: price,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'السعر (ج.م)')),
-          ]),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(it == null ? 'صنف جديد في ${cat['name']}' : 'تعديل الصنف'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم الصنف')),
+                TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
+                ImageField(controller: img, restaurantId: _rid!, kind: 'items'),
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'single', label: Text('سعر واحد')),
+                    ButtonSegment(value: 'variants', label: Text('أحجام / أسعار')),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (s) => set(() => mode = s.first),
+                ),
+                if (mode == 'single') numField(price, 'السعر (ج.م)'),
+                if (mode == 'variants')
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('الأحجام بتتضاف من الصنف نفسه بعد الحفظ.', style: TextStyle(color: Colors.grey)),
+                  ),
+                numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('متاح للطلب'),
+                    value: avail,
+                    onChanged: (v) => set(() => avail = v)),
+                if (it != null && d.groups.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('مجموعات الإضافات', style: TextStyle(fontWeight: FontWeight.bold)),
+                  for (final g in d.groups)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${g['name']}'),
+                      value: linked.contains(g['id']),
+                      onChanged: (v) => set(() {
+                        if (v == true) {
+                          linked.add(g['id'] as String);
+                        } else {
+                          linked.remove(g['id']);
+                        }
+                      }),
+                    ),
+                ],
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
-        ],
       ),
     );
     if (ok != true) return;
+    final p = num.tryParse(price.text.trim());
+    if (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) {
+      if (mounted) toast(context, 'الاسم والسعر مطلوبين', error: true);
+      return;
+    }
+    final body = {
+      'name': name.text.trim(),
+      'description': desc.text.trim().isEmpty ? null : desc.text.trim(),
+      'image_url': img.text.trim().isEmpty ? null : img.text.trim(),
+      'pricing_mode': mode,
+      'base_price': mode == 'single' ? p : null,
+      'sort_order': _int(sort.text) ?? 0,
+      'is_available': avail,
+    };
+    _guard(() async {
+      if (it == null) {
+        await Api.i.create('items', {'restaurant_id': _rid, 'category_id': cat['id'], ...body});
+      } else {
+        await Api.i.update('items', it['id'] as String, body);
+        for (final g in linked.difference(before)) {
+          await Api.i.post('item-modifier-groups', {'menu_item_id': it['id'], 'modifier_group_id': g});
+        }
+        for (final g in before.difference(linked)) {
+          await Api.i.del('item-modifier-groups', {'menu_item_id': it['id'], 'modifier_group_id': g});
+        }
+      }
+    }, done: 'اتحفظ');
+  }
+
+  Future<void> _delItem(Map<String, dynamic> it) async {
+    if (!await confirmDialog(context, 'مسح "${it['name']}"؟ لو فيه طلبات قديمة عليه، اقفله من زر "متاح" بدل المسح.', ok: 'مسح')) return;
+    _guard(() => Api.i.remove('items', it['id'] as String), done: 'اتمسح');
+  }
+
+  // ---------- variants ----------
+  Future<void> _editVariant(Map<String, dynamic> it, [Map<String, dynamic>? v]) async {
+    final name = TextEditingController(text: '${v?['variant_name'] ?? ''}');
+    final price = TextEditingController(text: v == null ? '' : '${numOf(v['price'])}');
+    final sort = TextEditingController(text: '${v?['sort_order'] ?? 0}');
+    final ok = await showForm(context, v == null ? 'حجم جديد لـ ${it['name']}' : 'تعديل الحجم', [
+      TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم الحجم (مثلاً وسط)')),
+      numField(price, 'السعر (ج.م)'),
+      numField(sort, 'الترتيب'),
+    ]);
+    if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {
       if (mounted) toast(context, 'الاسم والسعر مطلوبين', error: true);
       return;
     }
-    _guard(() => Api.i.create('items', {
-          'restaurant_id': _rid,
-          'category_id': cat['id'],
-          'name': name.text.trim(),
-          'description': desc.text.trim().isEmpty ? null : desc.text.trim(),
-          'pricing_mode': 'single',
-          'base_price': p,
-          'is_available': true,
-        }));
+    final body = {'variant_name': name.text.trim(), 'price': p, 'sort_order': _int(sort.text) ?? 0};
+    _guard(() async {
+      if (v == null) {
+        await Api.i.create('variants',
+            {'restaurant_id': _rid, 'menu_item_id': it['id'], 'is_available': true, ...body});
+      } else {
+        await Api.i.update('variants', v['id'] as String, body);
+      }
+    }, done: 'اتحفظ');
   }
 
-  Future<void> _editPrice(Map<String, dynamic> it) async {
-    final v = await _ask('سعر ${it['name']}', label: 'السعر (ج.م)', initial: '${numOf(it['base_price'])}', number: true);
-    final p = v == null ? null : num.tryParse(v);
-    if (p == null || p < 0) return;
-    _guard(() => Api.i.update('items', it['id'] as String, {'base_price': p}));
+  Future<void> _delVariant(Map<String, dynamic> v) async {
+    if (!await confirmDialog(context, 'مسح الحجم "${v['variant_name']}"؟', ok: 'مسح')) return;
+    _guard(() => Api.i.remove('variants', v['id'] as String), done: 'اتمسح');
   }
 
-  Future<void> _editVariantPrice(Map<String, dynamic> v) async {
-    final s = await _ask('سعر ${v['variant_name']}', label: 'السعر (ج.م)', initial: '${numOf(v['price'])}', number: true);
-    final p = s == null ? null : num.tryParse(s);
-    if (p == null || p < 0) return;
-    _guard(() => Api.i.update('variants', v['id'] as String, {'price': p}));
-  }
-
-  Future<void> _delItem(Map<String, dynamic> it) async {
-    if (!await confirmDialog(context, 'مسح "${it['name']}"؟', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('items', it['id'] as String));
+  Widget _thumb(dynamic url) {
+    final u = '${url ?? ''}';
+    if (!u.startsWith('http')) {
+      return const SizedBox(width: 44, height: 44, child: Icon(Icons.fastfood_outlined, color: Colors.grey));
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Image.network(u, width: 44, height: 44, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
+    );
   }
 
   @override
@@ -172,7 +304,7 @@ class _MenuPageState extends State<MenuPage> {
             }),
         const SizedBox(width: 8),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        FilledButton.icon(onPressed: _rid == null ? null : _addCat, icon: const Icon(Icons.add), label: const Text('قسم')),
+        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('قسم')),
       ]),
       Expanded(
         child: _rid == null
@@ -191,21 +323,25 @@ class _MenuPageState extends State<MenuPage> {
                             padding: const EdgeInsets.all(12),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
+                                if ('${cat['image_url'] ?? ''}'.startsWith('http')) ...[
+                                  _thumb(cat['image_url']),
+                                  const SizedBox(width: 10),
+                                ],
                                 Expanded(
-                                    child: Text('${cat['name']}',
+                                    child: Text('${cat['name']}${cat['is_active'] == false ? '  (مخفي)' : ''}',
                                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                                 IconButton(
-                                    onPressed: () => _addItem(cat),
+                                    onPressed: () => _editItem(cat),
                                     icon: const Icon(Icons.add_circle_outline),
                                     tooltip: 'صنف جديد'),
                                 IconButton(
-                                    onPressed: () => _renameCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل'),
+                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل القسم'),
                                 IconButton(
                                     onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: 'مسح'),
                               ]),
                               const Divider(height: 8),
                               for (final it in d.items.where((i) => i['category_id'] == cat['id']))
-                                _itemRow(it, d.variants.where((v) => v['menu_item_id'] == it['id']).toList()),
+                                _itemRow(cat, it, d.variants.where((v) => v['menu_item_id'] == it['id']).toList()),
                               if (!d.items.any((i) => i['category_id'] == cat['id']))
                                 const Padding(
                                     padding: EdgeInsets.all(8),
@@ -221,40 +357,48 @@ class _MenuPageState extends State<MenuPage> {
     ]);
   }
 
-  Widget _itemRow(Map<String, dynamic> it, List<Map<String, dynamic>> vars) {
+  Widget _itemRow(Map<String, dynamic> cat, Map<String, dynamic> it, List<Map<String, dynamic>> vars) {
     final single = it['pricing_mode'] == 'single';
     return Column(children: [
       ListTile(
         contentPadding: EdgeInsets.zero,
+        leading: _thumb(it['image_url']),
         title: Text('${it['name']}'),
         subtitle: '${it['description'] ?? ''}'.isEmpty ? null : Text('${it['description']}', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (single)
-            TextButton(onPressed: () => _editPrice(it), child: Text(money(it['base_price'])))
-          else
+            Text(money(it['base_price']), style: const TextStyle(fontWeight: FontWeight.w600))
+          else ...[
             const Text('أحجام', style: TextStyle(color: Colors.grey)),
+            IconButton(
+                onPressed: () => _editVariant(it), icon: const Icon(Icons.add, size: 20), tooltip: 'حجم جديد'),
+          ],
           const SizedBox(width: 8),
           Switch(
             value: it['is_available'] == true,
             onChanged: (v) => _guard(() => Api.i.update('items', it['id'] as String, {'is_available': v})),
           ),
-          IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20)),
+          IconButton(onPressed: () => _editItem(cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: 'تعديل'),
+          IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: 'مسح'),
         ]),
       ),
       if (!single)
         for (final v in vars)
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: 24),
+            padding: const EdgeInsetsDirectional.only(start: 54),
             child: ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text('${v['variant_name']}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                TextButton(onPressed: () => _editVariantPrice(v), child: Text(money(v['price']))),
+                Text(money(v['price']), style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
                 Switch(
                   value: v['is_available'] == true,
                   onChanged: (x) => _guard(() => Api.i.update('variants', v['id'] as String, {'is_available': x})),
                 ),
+                IconButton(onPressed: () => _editVariant(it, v), icon: const Icon(Icons.edit_outlined, size: 18)),
+                IconButton(onPressed: () => _delVariant(v), icon: const Icon(Icons.delete_outline, size: 18)),
               ]),
             ),
           ),
