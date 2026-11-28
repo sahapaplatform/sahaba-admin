@@ -112,7 +112,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           builder: (d) {
             if (d.restaurants.isEmpty) return emptyState('مفيش مطاعم');
             return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              padding: pagePad(context),
               itemCount: d.restaurants.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
@@ -134,7 +134,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                               Text('${r['address']}', style: const TextStyle(color: Colors.grey)),
                           ]),
                         ),
-                        Container(
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: isNarrow(context) ? 120 : 300),
+                          child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: (expired ? Colors.red : Colors.green).withValues(alpha: 0.1),
@@ -149,7 +152,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12),
                           ),
-                        ),
+                        )),
                       ]),
                       const SizedBox(height: 8),
                       Wrap(spacing: 18, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [

@@ -172,22 +172,22 @@ class _CouponsPageState extends State<CouponsPage> {
           onRetry: _load,
           builder: (list) {
             if (list.isEmpty) return emptyState('مفيش كوبونات');
-            return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+            return ListView(padding: pagePad(context), children: [
               for (final c in list)
                 Card(
-                  child: ListTile(
+                  child: ResTile(
                     title: Text('${c['code']}   ${c['discount_type'] == 'percentage' ? '${numOf(c['discount_value'])}%' : money(c['discount_value'])}',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
                         '${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ينتهي ${dOnly(c['expires_at'])}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    actions: [
                       Switch(
                         value: c['is_active'] == true,
                         onChanged: (v) => _guard(() => Api.i.update('coupons', c['id'] as String, {'is_active': v})),
                       ),
                       IconButton(onPressed: () => _edit(c), icon: const Icon(Icons.edit_outlined)),
                       IconButton(onPressed: () => _del(c), icon: const Icon(Icons.delete_outline)),
-                    ]),
+                    ],
                   ),
                 ),
             ]);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'api.dart';
 
@@ -73,7 +74,7 @@ void toast(BuildContext c, String m, {bool error = false}) {
       content: Text(m),
       backgroundColor: error ? Colors.red.shade700 : null,
       behavior: SnackBarBehavior.floating,
-      width: 420,
+      width: math.min(420.0, MediaQuery.of(c).size.width - 32),
     ));
 }
 
@@ -116,19 +117,88 @@ class StatusChip extends StatelessWidget {
   }
 }
 
+bool isNarrow(BuildContext c) => MediaQuery.of(c).size.width < 600;
+
+EdgeInsets pagePad(BuildContext c, {double top = 8}) {
+  final h = isNarrow(c) ? 12.0 : 24.0;
+  return EdgeInsets.fromLTRB(h, top, h, 24);
+}
+
 class PageHeader extends StatelessWidget {
   final String title;
   final List<Widget> actions;
   const PageHeader(this.title, {super.key, this.actions = const []});
   @override
   Widget build(BuildContext context) {
+    final n = isNarrow(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-      child: Row(children: [
-        Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-        const Spacer(),
-        ...actions,
-      ]),
+      padding: EdgeInsets.fromLTRB(n ? 12 : 24, n ? 12 : 20, n ? 12 : 24, 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
+        ],
+      ),
+    );
+  }
+}
+
+/// ListTile that moves its action buttons under the text on narrow screens.
+class ResTile extends StatelessWidget {
+  final Widget? leading;
+  final Widget title;
+  final Widget? subtitle;
+  final List<Widget> actions;
+  final bool dense;
+  final EdgeInsetsGeometry? contentPadding;
+  final VoidCallback? onTap;
+  const ResTile(
+      {super.key,
+      this.leading,
+      required this.title,
+      this.subtitle,
+      this.actions = const [],
+      this.dense = false,
+      this.contentPadding,
+      this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    if (!isNarrow(context)) {
+      return ListTile(
+        leading: leading,
+        title: title,
+        subtitle: subtitle,
+        dense: dense,
+        contentPadding: contentPadding,
+        onTap: onTap,
+        trailing: actions.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, children: actions),
+      );
+    }
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: (contentPadding ?? const EdgeInsets.symmetric(horizontal: 12)).resolve(Directionality.of(context)).add(const EdgeInsets.symmetric(vertical: 6)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              DefaultTextStyle.merge(style: Theme.of(context).textTheme.titleMedium, child: title),
+              if (subtitle != null)
+                DefaultTextStyle.merge(
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54), child: subtitle!),
+              if (actions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(spacing: 2, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
+                ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

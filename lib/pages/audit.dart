@@ -58,7 +58,7 @@ class _AuditPageState extends State<AuditPage> {
           builder: (ls) => ls.isEmpty
               ? emptyState('السجل فاضي')
               : ListView.separated(
-                  padding: const EdgeInsets.all(24),
+                  padding: pagePad(context, top: 16),
                   itemCount: ls.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 6),
                   itemBuilder: (c, i) {

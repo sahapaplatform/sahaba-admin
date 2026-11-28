@@ -53,7 +53,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
           builder: (ps) => ps.isEmpty
               ? emptyState('مفيش مدفوعات إلكترونية')
               : ListView.separated(
-                  padding: const EdgeInsets.all(24),
+                  padding: pagePad(context, top: 16),
                   itemCount: ps.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (c, i) {

@@ -101,7 +101,7 @@ class _OrdersPageState extends State<OrdersPage> {
           builder: (os) {
             if (os.isEmpty) return emptyState('مفيش طلبات');
             return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              padding: pagePad(context),
               itemCount: os.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
@@ -109,11 +109,9 @@ class _OrdersPageState extends State<OrdersPage> {
                 return Card(
                   child: ListTile(
                     onTap: () => _open(o),
-                    title: Row(children: [
+                    title: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Text('#${o['order_number']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(width: 10),
                       Text('${o['customer_name'] ?? ''}'),
-                      const SizedBox(width: 10),
                       StatusChip('${o['status']}'),
                     ]),
                     subtitle: Text([

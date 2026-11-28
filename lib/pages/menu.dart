@@ -314,7 +314,7 @@ class _MenuPageState extends State<MenuPage> {
                 onRetry: _load,
                 builder: (d) {
                   if (d.cats.isEmpty) return emptyState('مفيش أقسام. ضيف قسم.');
-                  return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+                  return ListView(padding: pagePad(context), children: [
                     for (final cat in d.cats)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -360,12 +360,12 @@ class _MenuPageState extends State<MenuPage> {
   Widget _itemRow(Map<String, dynamic> cat, Map<String, dynamic> it, List<Map<String, dynamic>> vars) {
     final single = it['pricing_mode'] == 'single';
     return Column(children: [
-      ListTile(
+      ResTile(
         contentPadding: EdgeInsets.zero,
         leading: _thumb(it['image_url']),
         title: Text('${it['name']}'),
         subtitle: '${it['description'] ?? ''}'.isEmpty ? null : Text('${it['description']}', maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        actions: [
           if (single)
             Text(money(it['base_price']), style: const TextStyle(fontWeight: FontWeight.w600))
           else ...[
@@ -380,17 +380,17 @@ class _MenuPageState extends State<MenuPage> {
           ),
           IconButton(onPressed: () => _editItem(cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: 'تعديل'),
           IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: 'مسح'),
-        ]),
+        ],
       ),
       if (!single)
         for (final v in vars)
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: 54),
-            child: ListTile(
+            padding: EdgeInsetsDirectional.only(start: isNarrow(context) ? 12 : 54),
+            child: ResTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text('${v['variant_name']}'),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              actions: [
                 Text(money(v['price']), style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(width: 8),
                 Switch(
@@ -399,7 +399,7 @@ class _MenuPageState extends State<MenuPage> {
                 ),
                 IconButton(onPressed: () => _editVariant(it, v), icon: const Icon(Icons.edit_outlined, size: 18)),
                 IconButton(onPressed: () => _delVariant(v), icon: const Icon(Icons.delete_outline, size: 18)),
-              ]),
+              ],
             ),
           ),
     ]);

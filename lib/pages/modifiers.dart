@@ -128,7 +128,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                 onRetry: _load,
                 builder: (d) {
                   if (d.groups.isEmpty) return emptyState('مفيش مجموعات إضافات');
-                  return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+                  return ListView(padding: pagePad(context), children: [
                     for (final g in d.groups)
                       Card(
                         child: Padding(
@@ -153,11 +153,11 @@ class _ModifiersPageState extends State<ModifiersPage> {
                             ]),
                             const Divider(height: 8),
                             for (final o in d.options.where((o) => o['modifier_group_id'] == g['id']))
-                              ListTile(
+                              ResTile(
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
                                 title: Text('${o['name']}'),
-                                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                actions: [
                                   Text('+ ${money(o['price'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
                                   const SizedBox(width: 8),
                                   Switch(
@@ -171,7 +171,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                                         _guard(() => Api.i.remove('modifier-options', o['id'] as String), done: 'اتمسحت');
                                       },
                                       icon: const Icon(Icons.delete_outline, size: 18)),
-                                ]),
+                                ],
                               ),
                             if (!d.options.any((o) => o['modifier_group_id'] == g['id']))
                               const Padding(padding: EdgeInsets.all(8), child: Text('مفيش إضافات', style: TextStyle(color: Colors.grey))),

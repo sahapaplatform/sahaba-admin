@@ -95,21 +95,21 @@ class _PlansPageState extends State<PlansPage> {
           onRetry: _load,
           builder: (ps) => ps.isEmpty
               ? emptyState('مفيش خطط')
-              : ListView(padding: const EdgeInsets.all(24), children: [
+              : ListView(padding: pagePad(context, top: 16), children: [
                   for (final p in ps)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Card(
-                        child: ListTile(
+                        child: ResTile(
                           title: Text('${p['name']}'),
                           subtitle: Text('${p['description'] ?? ''}'),
                           leading: Icon(Icons.workspace_premium,
                               color: p['is_active'] == true ? kBrand : Colors.grey),
-                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          actions: [
                             Text('${money(p['monthly_price'])} / شهر',
                                 style: const TextStyle(fontWeight: FontWeight.bold)),
                             IconButton(onPressed: () => _edit(p), icon: const Icon(Icons.edit_outlined)),
-                          ]),
+                          ],
                         ),
                       ),
                     ),

@@ -170,7 +170,7 @@ class _ZonesPageState extends State<ZonesPage> {
             : Loader<_ZonesData>(
                 future: _f,
                 onRetry: _load,
-                builder: (d) => ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+                builder: (d) => ListView(padding: pagePad(context), children: [
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: FilledButton.icon(
@@ -180,17 +180,17 @@ class _ZonesPageState extends State<ZonesPage> {
                   if (d.zones.isEmpty) emptyState('مفيش مناطق توصيل للمطعم ده'),
                   for (final z in d.zones)
                     Card(
-                      child: ListTile(
+                      child: ResTile(
                         title: Text('${z['zone_name']}'),
                         subtitle: Text(_area(d, z['area_id'])),
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        actions: [
                           TextButton(onPressed: () => _editFee(z), child: Text(money(z['delivery_fee']))),
                           Switch(
                             value: z['is_active'] == true,
                             onChanged: (v) => _guard(() => Api.i.update('zones', z['id'] as String, {'is_active': v})),
                           ),
                           IconButton(onPressed: () => _del(z), icon: const Icon(Icons.delete_outline)),
-                        ]),
+                        ],
                       ),
                     ),
                 ]),

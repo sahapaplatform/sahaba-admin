@@ -31,9 +31,20 @@ class _OverviewPageState extends State<OverviewPage> {
     });
   }
 
+  Widget _cols(BuildContext context, List<Widget> kids) {
+    if (isNarrow(context) || MediaQuery.of(context).size.width < 900) {
+      return Column(children: [
+        for (var i = 0; i < kids.length; i++) ...[if (i > 0) const SizedBox(height: 14), SizedBox(width: double.infinity, child: kids[i])],
+      ]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < kids.length; i++) ...[if (i > 0) const SizedBox(width: 14), Expanded(child: kids[i])],
+    ]);
+  }
+
   Widget _stat(String label, String value, IconData icon, {Color? color, VoidCallback? onTap}) {
     return SizedBox(
-      width: 230,
+      width: isNarrow(context) ? (MediaQuery.of(context).size.width - 38) / 2 : 230,
       child: Card(
         child: InkWell(
           onTap: onTap,
@@ -104,7 +115,7 @@ class _OverviewPageState extends State<OverviewPage> {
               }
             }
 
-            return ListView(padding: const EdgeInsets.all(24), children: [
+            return ListView(padding: pagePad(context, top: 16), children: [
               Wrap(spacing: 14, runSpacing: 14, children: [
                 _stat('مطاعم شغالة', '$active / ${rs.length}', Icons.storefront, onTap: () => widget.goTo(2)),
                 _stat('طلبات جديدة', '$newCount', Icons.notifications_active,
@@ -114,9 +125,8 @@ class _OverviewPageState extends State<OverviewPage> {
                 _stat('إيراد النهارده', money(revenue), Icons.payments, color: const Color(0xFF2F9E44)),
               ]),
               const SizedBox(height: 24),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: Card(
+              _cols(context, [
+                Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,10 +144,7 @@ class _OverviewPageState extends State<OverviewPage> {
                       ]),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Card(
+                Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -161,7 +168,6 @@ class _OverviewPageState extends State<OverviewPage> {
                       ]),
                     ),
                   ),
-                ),
               ]),
             ]);
           },

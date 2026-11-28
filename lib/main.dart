@@ -46,6 +46,7 @@ class _AdminAppState extends State<AdminApp> {
         useMaterial3: true,
         fontFamilyFallback: const ['Cairo', 'Tajawal', 'Noto Sans Arabic', 'Segoe UI', 'Roboto', 'sans-serif'],
         scaffoldBackgroundColor: const Color(0xFFF6F7F9),
+        dialogTheme: const DialogThemeData(insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 24)),
         cardTheme: const CardThemeData(color: Colors.white, elevation: 0.5, margin: EdgeInsets.zero),
       ),
       home: _in
@@ -90,8 +91,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
-        child: SizedBox(
-          width: 380,
+        child: SingleChildScrollView(
+         padding: const EdgeInsets.all(12),
+         child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(28),
@@ -129,6 +132,7 @@ class _LoginPageState extends State<LoginPage> {
               ]),
             ),
           ),
+         ),
         ),
       ),
     );
@@ -185,7 +189,50 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.of(context).size.width >= 820;
+    final width = MediaQuery.of(context).size.width;
+    if (width < 700) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(_items[_i].$1, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          elevation: 0.5,
+        ),
+        drawer: Drawer(
+          child: SafeArea(
+            child: Column(children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Row(children: [
+                  Icon(Icons.restaurant_menu, color: kBrand),
+                  SizedBox(width: 8),
+                  Text('Menue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                ]),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(children: [
+                  for (var k = 0; k < _items.length; k++)
+                    ListTile(
+                      leading: Icon(_items[k].$2, color: k == _i ? kBrand : null),
+                      title: Text(_items[k].$1, style: TextStyle(fontWeight: k == _i ? FontWeight.bold : null)),
+                      selected: k == _i,
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() => _i = k);
+                      },
+                    ),
+                ]),
+              ),
+              const Divider(height: 1),
+              ListTile(leading: const Icon(Icons.logout), title: const Text('خروج'), onTap: widget.onLogout),
+            ]),
+          ),
+        ),
+        body: _page(),
+      );
+    }
+    final wide = width >= 1000;
     final rail = NavigationRail(
       selectedIndex: _i,
       extended: wide,
