@@ -18,6 +18,11 @@ class ApiException implements Exception {
     'network': 'مفيش اتصال بالسيرفر',
     'UPLOAD_FAILED': 'فشل رفع الصورة',
     'STORAGE_ERROR': 'مشكلة في تخزين الصور',
+    'CONFLICT': 'القيمة دي موجودة قبل كده (الكود أو الرابط مكرر)',
+    'RESTAURANT_CLOSED': 'المطعم مقفول دلوقتي حسب مواعيد العمل',
+    'PAYMENT_METHOD_UNAVAILABLE': 'طريقة الدفع دي مقفولة للمطعم ده',
+    'AT_LEAST_ONE_PAYMENT_METHOD': 'لازم طريقة دفع واحدة على الأقل تفضل مفعّلة',
+    'INVALID_COUPON': 'الكوبون غير صالح',
   };
   String get message => _ar[code] ?? 'خطأ: $code';
   @override

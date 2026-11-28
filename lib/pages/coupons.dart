@@ -27,27 +27,30 @@ class _CouponsPageState extends State<CouponsPage> {
 
   void _load() => setState(() => _f = Api.i.list('coupons', query: _rid == null ? null : {'restaurant_id': _rid!}));
 
-  Future<void> _guard(Future<void> Function() fn, {String? done}) async {
+  Future<bool> _guard(Future<void> Function() fn, {String? done}) async {
     try {
       await fn();
       if (done != null && mounted) toast(context, done);
       _load();
+      return true;
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
+      return false;
     }
   }
 
   String _rname(dynamic id) => _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
 
-  Future<void> _edit([Map<String, dynamic>? c]) async {
-    var rid = c?['restaurant_id'] as String? ?? _rid;
-    final code = TextEditingController(text: '${c?['code'] ?? ''}');
-    final value = TextEditingController(text: c == null ? '' : '${numOf(c['discount_value'])}');
-    final minO = TextEditingController(text: c == null ? '0' : '${numOf(c['min_order_amount'])}');
-    final limit = TextEditingController(text: c?['usage_limit'] == null ? '' : '${c!['usage_limit']}');
-    var type = '${c?['discount_type'] ?? 'percentage'}';
-    var active = c?['is_active'] != false;
-    DateTime? exp = c?['expires_at'] == null ? null : DateTime.tryParse('${c!['expires_at']}')?.toLocal();
+  Future<void> _edit([Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
+    final src = draft ?? c;
+    var rid = src?['restaurant_id'] as String? ?? _rid;
+    final code = TextEditingController(text: '${src?['code'] ?? ''}');
+    final value = TextEditingController(text: src == null ? '' : '${numOf(src['discount_value'])}');
+    final minO = TextEditingController(text: src == null ? '0' : '${numOf(src['min_order_amount'])}');
+    final limit = TextEditingController(text: src?['usage_limit'] == null ? '' : '${src!['usage_limit']}');
+    var type = '${src?['discount_type'] ?? 'percentage'}';
+    var active = src?['is_active'] != false;
+    DateTime? exp = src?['expires_at'] == null ? null : DateTime.tryParse('${src!['expires_at']}')?.toLocal();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -137,13 +140,16 @@ class _CouponsPageState extends State<CouponsPage> {
       'expires_at': exp?.toUtc().toIso8601String(),
       'is_active': active,
     };
-    _guard(() async {
+    final okSave = await _guard(() async {
       if (c == null) {
         await Api.i.create('coupons', {'restaurant_id': rid, ...body});
       } else {
         await Api.i.update('coupons', c['id'] as String, body);
       }
     }, done: 'اتحفظ');
+    if (!okSave && mounted) {
+      _edit(c, {'restaurant_id': rid, ...body});
+    }
   }
 
   Future<void> _del(Map<String, dynamic> c) async {

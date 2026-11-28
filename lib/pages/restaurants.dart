@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../common.dart';
+import '../forms.dart';
 
 class RestaurantsPage extends StatefulWidget {
   const RestaurantsPage({super.key});
@@ -161,6 +162,13 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         _sw('بيستقبل طلبات', r['is_accepting_orders'] == true,
                             (v) => _toggle(r, 'is_accepting_orders', v)),
                       ]),
+                      const SizedBox(height: 4),
+                      Wrap(spacing: 18, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        const Text('طرق الدفع:', style: TextStyle(fontWeight: FontWeight.w600)),
+                        _sw('كاش عند الاستلام', r['accepts_cash'] != false, (v) => _toggle(r, 'accepts_cash', v)),
+                        _sw('فيزا', r['accepts_card'] != false, (v) => _toggle(r, 'accepts_card', v)),
+                        _sw('محفظة', r['accepts_wallet'] != false, (v) => _toggle(r, 'accepts_wallet', v)),
+                      ]),
                       const Divider(),
                       Wrap(spacing: 8, runSpacing: 6, children: [
                         OutlinedButton.icon(
@@ -206,6 +214,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _phone = TextEditingController(text: widget.r?['phone'] as String? ?? '');
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
+  late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
   bool _busy = false;
 
   Future<void> _save() async {
@@ -219,6 +228,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
       'address': _addr.text.trim().isEmpty ? null : _addr.text.trim(),
       'logo_url': _logo.text.trim().isEmpty ? null : _logo.text.trim(),
+      if (widget.r != null) 'cover_url': _cover.text.trim().isEmpty ? null : _cover.text.trim(),
     };
     setState(() => _busy = true);
     try {
@@ -258,6 +268,10 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             _f('التليفون', _phone, ltr: true),
             _f('العنوان', _addr),
             _f('رابط اللوجو', _logo, ltr: true),
+            if (widget.r != null) ...[
+              const Align(alignment: Alignment.centerRight, child: Text('صورة الغلاف')),
+              ImageField(controller: _cover, restaurantId: widget.r!['id'] as String, kind: 'logo'),
+            ],
           ]),
         ),
       ),
