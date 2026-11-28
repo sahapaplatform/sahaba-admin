@@ -28,6 +28,26 @@ class AdminApp extends StatefulWidget {
 
 class _AdminAppState extends State<AdminApp> {
   bool _in = Api.i.signedIn;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.onSessionExpired = () {
+      if (!mounted) return;
+      setState(() {
+        _in = false;
+        _notice = 'انتهت الجلسة، سجّل الدخول من جديد';
+      });
+    };
+  }
+
+  @override
+  void dispose() {
+    Api.onSessionExpired = null;
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -54,14 +74,20 @@ class _AdminAppState extends State<AdminApp> {
               await Api.i.logout();
               setState(() => _in = false);
             })
-          : LoginPage(onDone: () => setState(() => _in = true)),
+          : LoginPage(
+              notice: _notice,
+              onDone: () => setState(() {
+                _in = true;
+                _notice = null;
+              })),
     );
   }
 }
 
 class LoginPage extends StatefulWidget {
   final VoidCallback onDone;
-  const LoginPage({super.key, required this.onDone});
+  final String? notice;
+  const LoginPage({super.key, required this.onDone, this.notice});
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -71,6 +97,12 @@ class _LoginPageState extends State<LoginPage> {
   final _p = TextEditingController();
   bool _busy = false;
   String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _err = widget.notice;
+  }
 
   Future<void> _go() async {
     setState(() {

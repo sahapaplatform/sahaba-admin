@@ -121,6 +121,23 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                 final s = d.subOf(r['id'] as String);
                 final end = s == null ? null : DateTime.tryParse('${s['ends_at']}');
                 final expired = end == null || end.isBefore(DateTime.now());
+                final active = r['is_active'] == true;
+                final published = r['is_published'] == true;
+                final accepting = r['is_accepting_orders'] == true;
+                final MaterialColor statusColor = !active
+                    ? Colors.red
+                    : !published
+                        ? Colors.orange
+                        : !accepting
+                            ? Colors.amber
+                            : Colors.green;
+                final statusText = !active
+                    ? 'متوقف'
+                    : !published
+                        ? 'مش ظاهر للعملاء'
+                        : !accepting
+                            ? 'مقفول للطلبات'
+                            : 'شغال';
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -141,18 +158,24 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                           child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: (expired ? Colors.red : Colors.green).withValues(alpha: 0.1),
+                            color: statusColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            s == null
-                                ? 'مفيش اشتراك'
-                                : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
-                            style: TextStyle(
-                                color: expired ? Colors.red.shade800 : Colors.green.shade800,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12),
-                          ),
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text(statusText,
+                                style: TextStyle(
+                                    color: statusColor.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
+                            const SizedBox(height: 2),
+                            Text(
+                              s == null
+                                  ? 'مفيش اشتراك'
+                                  : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                              style: TextStyle(
+                                  color: expired ? Colors.red.shade800 : Colors.grey.shade700,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11),
+                            ),
+                          ]),
                         )),
                       ]),
                       const SizedBox(height: 8),

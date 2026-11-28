@@ -33,6 +33,8 @@ class Api {
   Api._();
   static final Api i = Api._();
 
+  static void Function()? onSessionExpired;
+
   String? _token;
   String? _refresh;
   DateTime _exp = DateTime.fromMillisecondsSinceEpoch(0);
@@ -100,13 +102,21 @@ class Api {
     }
   }
 
+  Future<void> _expire() async {
+    await logout();
+    onSessionExpired?.call();
+  }
+
   Future<void> _doRefresh() async {
     final r = await http.post(
       Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
       headers: {'apikey': anonKey, 'content-type': 'application/json'},
       body: jsonEncode({'refresh_token': _refresh}),
     );
-    if (r.statusCode != 200) throw ApiException('UNAUTHENTICATED', 401);
+    if (r.statusCode != 200) {
+      await _expire();
+      throw ApiException('UNAUTHENTICATED', 401);
+    }
     _apply(jsonDecode(r.body) as Map<String, dynamic>);
     await _save();
   }
@@ -158,6 +168,11 @@ class Api {
       j = jsonDecode(utf8.decode(r.bodyBytes));
     } catch (_) {
       j = null;
+    }
+    if (r.statusCode == 401) {
+      // The token was rejected even after a refresh: the session is dead, so go back to the login screen.
+      await _expire();
+      throw ApiException('UNAUTHENTICATED', 401);
     }
     if (r.statusCode >= 400) {
       final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
