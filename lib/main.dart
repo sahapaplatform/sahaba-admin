@@ -268,7 +268,14 @@ class _ShellState extends State<Shell> {
     );
     return Scaffold(
       body: Row(children: [
-        rail,
+        LayoutBuilder(
+          builder: (context, bc) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: bc.maxHeight),
+              child: IntrinsicHeight(child: rail),
+            ),
+          ),
+        ),
         const VerticalDivider(width: 1),
         Expanded(child: _page()),
       ]),
