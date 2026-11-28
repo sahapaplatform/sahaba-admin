@@ -1,0 +1,189 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'config.dart';
+
+class ApiException implements Exception {
+  final String code;
+  final int status;
+  ApiException(this.code, this.status);
+  static const _ar = {
+    'UNAUTHENTICATED': 'انتهت الجلسة، سجّل الدخول من جديد',
+    'FORBIDDEN': 'الحساب ده مش أدمن',
+    'INVALID_REQUEST': 'البيانات غير صحيحة',
+    'NOT_FOUND': 'مش موجود',
+    'ORDER_NOT_FOUND': 'الطلب مش موجود',
+    'RATE_LIMITED': 'طلبات كتيرة، استنى شوية',
+    'invalid_credentials': 'الإيميل أو كلمة السر غلط',
+    'network': 'مفيش اتصال بالسيرفر',
+  };
+  String get message => _ar[code] ?? 'خطأ: $code';
+  @override
+  String toString() => message;
+}
+
+class Api {
+  Api._();
+  static final Api i = Api._();
+
+  String? _token;
+  String? _refresh;
+  DateTime _exp = DateTime.fromMillisecondsSinceEpoch(0);
+  String? email;
+
+  bool get signedIn => _refresh != null;
+
+  Future<void> restore() async {
+    final p = await SharedPreferences.getInstance();
+    _refresh = p.getString('rt');
+    email = p.getString('em');
+    if (_refresh != null) {
+      try {
+        await _doRefresh();
+      } catch (_) {
+        await logout();
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    if (_refresh == null) {
+      await p.remove('rt');
+      await p.remove('em');
+    } else {
+      await p.setString('rt', _refresh!);
+      if (email != null) await p.setString('em', email!);
+    }
+  }
+
+  void _apply(Map<String, dynamic> j) {
+    _token = j['access_token'] as String?;
+    _refresh = j['refresh_token'] as String?;
+    final ex = (j['expires_in'] as num?)?.toInt() ?? 3000;
+    _exp = DateTime.now().add(Duration(seconds: ex - 60));
+  }
+
+  Future<void> login(String mail, String pw) async {
+    http.Response r;
+    try {
+      r = await http.post(
+        Uri.parse('$supaUrl/auth/v1/token?grant_type=password'),
+        headers: {'apikey': anonKey, 'content-type': 'application/json'},
+        body: jsonEncode({'email': mail.trim(), 'password': pw}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    if (r.statusCode != 200) {
+      throw ApiException(
+          (j['error_code'] ?? j['error'] ?? 'invalid_credentials').toString(),
+          r.statusCode);
+    }
+    _apply(j);
+    email = mail.trim();
+    await _save();
+    // verify admin rights
+    try {
+      await get('restaurants');
+    } on ApiException {
+      await logout();
+      rethrow;
+    }
+  }
+
+  Future<void> _doRefresh() async {
+    final r = await http.post(
+      Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
+      headers: {'apikey': anonKey, 'content-type': 'application/json'},
+      body: jsonEncode({'refresh_token': _refresh}),
+    );
+    if (r.statusCode != 200) throw ApiException('UNAUTHENTICATED', 401);
+    _apply(jsonDecode(r.body) as Map<String, dynamic>);
+    await _save();
+  }
+
+  Future<void> logout() async {
+    _token = null;
+    _refresh = null;
+    await _save();
+  }
+
+  Future<dynamic> _req(String method, String path,
+      {Map<String, String>? query, Object? body}) async {
+    if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
+    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    final uri = Uri.parse('$apiBase/admin/$path')
+        .replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+    Future<http.Response> send() {
+      final h = {
+        'authorization': 'Bearer $_token',
+        'apikey': anonKey,
+        'content-type': 'application/json',
+      };
+      switch (method) {
+        case 'POST':
+          return http.post(uri, headers: h, body: jsonEncode(body ?? {}));
+        case 'PATCH':
+          return http.patch(uri, headers: h, body: jsonEncode(body ?? {}));
+        case 'DELETE':
+          return http.delete(uri, headers: h, body: body == null ? null : jsonEncode(body));
+        default:
+          return http.get(uri, headers: h);
+      }
+    }
+
+    http.Response r;
+    try {
+      r = await send();
+      if (r.statusCode == 401) {
+        await _doRefresh();
+        r = await send();
+      }
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    dynamic j;
+    try {
+      j = jsonDecode(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      j = null;
+    }
+    if (r.statusCode >= 400) {
+      final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
+      throw ApiException(c, r.statusCode);
+    }
+    return j;
+  }
+
+  Future<List<Map<String, dynamic>>> list(String res,
+      {Map<String, String>? query}) async {
+    final j = await _req('GET', res, query: query);
+    final k = res == 'orders'
+        ? 'orders'
+        : res == 'payments'
+            ? 'payments'
+            : res == 'audit-logs'
+                ? 'logs'
+                : 'items';
+    return ((j as Map)[k] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<dynamic> get(String path, {Map<String, String>? query}) =>
+      _req('GET', path, query: query);
+  Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body) async =>
+      ((await _req('POST', res, body: body)) as Map)['item'] as Map<String, dynamic>;
+  Future<Map<String, dynamic>> update(String res, String id, Map<String, dynamic> body) async =>
+      ((await _req('PATCH', '$res/$id', body: body)) as Map)['item'] as Map<String, dynamic>;
+  Future<void> remove(String res, String id) => _req('DELETE', '$res/$id');
+  Future<void> setOrderStatus(String id, String status, {String? reason}) =>
+      _req('PATCH', 'orders/$id/status',
+          body: {'status': status, if (reason != null && reason.isNotEmpty) 'reason': reason});
+  Future<String> rotateCode(String restaurantId) async {
+    final j = await _req('POST', 'restaurants/$restaurantId/rotate-code');
+    return (j as Map)['code'] as String;
+  }
+}

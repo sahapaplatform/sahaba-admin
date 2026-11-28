@@ -1,11 +1,16 @@
 # menue-admin
 
-لوحة تحكم منصة Menue — Flutter Web (حسب قرار أحمد 28 نوفمبر 2026).
+لوحة تحكم منصة Menue (Flutter Web). بتكلم الباك إند عن طريق admin API فقط.
 
-الحالة: سقالة مبدئية. اللوحة هتتكلم مع الباك إند عن طريق عقود الـ API (admin endpoints) فقط.
+## الشاشات
+نظرة عامة، الطلبات، المطاعم (تشغيل/إيقاف، الاشتراك، كود تطبيق المطعم)، المنيو، الخطط، المدفوعات، سجل العمليات.
 
-## التقسيم
-- menue-customer: واجهة العميل (Next.js)
-- menue-restaurant: تطبيق المطعم (Flutter/Android)
-- menue-admin: هذه اللوحة (Flutter Web)
-- الباك إند (Supabase): مش على GitHub نهائي — موجود في مجلد خاص على Google Drive.
+## البناء والنشر
+فلاتر مش بيتبنى على Vercel، فالبناء بيتم محليا وبنرفع النتيجة في `dist/`:
+
+    flutter build web --release --no-tree-shake-icons
+    rm -rf dist && cp -r build/web dist
+
+Vercel بيخدم `dist/` كملفات ثابتة (شوف vercel.json).
+
+الدخول بحساب أدمن Supabase Auth موجود في جدول private.platform_admins.

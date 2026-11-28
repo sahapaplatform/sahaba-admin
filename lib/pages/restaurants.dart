@@ -1,0 +1,415 @@
+import 'package:material_ui/material_ui.dart';
+import '../api.dart';
+import '../common.dart';
+
+class RestaurantsPage extends StatefulWidget {
+  const RestaurantsPage({super.key});
+  @override
+  State<RestaurantsPage> createState() => _RestaurantsPageState();
+}
+
+class _Data {
+  final List<Map<String, dynamic>> restaurants, subs, plans;
+  _Data(this.restaurants, this.subs, this.plans);
+  Map<String, dynamic>? subOf(String rid) {
+    Map<String, dynamic>? best;
+    for (final s in subs) {
+      if (s['restaurant_id'] != rid) continue;
+      if (best == null ||
+          (DateTime.tryParse('${s['ends_at']}') ?? DateTime(2000))
+              .isAfter(DateTime.tryParse('${best['ends_at']}') ?? DateTime(2000))) {
+        best = s;
+      }
+    }
+    return best;
+  }
+}
+
+class _RestaurantsPageState extends State<RestaurantsPage> {
+  Future<_Data>? _f;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    setState(() {
+      _f = () async {
+        final r = await Future.wait([
+          Api.i.list('restaurants'),
+          Api.i.list('subscriptions'),
+          Api.i.list('plans'),
+        ]);
+        return _Data(r[0], r[1], r[2]);
+      }();
+    });
+  }
+
+  Future<void> _toggle(Map<String, dynamic> r, String field, bool v) async {
+    try {
+      await Api.i.update('restaurants', r['id'] as String, {field: v});
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _edit(Map<String, dynamic>? r) async {
+    final ok = await showDialog<bool>(context: context, builder: (_) => _RestaurantForm(r));
+    if (ok == true) _load();
+  }
+
+  Future<void> _sub(_Data d, Map<String, dynamic> r) async {
+    final ok = await showDialog<bool>(
+        context: context, builder: (_) => _SubForm(d.plans, r, d.subOf(r['id'] as String)));
+    if (ok == true) _load();
+  }
+
+  Future<void> _rotate(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(
+        context, 'هيتولد كود جديد لتطبيق "${r['name']}" والكود القديم هيبطل ويتفصل التطبيق المربوط. تكمل؟');
+    if (!yes) return;
+    try {
+      final code = await Api.i.rotateCode(r['id'] as String);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('كود تفعيل ${r['name']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SelectableText(code,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
+            const SizedBox(height: 12),
+            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته لصاحب المطعم.',
+                style: TextStyle(color: Colors.grey)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => copyText(c, code), child: const Text('نسخ')),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تم')),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      PageHeader('المطاعم', actions: [
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        const SizedBox(width: 8),
+        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('مطعم جديد')),
+      ]),
+      Expanded(
+        child: Loader<_Data>(
+          future: _f,
+          onRetry: _load,
+          builder: (d) {
+            if (d.restaurants.isEmpty) return emptyState('مفيش مطاعم');
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              itemCount: d.restaurants.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (c, i) {
+                final r = d.restaurants[i];
+                final s = d.subOf(r['id'] as String);
+                final end = s == null ? null : DateTime.tryParse('${s['ends_at']}');
+                final expired = end == null || end.isBefore(DateTime.now());
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${r['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                            Text('/${r['slug']}  •  ${r['phone'] ?? ''}',
+                                style: const TextStyle(color: Colors.grey), textDirection: TextDirection.ltr),
+                            if ('${r['address'] ?? ''}'.isNotEmpty)
+                              Text('${r['address']}', style: const TextStyle(color: Colors.grey)),
+                          ]),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: (expired ? Colors.red : Colors.green).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            s == null
+                                ? 'مفيش اشتراك'
+                                : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                            style: TextStyle(
+                                color: expired ? Colors.red.shade800 : Colors.green.shade800,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 18, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        _sw('شغال', r['is_active'] == true, (v) => _toggle(r, 'is_active', v)),
+                        _sw('ظاهر للعملاء', r['is_published'] == true, (v) => _toggle(r, 'is_published', v)),
+                        _sw('بيستقبل طلبات', r['is_accepting_orders'] == true,
+                            (v) => _toggle(r, 'is_accepting_orders', v)),
+                      ]),
+                      const Divider(),
+                      Wrap(spacing: 8, runSpacing: 6, children: [
+                        OutlinedButton.icon(
+                            onPressed: () => _edit(r), icon: const Icon(Icons.edit, size: 16), label: const Text('تعديل')),
+                        OutlinedButton.icon(
+                            onPressed: () => _sub(d, r),
+                            icon: const Icon(Icons.workspace_premium, size: 16),
+                            label: const Text('الاشتراك')),
+                        OutlinedButton.icon(
+                            onPressed: () => _rotate(r),
+                            icon: const Icon(Icons.key, size: 16),
+                            label: const Text('كود تطبيق المطعم')),
+                        OutlinedButton.icon(
+                            onPressed: () => copyText(context, 'https://menue-web.vercel.app/${r['slug']}'),
+                            icon: const Icon(Icons.link, size: 16),
+                            label: const Text('نسخ رابط المنيو')),
+                      ]),
+                    ]),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _sw(String label, bool v, ValueChanged<bool> on) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [Switch(value: v, onChanged: on), Text(label)]);
+}
+
+class _RestaurantForm extends StatefulWidget {
+  final Map<String, dynamic>? r;
+  const _RestaurantForm(this.r);
+  @override
+  State<_RestaurantForm> createState() => _RestaurantFormState();
+}
+
+class _RestaurantFormState extends State<_RestaurantForm> {
+  late final _name = TextEditingController(text: widget.r?['name'] as String? ?? '');
+  late final _slug = TextEditingController(text: widget.r?['slug'] as String? ?? '');
+  late final _phone = TextEditingController(text: widget.r?['phone'] as String? ?? '');
+  late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
+  late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty || _slug.text.trim().isEmpty) {
+      toast(context, 'الاسم والرابط (slug) مطلوبين', error: true);
+      return;
+    }
+    final body = {
+      'name': _name.text.trim(),
+      'slug': _slug.text.trim().toLowerCase(),
+      'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+      'address': _addr.text.trim().isEmpty ? null : _addr.text.trim(),
+      'logo_url': _logo.text.trim().isEmpty ? null : _logo.text.trim(),
+    };
+    setState(() => _busy = true);
+    try {
+      if (widget.r == null) {
+        await Api.i.create('restaurants', body);
+      } else {
+        await Api.i.update('restaurants', widget.r!['id'] as String, body);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        toast(context, errText(e), error: true);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Widget _f(String l, TextEditingController c, {bool ltr = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: c,
+          textDirection: ltr ? TextDirection.ltr : null,
+          decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.r == null ? 'مطعم جديد' : 'تعديل المطعم'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _f('اسم المطعم', _name),
+            _f('الرابط (slug بالإنجليزي)', _slug, ltr: true),
+            _f('التليفون', _phone, ltr: true),
+            _f('العنوان', _addr),
+            _f('رابط اللوجو', _logo, ltr: true),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+        FilledButton(onPressed: _busy ? null : _save, child: const Text('حفظ')),
+      ],
+    );
+  }
+}
+
+class _SubForm extends StatefulWidget {
+  final List<Map<String, dynamic>> plans;
+  final Map<String, dynamic> r;
+  final Map<String, dynamic>? cur;
+  const _SubForm(this.plans, this.r, this.cur);
+  @override
+  State<_SubForm> createState() => _SubFormState();
+}
+
+class _SubFormState extends State<_SubForm> {
+  String? _plan;
+  late DateTime _start;
+  late DateTime _end;
+  late String _status;
+  late final _note = TextEditingController(text: widget.cur?['payment_note'] as String? ?? '');
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.cur;
+    _plan = c?['plan_id'] as String? ?? (widget.plans.isNotEmpty ? widget.plans.first['id'] as String : null);
+    _start = DateTime.tryParse('${c?['starts_at']}')?.toLocal() ?? DateTime.now();
+    _end = DateTime.tryParse('${c?['ends_at']}')?.toLocal() ?? _addMonths(DateTime.now(), 1);
+    _status = c?['status'] as String? ?? 'active';
+  }
+
+  DateTime _addMonths(DateTime d, int m) {
+    final total = d.month - 1 + m;
+    final y = d.year + total ~/ 12;
+    final mo = total % 12 + 1;
+    final lastDay = DateTime(y, mo + 1, 0).day;
+    return DateTime(y, mo, d.day > lastDay ? lastDay : d.day, d.hour, d.minute);
+  }
+
+  Future<void> _pick(bool start) async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: start ? _start : _end,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => start ? _start = d : _end = d);
+  }
+
+  Future<void> _save({required bool asNew}) async {
+    if (_plan == null) {
+      toast(context, 'اختار خطة', error: true);
+      return;
+    }
+    if (!_end.isAfter(_start)) {
+      toast(context, 'تاريخ النهاية لازم يكون بعد البداية', error: true);
+      return;
+    }
+    final body = {
+      'restaurant_id': widget.r['id'],
+      'plan_id': _plan,
+      'status': _status,
+      'starts_at': _start.toUtc().toIso8601String(),
+      'ends_at': _end.toUtc().toIso8601String(),
+      'payment_note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+    };
+    setState(() => _busy = true);
+    try {
+      if (asNew || widget.cur == null) {
+        await Api.i.create('subscriptions', body);
+      } else {
+        body.remove('restaurant_id');
+        await Api.i.update('subscriptions', widget.cur!['id'] as String, body);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        toast(context, errText(e), error: true);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final months = ((_end.difference(_start).inDays) / 30.4).round();
+    return AlertDialog(
+      title: Text('اشتراك ${widget.r['name']}'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            DropdownButtonFormField<String>(
+              initialValue: _plan,
+              decoration: const InputDecoration(labelText: 'الخطة', border: OutlineInputBorder(), isDense: true),
+              items: [
+                for (final p in widget.plans)
+                  DropdownMenuItem(value: p['id'] as String, child: Text('${p['name']} - ${money(p['monthly_price'])}/شهر')),
+              ],
+              onChanged: (v) => setState(() => _plan = v),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _status,
+              decoration: const InputDecoration(labelText: 'الحالة', border: OutlineInputBorder(), isDense: true),
+              items: const [
+                DropdownMenuItem(value: 'active', child: Text('نشط')),
+                DropdownMenuItem(value: 'expired', child: Text('منتهي')),
+                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
+              ],
+              onChanged: (v) => setState(() => _status = v ?? 'active'),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: () => _pick(true), child: Text('من: ${dOnly(_start.toIso8601String())}'))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: () => _pick(false), child: Text('إلى: ${dOnly(_end.toIso8601String())}'))),
+            ]),
+            const SizedBox(height: 8),
+            Text('المدة: حوالي $months شهر', style: const TextStyle(color: Colors.grey)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, children: [
+              for (final m in [1, 3, 6, 12])
+                ActionChip(
+                  label: Text(m == 12 ? 'سنة' : '$m شهر'),
+                  onPressed: () => setState(() => _end = _addMonths(_start, m)),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _note,
+              decoration: const InputDecoration(labelText: 'ملاحظة دفع', border: OutlineInputBorder(), isDense: true),
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+        if (widget.cur != null)
+          OutlinedButton(onPressed: _busy ? null : () => _save(asNew: true), child: const Text('إضافة اشتراك جديد')),
+        FilledButton(
+            onPressed: _busy ? null : () => _save(asNew: false),
+            child: Text(widget.cur != null ? 'حفظ التعديل' : 'حفظ')),
+      ],
+    );
+  }
+}
