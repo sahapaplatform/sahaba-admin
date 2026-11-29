@@ -301,7 +301,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
     final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
     final base = Color(int.parse('FF${(ok ? hex : _defaultBadgeHex).substring(1)}', radix: 16));
     final bg = base.withValues(alpha: _bOpacity / 100);
-    final lum = (base.r * 255 * 299 + base.g * 255 * 587 + base.b * 255 * 114) / 1000;
+    // text color from the background as it looks over white (blended by alpha); the text itself is never transparent
+    final al = _bOpacity / 100;
+    double mix(double c) => c * 255 * al + 255 * (1 - al);
+    final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
     final fg = lum > 160 ? const Color(0xFF222222) : Colors.white;
     final txt = _bAr.text.trim().isEmpty ? 'جديد' : _bAr.text.trim();
     return Padding(
