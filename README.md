@@ -1,24 +1,45 @@
-# menue-admin
+# سحابة — لوحة تحكم الأدمن (menue-admin)
 
-لوحة تحكم منصة Menue (Flutter Web). بتكلم الباك إند عن طريق admin API فقط.
+لوحة الأدمن (Flutter Web). الأدمن بس هو اللي بيدير المطاعم والمنيوهات والأسعار والكوبونات.
 
-## الشاشات
-نظرة عامة، الطلبات، المطاعم (تشغيل/إيقاف، الاشتراك، كود تطبيق المطعم)، المنيو، الخطط، المدفوعات، سجل العمليات.
+## هيكل الكود
+
+```
+lib/
+  main.dart                     تشغيل التطبيق وتمهيد الجلسة بس
+  core/                         الطبقة المشتركة
+    api.dart                    عميل الـ API والجلسة (تسجيل دخول/خروج/توكن)
+    config.dart                 عنوان الـ API
+    common.dart                 ألوان البراند وودجتس مشتركة (PageHeader, Loader, chips...)
+    forms.dart                  حقول الصور (اختيار/ضغط/رفع)
+    compress.dart               ضغط الصور قبل الرفع
+  features/                     كل قسم في اللوحة = مجلد لوحده
+    auth/                       login_page + reset_password_page
+    shell/                      الهيكل: القائمة الجانبية والتنقل بين الأقسام
+    overview/ orders/ menu/ modifiers/ coupons/ zones/ locations/
+    plans/ payments/ audit/     <section>_page.dart لكل قسم
+    restaurants/                أكبر قسم، متقسم:
+      restaurants_page.dart     القائمة والكروت والتفاصيل
+      restaurants_data.dart     حزمة البيانات المشتركة (RestaurantsData)
+      restaurant_form.dart      نموذج إضافة/تعديل مطعم
+      subscription_form.dart    نموذج الاشتراك
+      hours_form.dart           نموذج مواعيد العمل
+tool/build_web.sh               بناء الويب وتحديث dist/
+```
+
+## قواعد التوسعة
+
+- قسم جديد = مجلد جديد في `lib/features/` فيه `<name>_page.dart`، ويتسجل في `features/shell/shell.dart`.
+- أي كود مشترك بين الأقسام يروح `lib/core/` مش يتكرر.
+- كل نداء باك إند عن طريق `core/api.dart` (Api.i) — ممنوع http مباشر.
+- مفيش بيانات ثابتة: كل حاجة من الـ API.
 
 ## البناء والنشر
-فلاتر مش بيتبنى على Vercel، فالبناء بيتم محليا وبنرفع النتيجة في `dist/`:
 
-    flutter build web --release --no-tree-shake-icons
-    rm -rf dist && cp -r build/web dist
+```
+flutter pub get
+flutter analyze        # لازم 0 errors
+bash tool/build_web.sh # يبني ويحدث dist/ (dist متسجل في الريبو)
+```
 
-Vercel بيخدم `dist/` كملفات ثابتة (شوف vercel.json).
-
-الدخول بحساب أدمن Supabase Auth موجود في جدول private.platform_admins.
-
-## سكربت البناء
-    ./tool/build_web.sh
-
-بيعمل البناء، ويطفي الـ service worker (tool/strip_sw.py) عشان الموبايل مايفضلش على نسخة قديمة متخزنة، وبعدين ينسخ الناتج في `dist/`.
-
-## ملاحظة على الـ CSP
-الـ CSP في `vercel.json` لازم يسمح بـ `'unsafe-inline'` في `script-src`، لأن Flutter بيحقن سكريبت inline عشان يشغّل التطبيق. لو اتشال، الصفحة بتفضل على شاشة "جاري التحميل" ومابتفتحش. و`fonts.gstatic.com` لازم يكون في `connect-src` و`font-src` لأن Flutter بينزّل خطوط الحروف العربية من هناك.
+النشر تلقائي على Vercel (dist/ كملفات ثابتة) مع كل push على main.
