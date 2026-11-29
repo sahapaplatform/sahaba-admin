@@ -389,6 +389,9 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
   late final _newDays = TextEditingController(text: '${widget.r?['new_badge_days'] ?? 30}');
+  late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
+  late final _bEn = TextEditingController(text: widget.r?['badge_text_en'] as String? ?? '');
+  late final _bColor = TextEditingController(text: widget.r?['badge_color'] as String? ?? '');
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
@@ -424,7 +427,15 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       toast(context, 'مدة شارة "جديد": رقم من 0 إلى 365 يوم', error: true);
       return;
     }
+    final bc = _bColor.text.trim();
+    if (bc.isNotEmpty && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(bc)) {
+      toast(context, 'لون الشارة: اكتب كود زي #E53935 أو اختار من الألوان', error: true);
+      return;
+    }
     final body = {
+      'badge_text_ar': _bAr.text.trim().isEmpty ? null : _bAr.text.trim(),
+      'badge_text_en': _bEn.text.trim().isEmpty ? null : _bEn.text.trim(),
+      'badge_color': bc.isEmpty ? null : bc,
       'cuisine': _cuisine.text.trim().isEmpty ? null : _cuisine.text.trim(),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
@@ -513,6 +524,48 @@ class _RestaurantFormState extends State<_RestaurantForm> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                       labelText: 'شارة "جديد" تظهر كام يوم من إضافة المطعم (0 = بدون شارة)', border: OutlineInputBorder(), isDense: true)),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                Expanded(
+                    child: TextField(
+                        controller: _bAr,
+                        maxLength: 20,
+                        decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = شارة "جديد" تلقائي)', border: OutlineInputBorder(), isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: TextField(
+                        controller: _bEn,
+                        maxLength: 20,
+                        textDirection: TextDirection.ltr,
+                        decoration: const InputDecoration(labelText: 'Badge text (English)', border: OutlineInputBorder(), isDense: true))),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                for (final c in const ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#6D4C41', '#212121'])
+                  InkWell(
+                    onTap: () => setState(() => _bColor.text = c),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                          color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _bColor.text.toUpperCase() == c ? Colors.black : Colors.black12, width: _bColor.text.toUpperCase() == c ? 3 : 1)),
+                    ),
+                  ),
+                SizedBox(
+                    width: 150,
+                    child: TextField(
+                        controller: _bColor,
+                        onChanged: (_) => setState(() {}),
+                        textDirection: TextDirection.ltr,
+                        decoration: const InputDecoration(labelText: 'لون الشارة (#RRGGBB)', border: OutlineInputBorder(), isDense: true))),
+                TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('لون افتراضي')),
+              ]),
             ),
             Align(
               alignment: Alignment.centerRight,
