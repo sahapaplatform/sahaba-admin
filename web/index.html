@@ -50,31 +50,7 @@
     <div style="margin-top:16px;font-size:16px">جاري التحميل...</div>
   </div>
   <style>@keyframes ms{to{transform:rotate(360deg)}}</style>
-  <script>
-    (function () {
-      var gone = false;
-      function hide() {
-        if (gone) return; gone = true;
-        var e = document.getElementById('menue-loading'); if (e) e.remove();
-      }
-      // Optional: open /?a11y=1 (or an automated browser) to switch Flutter's accessibility tree on without a click.
-      if (/[?&]a11y=1/.test(location.search) || navigator.webdriver) {
-        var tries = 0, iv = setInterval(function () {
-          var p = document.querySelector('flt-semantics-placeholder');
-          if (p) { p.click(); clearInterval(iv); } else if (++tries > 240) clearInterval(iv);
-        }, 500);
-      }
-      var o = document.getElementById('menue-loading');
-      if (o) o.style.pointerEvents = 'none';
-      window.addEventListener('flutter-first-frame', hide);
-      new MutationObserver(function () {
-        if (document.querySelector('flt-glass-pane, flutter-view')) setTimeout(hide, 1200);
-      }).observe(document.documentElement, { childList: true, subtree: true });
-      setTimeout(function () {
-        if (!gone && document.querySelector('flt-glass-pane, flutter-view')) hide();
-      }, 20000);
-    })();
-  </script>
+  <script src="splash.js"></script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
