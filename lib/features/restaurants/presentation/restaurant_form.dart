@@ -68,6 +68,15 @@ class _RestaurantFormState extends State<RestaurantForm> {
   // color is kept as #RRGGBB here; the opacity slider (0-100) is merged into #RRGGBBAA on save
   late final _bColor = TextEditingController(text: _baseHex(widget.r?['badge_color'] as String?));
   late double _bOpacity = _opacityOf(widget.r?['badge_color'] as String?);
+  // the branch chip on the home card / restaurant page: custom text + style, all optional
+  late final _chipAr = TextEditingController(text: widget.r?['branch_chip_text_ar'] as String? ?? '');
+  late final _chipEn = TextEditingController(text: widget.r?['branch_chip_text_en'] as String? ?? '');
+  late final _chipColor = TextEditingController(text: widget.r?['branch_chip_text_color'] as String? ?? '');
+  late final _chipBg = TextEditingController(text: BadgeStyleControls.baseHex(widget.r?['branch_chip_bg_color'] as String?));
+  late double _chipBgOpacity = BadgeStyleControls.opacityOf(widget.r?['branch_chip_bg_color'] as String?);
+  late int _chipWeight = (widget.r?['branch_chip_font_weight'] as num?)?.toInt() ?? 800;
+  static const _defaultChipBgHex = '#F0F1F0';
+  static const _defaultChipFgHex = '#121514';
   static const _defaultBadgeHex = '#E4570F';
   static String _baseHex(String? v) => (v != null && v.length >= 7) ? v.substring(0, 7) : (v ?? '');
   static double _opacityOf(String? v) {
@@ -155,6 +164,18 @@ class _RestaurantFormState extends State<RestaurantForm> {
       toast(context, 'لون الشارة: اكتب كود زي #E53935 أو اختار من الألوان', error: true);
       return;
     }
+    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص خانة الفرع');
+    if (chipFgErr != null) {
+      toast(context, chipFgErr, error: true);
+      return;
+    }
+    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, 'لون خلفية خانة الفرع');
+    if (chipBgErr != null) {
+      toast(context, chipBgErr, error: true);
+      return;
+    }
+    final chipFg = BadgeStyleControls.finalFg(_chipColor.text);
+    final finalChipBg = BadgeStyleControls.finalBg(_chipBg.text, _chipBgOpacity, _defaultChipBgHex);
     final alphaHex = (_bOpacity / 100 * 255).round().toRadixString(16).padLeft(2, '0').toUpperCase();
     String? finalColor;
     if (_bOpacity < 100) {
@@ -171,6 +192,11 @@ class _RestaurantFormState extends State<RestaurantForm> {
       'badge_text_en': nz(_bEn),
       'badge_color': finalColor,
       'branch_name': nz(_branch),
+      'branch_chip_text_ar': nz(_chipAr),
+      'branch_chip_text_en': nz(_chipEn),
+      'branch_chip_font_weight': _chipWeight,
+      'branch_chip_text_color': chipFg,
+      'branch_chip_bg_color': finalChipBg,
       'store_type': nz(_storeType),
       'cuisine': nz(_cuisine),
       'delivery_time_min': tMin,
@@ -486,6 +512,29 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   _dt('نهاية الشارة', _bEnd,
                       'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
                 ]),
+                _Section('خانة الفرع على كارت المطعم', Icons.label_outline, [
+                  BadgeStyleControls(
+                    textAr: _chipAr,
+                    textArLabel: 'نص الخانة بالعربي',
+                    textArHelp: 'الخانة الرمادي على كارت المطعم. اكتب فيها أي نص بدل اسم الفرع. لو سيبته فاضي بيظهر اسم الفرع زي ما هو.',
+                    textArHint: 'مثال: الفرع الرئيسي',
+                    textEn: _chipEn,
+                    textEnLabel: 'Chip text (English)',
+                    textEnHelp: 'نفس الخانة للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي أو اسم الفرع.',
+                    previewText: _chipAr.text.trim().isNotEmpty
+                        ? _chipAr.text.trim()
+                        : (_branch.text.trim().isNotEmpty ? _branch.text.trim() : 'اسم الفرع'),
+                    bgColor: _chipBg,
+                    bgOpacity: _chipBgOpacity,
+                    onBgOpacity: (v) => setState(() => _chipBgOpacity = v),
+                    textColor: _chipColor,
+                    fontWeight: _chipWeight,
+                    onFontWeight: (v) => setState(() => _chipWeight = v),
+                    defaultBgHex: _defaultChipBgHex,
+                    defaultFgHex: _defaultChipFgHex,
+                    onChanged: () => setState(() {}),
+                  ),
+                ], hint: 'الخانة اللي مكتوب فيها اسم الفرع على كارت المطعم في الرئيسية. كل اللي تحت اختياري، وسيبه فاضي لو عايز الشكل الحالي.'),
                 _Section('الصور', Icons.image_outlined, [
                   _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
                   ImageField(

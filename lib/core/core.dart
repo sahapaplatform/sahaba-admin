@@ -5,4 +5,5 @@ export 'utils/format.dart';
 export 'widgets/feedback.dart';
 export 'widgets/common_widgets.dart';
 export 'widgets/forms.dart';
+export 'widgets/badge_style_controls.dart';
 export 'network/api.dart';

@@ -66,7 +66,6 @@ class _DiscountsPageState extends State<DiscountsPage> {
     final bgHex = TextEditingController(text: rawBg.length >= 7 ? rawBg.substring(0, 7) : '');
     var bgOpacity = rawBg.length == 9 ? ((int.tryParse(rawBg.substring(7, 9), radix: 16) ?? 255) / 255 * 100).roundToDouble() : 100.0;
     final fgHex = TextEditingController(text: '${src?['badge_text_color'] ?? ''}');
-    final hexRe = RegExp(r'^#[0-9a-fA-F]{6}$');
     var type = '${src?['discount_type'] ?? 'percentage'}';
     var active = src?['is_active'] != false;
     DateTime? starts = src?['starts_at'] == null ? null : DateTime.tryParse('${src!['starts_at']}')?.toLocal();
@@ -85,8 +84,10 @@ class _DiscountsPageState extends State<DiscountsPage> {
       if (type == 'percentage' && v > 99) return 'النسبة لازم تكون من 1 لـ 99';
       if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
       if (rid != null && !wholeMenu && chosen.isEmpty) return 'اختار منتج واحد على الأقل أو خلّيه على كل المنيو';
-      if (bgHex.text.trim().isNotEmpty && !hexRe.hasMatch(bgHex.text.trim())) return 'لون الشارة: اكتب كود زي #CFFF04 أو اختار من الألوان';
-      if (fgHex.text.trim().isNotEmpty && !hexRe.hasMatch(fgHex.text.trim())) return 'لون النص: اكتب كود زي #16200A أو اختار من الألوان';
+      final bgErr = BadgeStyleControls.colorError(bgHex.text, 'لون الشارة');
+      if (bgErr != null) return bgErr;
+      final fgErr = BadgeStyleControls.colorError(fgHex.text, 'لون النص');
+      if (fgErr != null) return fgErr;
       return null;
     }
 
@@ -125,28 +126,6 @@ class _DiscountsPageState extends State<DiscountsPage> {
                 ),
                 if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
               ]);
-          Color hexColor(String h, Color d) => hexRe.hasMatch(h.trim()) ? Color(int.parse('FF${h.trim().substring(1)}', radix: 16)) : d;
-          Color previewBg() => hexColor(bgHex.text, const Color(0xFFCFFF04)).withValues(alpha: bgOpacity / 100);
-          Color previewFg() => hexColor(fgHex.text, const Color(0xFF16200A));
-          Widget swatches(TextEditingController c, List<String> colors, void Function(void Function()) st) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final h in colors)
-                    InkWell(
-                      onTap: () => st(() => c.text = h),
-                      borderRadius: BorderRadius.circular(99),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Color(int.parse('FF${h.substring(1)}', radix: 16)),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.text.trim().toUpperCase() == h ? Colors.black : Colors.black26, width: c.text.trim().toUpperCase() == h ? 3 : 1),
-                        ),
-                      ),
-                    ),
-                ]),
-              );
           return AlertDialog(
             title: Text(isNew ? 'خصم جديد' : 'تعديل الخصم'),
             content: SizedBox(
@@ -223,29 +202,17 @@ class _DiscountsPageState extends State<DiscountsPage> {
                   TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
                   TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
                   const SizedBox(height: 10),
-                  const Text('لون الشارة', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const Text('فاضي = الليموني الافتراضي', style: TextStyle(fontSize: 12, color: Colors.black54)),
-                  const SizedBox(height: 6),
-                  swatches(bgHex, const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'], set),
-                  TextField(controller: bgHex, textDirection: TextDirection.ltr, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'كود لون الشارة (#RRGGBB)')),
-                  Row(children: [
-                    Expanded(child: Slider(value: bgOpacity, min: 0, max: 100, divisions: 20, label: '${bgOpacity.round()}%', onChanged: (v) => set(() => bgOpacity = v))),
-                    SizedBox(width: 90, child: Text('الشفافية ${bgOpacity.round()}%', style: const TextStyle(fontSize: 12))),
-                  ]),
-                  const SizedBox(height: 6),
-                  const Text('لون النص جوه الشارة', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const Text('فاضي = الغامق الافتراضي. الشفافية بتأثر على لون الشارة بس، مش على النص.', style: TextStyle(fontSize: 12, color: Colors.black54)),
-                  const SizedBox(height: 6),
-                  swatches(fgHex, const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'], set),
-                  TextField(controller: fgHex, textDirection: TextDirection.ltr, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'كود لون النص (#RRGGBB)')),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: previewBg(), borderRadius: BorderRadius.circular(9)),
-                      child: Text(labelAr.text.trim().isEmpty ? 'خصم' : labelAr.text.trim(), style: TextStyle(color: previewFg(), fontWeight: FontWeight.w800)),
-                    ),
+                  BadgeStyleControls(
+                    previewText: labelAr.text.trim().isEmpty ? 'خصم' : labelAr.text.trim(),
+                    bgColor: bgHex,
+                    bgOpacity: bgOpacity,
+                    onBgOpacity: (v) => set(() => bgOpacity = v),
+                    textColor: fgHex,
+                    defaultBgHex: '#CFFF04',
+                    defaultFgHex: '#16200A',
+                    bgPresets: const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
+                    fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
+                    onChanged: () => set(() {}),
                   ),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
@@ -272,12 +239,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
       'menu_item_ids': (rid == null || wholeMenu) ? null : chosen.join(','),
       'label_ar': labelAr.text.trim(),
       'label_en': labelEn.text.trim(),
-      'badge_color': () {
-        final h = bgHex.text.trim().toUpperCase();
-        if (bgOpacity >= 100) return h.isEmpty ? null : h;
-        return (h.isEmpty ? '#CFFF04' : h) + (bgOpacity / 100 * 255).round().toRadixString(16).padLeft(2, '0').toUpperCase();
-      }(),
-      'badge_text_color': fgHex.text.trim().isEmpty ? null : fgHex.text.trim().toUpperCase(),
+      'badge_color': BadgeStyleControls.finalBg(bgHex.text, bgOpacity, '#CFFF04'),
+      'badge_text_color': BadgeStyleControls.finalFg(fgHex.text)?.toUpperCase(),
       'starts_at': starts?.toUtc().toIso8601String(),
       'ends_at': ends?.toUtc().toIso8601String(),
       'is_active': active,
