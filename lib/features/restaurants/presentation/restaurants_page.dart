@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import '../../core/api.dart';
-import '../../core/common.dart';
-import '../../core/forms.dart';
-import 'restaurants_data.dart';
+import '../../../core/network/api.dart';
+import '../../../core/core.dart';
+import '../domain/restaurants_data.dart';
 import 'restaurant_form.dart';
 import 'subscription_form.dart';
 import 'hours_form.dart';

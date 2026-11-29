@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../../core/api.dart';
-import '../../core/common.dart';
+import '../../../core/network/api.dart';
+import '../../../core/core.dart';
 
 class RestaurantSubForm extends StatefulWidget {
   final List<Map<String, dynamic>> plans;

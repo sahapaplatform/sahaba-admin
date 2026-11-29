@@ -1,45 +1,54 @@
-# سحابة — لوحة تحكم الأدمن (menue-admin)
+# Menue admin (Flutter Web)
 
-لوحة الأدمن (Flutter Web). الأدمن بس هو اللي بيدير المطاعم والمنيوهات والأسعار والكوبونات.
+Admin panel for the Menue platform. One Flutter web app, served as static files from `dist/` on Vercel.
+Everything is read from and written to the Supabase `api` Edge Function. No static data in the UI.
 
-## هيكل الكود
+## Code layout
 
 ```
 lib/
-  main.dart                     تشغيل التطبيق وتمهيد الجلسة بس
-  core/                         الطبقة المشتركة
-    api.dart                    عميل الـ API والجلسة (تسجيل دخول/خروج/توكن)
-    config.dart                 عنوان الـ API
-    common.dart                 ألوان البراند وودجتس مشتركة (PageHeader, Loader, chips...)
-    forms.dart                  حقول الصور (اختيار/ضغط/رفع)
-    compress.dart               ضغط الصور قبل الرفع
-  features/                     كل قسم في اللوحة = مجلد لوحده
-    auth/                       login_page + reset_password_page
-    shell/                      الهيكل: القائمة الجانبية والتنقل بين الأقسام
-    overview/ orders/ menu/ modifiers/ coupons/ zones/ locations/
-    plans/ payments/ audit/     <section>_page.dart لكل قسم
-    restaurants/                أكبر قسم، متقسم:
-      restaurants_page.dart     القائمة والكروت والتفاصيل
-      restaurants_data.dart     حزمة البيانات المشتركة (RestaurantsData)
-      restaurant_form.dart      نموذج إضافة/تعديل مطعم
-      subscription_form.dart    نموذج الاشتراك
-      hours_form.dart           نموذج مواعيد العمل
-tool/build_web.sh               بناء الويب وتحديث dist/
+  main.dart                  Bootstrap only: restore session, run the app.
+  app/
+    app.dart                 Root widget: login / password reset / shell switch.
+    theme.dart               The single app theme.
+    routes.dart              Screen list: URL path, title, icon, page builder (order = side menu).
+  core/                      Shared by all features. Import everything with core/core.dart.
+    config/config.dart       Backend URL and public key.
+    network/api.dart         API client: auth, token refresh, GET cache, CRUD helpers.
+    constants/
+      app_strings.dart       Shared Arabic labels (order status, payment method/status).
+      api_errors.dart        Arabic messages for backend error codes.
+    theme/app_colors.dart    Brand and status colors.
+    utils/                   format.dart (money, dates, numbers), compress.dart (image compression).
+    widgets/                 Shared widgets: feedback.dart (toast, confirm, checked dialogs),
+                             common_widgets.dart (headers, loader, chips, pickers), forms.dart (image field, form dialog).
+  features/<feature>/        One folder per screen group.
+    presentation/            Pages and the widgets only that feature uses.
+    domain/                  Feature models/data bundles (restaurants has one so far).
+    data/                    Feature API calls (add here when a feature outgrows core/network/api.dart).
 ```
 
-## قواعد التوسعة
+Features: overview, orders, restaurants, menu, modifiers, coupons, zones, locations, plans, payments, audit, auth, shell.
 
-- قسم جديد = مجلد جديد في `lib/features/` فيه `<name>_page.dart`، ويتسجل في `features/shell/shell.dart`.
-- أي كود مشترك بين الأقسام يروح `lib/core/` مش يتكرر.
-- كل نداء باك إند عن طريق `core/api.dart` (Api.i) — ممنوع http مباشر.
-- مفيش بيانات ثابتة: كل حاجة من الـ API.
+## Rules for growth
 
-## البناء والنشر
+- A new screen: create `features/<name>/presentation/<name>_page.dart` and add one `AppRoute` in `app/routes.dart`.
+  The URL path, side menu entry and refresh/back behavior come from that line.
+- A widget used by two or more features goes to `core/widgets/`. Otherwise keep it inside its feature.
+- Shared text goes to `core/constants/`, shared colors to `core/theme/`, never inline in two places.
+- Navigation uses real URLs (`/restaurants`, `/menu`, ...). Refresh keeps the page; back/forward work.
+- Pages reload data when you navigate to them, never on keyboard or resize.
+- Dialogs that validate must use `showDialogChecked` or `showForm(check: ...)` so a wrong save keeps the user's input.
+
+## Build and deploy
 
 ```
-flutter pub get
-flutter analyze        # لازم 0 errors
-bash tool/build_web.sh # يبني ويحدث dist/ (dist متسجل في الريبو)
+flutter build web is wrapped by tool/build_web.sh   # builds into dist/
+git push origin main                                # Vercel publishes dist/
 ```
+Always run `tool/build_web.sh` and commit `dist/` together with the code.
 
-النشر تلقائي على Vercel (dist/ كملفات ثابتة) مع كل push على main.
+## Known follow-ups
+
+- Screens still pass API rows as `Map<String, dynamic>`. Typed models per feature (`domain/`) are the next step.
+- Screen-specific Arabic text is still inline in each page; move it to per-feature string files when touching a screen.

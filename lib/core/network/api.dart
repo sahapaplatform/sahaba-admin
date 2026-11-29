@@ -1,38 +1,14 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'config.dart';
+import '../config/config.dart';
+import '../constants/api_errors.dart';
 
 class ApiException implements Exception {
   final String code;
   final int status;
   ApiException(this.code, this.status);
-  static const _ar = {
-    'UNAUTHENTICATED': 'انتهت الجلسة، سجّل الدخول من جديد',
-    'FORBIDDEN': 'الحساب ده مش أدمن',
-    'INVALID_REQUEST': 'البيانات غير صحيحة',
-    'NOT_FOUND': 'مش موجود',
-    'ORDER_NOT_FOUND': 'الطلب مش موجود',
-    'RATE_LIMITED': 'طلبات كتيرة، استنى شوية',
-    'invalid_credentials': 'الإيميل أو كلمة السر غلط',
-    'network': 'مفيش اتصال بالسيرفر',
-    'UPLOAD_FAILED': 'فشل رفع الصورة',
-    'STORAGE_ERROR': 'مشكلة في تخزين الصور',
-    'CONFLICT': 'القيمة دي موجودة قبل كده (الكود أو الرابط مكرر)',
-    'RESTAURANT_CLOSED': 'المطعم مقفول دلوقتي حسب مواعيد العمل',
-    'PAYMENT_METHOD_UNAVAILABLE': 'طريقة الدفع دي مقفولة للمطعم ده',
-    'AT_LEAST_ONE_PAYMENT_METHOD': 'لازم طريقة دفع واحدة على الأقل تفضل مفعّلة',
-    'INVALID_COUPON': 'الكوبون غير صالح',
-    'RESTAURANT_HAS_ORDERS': 'المطعم عليه طلبات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
-    'RESTAURANT_HAS_HISTORY': 'المطعم عليه سجل اشتراكات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
-    'RESET_LINK_EXPIRED': 'اللينك ده منتهي أو اتستخدم قبل كده، اطلب لينك جديد',
-    'WEAK_PASSWORD': 'كلمة السر لازم تكون 12 حرف على الأقل',
-    'SAME_PASSWORD': 'كلمة السر الجديدة لازم تكون مختلفة عن القديمة',
-    'AREA_IN_USE': 'المنطقة مستخدمة في مناطق توصيل، امسحها من هناك الأول.',
-    'DISTRICT_IN_USE': 'الحي فيه مناطق، امسح المناطق الأول.',
-    'REFERENCED_OR_MISSING': 'فيه بيانات مربوطة بالسجل ده، اتعامل معاها الأول.',
-  };
-  String get message => _ar[code] ?? 'خطأ: $code';
+  String get message => kApiErrorsAr[code] ?? 'خطأ: $code';
   @override
   String toString() => message;
 }

@@ -1,8 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'api.dart';
-import 'compress.dart';
-import 'common.dart';
+import '../network/api.dart';
+import '../utils/compress.dart';
+import '../core.dart';
 
 /// Holds an image picked before the owning record exists (new restaurant).
 class PendingImage {
