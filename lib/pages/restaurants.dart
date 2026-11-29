@@ -12,16 +12,17 @@ class RestaurantsPage extends StatefulWidget {
 class _Data {
   final List<Map<String, dynamic>> restaurants, subs, plans, governorates, districts, areas;
   _Data(this.restaurants, this.subs, this.plans, this.governorates, this.districts, this.areas);
-  String place(Map<String, dynamic> r) {
-    final g = governorates.where((x) => x['id'] == r['governorate_id']);
-    final d = districts.where((x) => x['id'] == r['district_id']);
-    final a = areas.where((x) => x['id'] == r['area_id']);
-    return [
-      if (g.isNotEmpty) g.first['name_ar'],
-      if (d.isNotEmpty) d.first['name_ar'],
-      if (a.isNotEmpty) a.first['name_ar'],
-    ].join(' · ');
+  String placeText(Map<String, dynamic>? r, String k) {
+    if (r == null) return '';
+    final t = '${r['${k}_text'] ?? ''}'.trim();
+    if (t.isNotEmpty) return t;
+    final list = k == 'governorate' ? governorates : (k == 'district' ? districts : areas);
+    final m = list.where((x) => x['id'] == r['${k}_id']);
+    return m.isEmpty ? '' : '${m.first['name_ar']}';
   }
+
+  String place(Map<String, dynamic> r) =>
+      [placeText(r, 'governorate'), placeText(r, 'district'), placeText(r, 'area')].where((x) => x.isNotEmpty).join(' · ');
   Map<String, dynamic>? subOf(String rid) {
     Map<String, dynamic>? best;
     for (final s in subs) {
@@ -336,58 +337,121 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           );
         }
 
-        Widget head(String t) => Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 4),
-            child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)));
-        Widget act(IconData i, String t, VoidCallback f, {Color? color}) => OutlinedButton.icon(
-            onPressed: f,
-            style: color == null ? null : OutlinedButton.styleFrom(foregroundColor: color),
-            icon: Icon(i, size: 18),
-            label: Text(t));
+        Widget card(String title, List<Widget> kids) => Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF8F6),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE9E3DE)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 6),
+                ...kids,
+              ]),
+            );
+        Widget row2(Widget a, Widget? b) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(children: [
+              Expanded(child: a),
+              const SizedBox(width: 10),
+              Expanded(child: b ?? const SizedBox()),
+            ]));
+        Widget btn(IconData i, String t, VoidCallback f, {Color? color}) => SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+                onPressed: f,
+                style: color == null ? null : OutlinedButton.styleFrom(foregroundColor: color),
+                icon: Icon(i, size: 18),
+                label: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis)));
+        final statusText = archived
+            ? 'مؤرشف'
+            : r['is_active'] != true
+                ? 'متوقف'
+                : r['is_published'] != true
+                    ? 'مش ظاهر للعملاء'
+                    : r['is_accepting_orders'] != true
+                        ? 'مقفول للطلبات'
+                        : 'شغال';
+        final MaterialColor statusColor = archived || r['is_active'] != true
+            ? Colors.red
+            : r['is_published'] != true
+                ? Colors.orange
+                : r['is_accepting_orders'] != true
+                    ? Colors.amber
+                    : Colors.green;
+        final place = d.place(r);
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${r['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.35)),
-            const SizedBox(height: 4),
-            Text('/${r['slug']}',
-                textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
-            const SizedBox(height: 8),
-            if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
-            if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
-            if (d.place(r).isNotEmpty) _info(Icons.place_outlined, d.place(r)),
-            if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
-            _info(Icons.workspace_premium_outlined,
-                s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
-                color: expired ? Colors.red.shade800 : null),
-            _info(Icons.storefront_outlined, _custStatus(r),
-                color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
-            head('الحالة'),
-            sw('شغال', 'is_active'),
-            sw('ظاهر للعملاء', 'is_published'),
-            sw('بيستقبل طلبات', 'is_accepting_orders'),
-            head('طرق الدفع'),
-            sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
-            sw('فيزا', 'accepts_card', dflt: true),
-            sw('محفظة', 'accepts_wallet', dflt: true),
-            head('إجراءات'),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              act(Icons.edit, 'تعديل', () => then(() => _edit(r))),
-              act(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r))),
-              act(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
-              act(Icons.key, 'كود تطبيق المطعم', () => then(() => _rotate(r))),
-              act(Icons.link, 'نسخ رابط المنيو',
-                  () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
-              if (archived)
-                act(Icons.restore, 'استرجاع', () => then(() => _restore(r)))
-              else ...[
-                act(Icons.archive_outlined, 'أرشفة', () => then(() => _archive(r))),
-                act(Icons.delete_outline, 'حذف نهائي', () => then(() => _hardDelete(r)), color: Colors.red.shade700),
-              ],
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: Text('${r['name']}',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.35))),
+              const SizedBox(width: 8),
+              _pill(statusText, statusColor),
             ]),
+            const SizedBox(height: 4),
+            Text('sahabah.vercel.app/${r['slug']}',
+                textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+            card('معلومات المطعم', [
+              if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
+              if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
+              if ('${r['branch_name'] ?? ''}'.isNotEmpty) _info(Icons.account_tree_outlined, '${r['branch_name']}'),
+              if (place.isNotEmpty) _info(Icons.place_outlined, place),
+              if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
+              _info(Icons.workspace_premium_outlined,
+                  s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                  color: expired ? Colors.red.shade800 : null),
+              _info(Icons.local_offer_outlined, _badgeStatus(r)),
+              _info(Icons.storefront_outlined, _custStatus(r),
+                  color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
+            ]),
+            card('الحالة', [
+              sw('شغال', 'is_active'),
+              sw('ظاهر للعملاء', 'is_published'),
+              sw('بيستقبل طلبات', 'is_accepting_orders'),
+            ]),
+            card('طرق الدفع', [
+              sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
+              sw('فيزا', 'accepts_card', dflt: true),
+              sw('محفظة', 'accepts_wallet', dflt: true),
+            ]),
+            const SizedBox(height: 20),
+            const Text('إجراءات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(height: 10),
+            row2(btn(Icons.edit, 'تعديل', () => then(() => _edit(r))),
+                btn(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r)))),
+            row2(btn(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
+                btn(Icons.key, 'كود التطبيق', () => then(() => _rotate(r)))),
+            row2(
+                btn(Icons.link, 'نسخ رابط المنيو',
+                    () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
+                archived ? btn(Icons.restore, 'استرجاع', () => then(() => _restore(r))) : null),
+            if (!archived) ...[
+              const SizedBox(height: 10),
+              const Divider(),
+              const SizedBox(height: 10),
+              row2(btn(Icons.archive_outlined, 'أرشفة', () => then(() => _archive(r))),
+                  btn(Icons.delete_outline, 'حذف نهائي', () => then(() => _hardDelete(r)), color: Colors.red.shade700)),
+            ],
           ]),
         );
       }),
     );
+  }
+
+  String _badgeStatus(Map<String, dynamic> r) {
+    if (r['badge_enabled'] != true) return 'الشارة: متوقفة';
+    final s = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
+    final e = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
+    String f(DateTime t) => '${t.year}/${t.month.toString().padLeft(2, '0')}/${t.day.toString().padLeft(2, '0')} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final now = DateTime.now();
+    if (s != null && s.isAfter(now)) return 'الشارة: هتبدأ ${f(s)}';
+    if (e != null && !e.isAfter(now)) return 'الشارة: انتهت ${f(e)}';
+    return e == null ? 'الشارة: شغالة من غير نهاية' : 'الشارة: شغالة وتنتهي ${f(e)}';
   }
 
   String _custStatus(Map<String, dynamic> r) {
@@ -409,6 +473,41 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   }
 }
 
+class _Section extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final String? hint;
+  final List<Widget> children;
+  const _Section(this.title, this.icon, this.children, {this.hint});
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8F6),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE9E3DE)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icon, size: 20, color: cs.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+        ]),
+        if (hint != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(hint!, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700))),
+        const SizedBox(height: 14),
+        ...children,
+      ]),
+    );
+  }
+}
+
 class _RestaurantForm extends StatefulWidget {
   final Map<String, dynamic>? r;
   final _Data d;
@@ -424,27 +523,58 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
+  late final _branch = TextEditingController(text: widget.r?['branch_name'] as String? ?? '');
   late final _storeType = TextEditingController(text: widget.r?['store_type'] as String? ?? '');
   late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
-  late final _newDays = TextEditingController(text: '${widget.r?['new_badge_days'] ?? 30}');
+  late final _gov = TextEditingController(text: widget.d.placeText(widget.r, 'governorate'));
+  late final _dist = TextEditingController(text: widget.d.placeText(widget.r, 'district'));
+  late final _area = TextEditingController(text: widget.d.placeText(widget.r, 'area'));
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
   late final _bEn = TextEditingController(text: widget.r?['badge_text_en'] as String? ?? '');
   late final _bColor = TextEditingController(text: widget.r?['badge_color'] as String? ?? '');
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
-  int? _gov;
-  String? _dist;
-  String? _area;
+  late bool _bOn;
+  DateTime? _bStart;
+  DateTime? _bEnd;
 
   @override
   void initState() {
     super.initState();
-    _gov = widget.r?['governorate_id'] as int?;
-    _dist = widget.r?['district_id'] as String?;
-    _area = widget.r?['area_id'] as String?;
+    final r = widget.r;
+    if (r == null) {
+      // same default the platform always had: "new" badge for 30 days from now
+      final n = DateTime.now();
+      _bOn = true;
+      _bStart = DateTime(n.year, n.month, n.day, n.hour, n.minute);
+      _bEnd = _bStart!.add(const Duration(days: 30));
+    } else {
+      _bOn = r['badge_enabled'] == true;
+      _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
+      _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
+    }
+  }
+
+  String _fmt(DateTime? t) {
+    if (t == null) return '';
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}/${p(t.month)}/${p(t.day)}  ${p(t.hour)}:${p(t.minute)}';
+  }
+
+  Future<DateTime?> _pickDT(DateTime? cur) async {
+    final base = cur ?? DateTime.now();
+    final day = await showDatePicker(
+        context: context,
+        initialDate: base,
+        firstDate: DateTime(2024),
+        lastDate: DateTime(2100));
+    if (day == null || !mounted) return null;
+    final tm = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(base));
+    if (tm == null) return null;
+    return DateTime(day.year, day.month, day.day, tm.hour, tm.minute);
   }
 
   Future<void> _save() async {
@@ -452,9 +582,21 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       toast(context, 'الاسم والرابط (slug) مطلوبين', error: true);
       return;
     }
+    if (!RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(_slug.text.trim().toLowerCase()) ||
+        _slug.text.trim().length < 2) {
+      toast(context, 'الرابط: حروف إنجليزي وأرقام وشرطة بس، من غير مسافات', error: true);
+      return;
+    }
+    if (_gov.text.trim().isEmpty) {
+      toast(context, 'اكتب المحافظة', error: true);
+      return;
+    }
+    if (_dist.text.trim().isEmpty && _area.text.trim().isNotEmpty) {
+      toast(context, 'اكتب الحي قبل المنطقة', error: true);
+      return;
+    }
     final tMin = int.tryParse(_dtMin.text.trim());
     final tMax = int.tryParse(_dtMax.text.trim());
-    final nd = int.tryParse(_newDays.text.trim());
     if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
       toast(context, 'وقت التوصيل: اكتب من وإلى بالدقايق (أرقام) أو سيبهم فاضيين', error: true);
       return;
@@ -463,8 +605,8 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
       return;
     }
-    if (nd == null || nd < 0 || nd > 365) {
-      toast(context, 'مدة شارة "جديد": رقم من 0 إلى 365 يوم', error: true);
+    if (_bStart != null && _bEnd != null && !_bEnd!.isAfter(_bStart!)) {
+      toast(context, 'الشارة: وقت النهاية لازم يكون بعد وقت البداية', error: true);
       return;
     }
     final bc = _bColor.text.trim();
@@ -472,24 +614,31 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       toast(context, 'لون الشارة: اكتب كود زي #E53935 أو اختار من الألوان', error: true);
       return;
     }
+    String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final body = {
-      'badge_text_ar': _bAr.text.trim().isEmpty ? null : _bAr.text.trim(),
-      'badge_text_en': _bEn.text.trim().isEmpty ? null : _bEn.text.trim(),
+      'badge_enabled': _bOn,
+      'badge_starts_at': _bStart?.toUtc().toIso8601String(),
+      'badge_ends_at': _bEnd?.toUtc().toIso8601String(),
+      'badge_text_ar': nz(_bAr),
+      'badge_text_en': nz(_bEn),
       'badge_color': bc.isEmpty ? null : bc,
-      'store_type': _storeType.text.trim().isEmpty ? null : _storeType.text.trim(),
-      'cuisine': _cuisine.text.trim().isEmpty ? null : _cuisine.text.trim(),
+      'branch_name': nz(_branch),
+      'store_type': nz(_storeType),
+      'cuisine': nz(_cuisine),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
-      'new_badge_days': nd,
       'name': _name.text.trim(),
       'slug': _slug.text.trim().toLowerCase(),
-      'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-      'address': _addr.text.trim().isEmpty ? null : _addr.text.trim(),
-      'logo_url': _logo.text.trim().isEmpty ? null : _logo.text.trim(),
-      'governorate_id': _gov,
-      'district_id': _dist,
-      'area_id': _area,
-      'cover_url': _cover.text.trim().isEmpty ? null : _cover.text.trim(),
+      'phone': nz(_phone),
+      'address': nz(_addr),
+      'logo_url': nz(_logo),
+      'governorate_text': nz(_gov),
+      'district_text': nz(_dist),
+      'area_text': nz(_area),
+      'governorate_id': null,
+      'district_id': null,
+      'area_id': null,
+      'cover_url': nz(_cover),
     };
     setState(() => _busy = true);
     try {
@@ -520,159 +669,267 @@ class _RestaurantFormState extends State<_RestaurantForm> {
     }
   }
 
-  Widget _f(String l, TextEditingController c, {bool ltr = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+  // one field: label on the border, the explanation right under it
+  Widget _f(String l, TextEditingController c, String help,
+      {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 18),
         child: TextField(
           controller: c,
+          keyboardType: kb,
+          maxLength: maxLength,
+          onChanged: onChanged,
           textDirection: ltr ? TextDirection.ltr : null,
-          decoration: InputDecoration(labelText: l, border: const OutlineInputBorder()),
+          decoration: InputDecoration(
+              labelText: l,
+              hintText: hint,
+              helperText: help,
+              helperMaxLines: 3,
+              counterText: '',
+              filled: true,
+              fillColor: Colors.white,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              border: const OutlineInputBorder()),
         ),
       );
 
+  Widget _dt(String l, DateTime? v, String help, ValueChanged<DateTime?> set) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: TextField(
+          readOnly: true,
+          controller: TextEditingController(text: _fmt(v)),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.right,
+          onTap: () async {
+            final n = await _pickDT(v);
+            if (n != null) setState(() => set(n));
+          },
+          decoration: InputDecoration(
+              labelText: l,
+              hintText: 'اضغط عشان تختار',
+              helperText: help,
+              helperMaxLines: 3,
+              filled: true,
+              fillColor: Colors.white,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              prefixIcon: v == null
+                  ? const Icon(Icons.event_outlined)
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'مسح',
+                      onPressed: () => setState(() => set(null))),
+              border: const OutlineInputBorder()),
+        ),
+      );
+
+  Widget _label(String t, String help) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 2),
+          Text(help, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700)),
+        ]),
+      );
+
+  Widget _badgePreview() {
+    final now = DateTime.now();
+    String st;
+    Color sc;
+    if (!_bOn) {
+      st = 'الشارة متوقفة، مش هتظهر للعميل';
+      sc = Colors.grey.shade700;
+    } else if (_bStart != null && _bStart!.isAfter(now)) {
+      st = 'لسه ما بدأتش، هتظهر ${_fmt(_bStart)}';
+      sc = Colors.orange.shade800;
+    } else if (_bEnd != null && !_bEnd!.isAfter(now)) {
+      st = 'انتهت، مش بتظهر للعميل دلوقتي';
+      sc = Colors.red.shade800;
+    } else {
+      st = _bEnd == null ? 'شغالة دلوقتي ومن غير نهاية' : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
+      sc = Colors.green.shade800;
+    }
+    final hex = _bColor.text.trim();
+    final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
+    final bg = ok ? Color(int.parse('FF${hex.substring(1)}', radix: 16)) : const Color(0xFFE85D0C);
+    final txt = _bAr.text.trim().isEmpty ? 'جديد' : _bAr.text.trim();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+          child: Text(txt, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.r == null ? 'مطعم جديد' : 'تعديل المطعم'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            _f('اسم المطعم', _name),
-            _f('الرابط (slug بالإنجليزي)', _slug, ltr: true),
-            _f('التليفون', _phone, ltr: true),
-            _f('العنوان', _addr),
-            _f('نوع المتجر (مثال: مطعم، كافيه، سوبر ماركت)', _storeType),
-            _f('التصنيف (افصل بفاصلة، مثال: عربي، مشويات)', _cuisine),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(children: [
-                Expanded(
-                    child: TextField(
-                        controller: _dtMin,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'وقت التوصيل من (دقيقة)', border: OutlineInputBorder()))),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: TextField(
-                        controller: _dtMax,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'إلى (دقيقة)', border: OutlineInputBorder()))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: TextField(
-                  controller: _newDays,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'شارة "جديد" تظهر كام يوم من إضافة المطعم (0 = بدون شارة)', border: OutlineInputBorder())),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(children: [
-                Expanded(
-                    child: TextField(
-                        controller: _bAr,
-                        maxLength: 20,
-                        decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = شارة "جديد" تلقائي)', border: OutlineInputBorder()))),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: TextField(
-                        controller: _bEn,
-                        maxLength: 20,
-                        textDirection: TextDirection.ltr,
-                        decoration: const InputDecoration(labelText: 'Badge text (English)', border: OutlineInputBorder()))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                for (final c in const ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#6D4C41', '#212121'])
-                  InkWell(
-                    onTap: () => setState(() => _bColor.text = c),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                          color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _bColor.text.toUpperCase() == c ? Colors.black : Colors.black12, width: _bColor.text.toUpperCase() == c ? 3 : 1)),
-                    ),
+    final isNew = widget.r == null;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
+            child: Row(children: [
+              Expanded(
+                  child: Text(isNew ? 'مطعم جديد' : 'تعديل المطعم',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+              IconButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close),
+                  tooltip: 'إغلاق'),
+            ]),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _Section('البيانات الأساسية', Icons.storefront_outlined, [
+                  _f('اسم المطعم', _name, 'الاسم اللي بيظهر للعميل فوق المنيو وفي قايمة المطاعم.'),
+                  _f('الفرع', _branch,
+                      'اختياري. اسم الفرع لو المطعم له أكتر من فرع، بيظهر جنب "مفتوح للطلب". كل فرع بيتضاف كمطعم لوحده. سيبه فاضي لو مفيش فروع.',
+                      hint: 'مثال: فرع سموحة', maxLength: 60),
+                  _f('الرابط (slug بالإنجليزي)', _slug,
+                      'آخر الرابط: sahabah.vercel.app/الرابط. حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
+                      ltr: true, hint: 'مثال: shawarma-sultan'),
+                  _f('التليفون', _phone, 'رقم المطعم اللي بيظهر للعميل للتواصل. اختياري.',
+                      ltr: true, kb: TextInputType.phone),
+                  _f('نوع المتجر', _storeType,
+                      'بيحدد التبويب اللي المطعم بيظهر تحته عند العميل. مثال: مطعم، كافيه، سوبر ماركت.',
+                      maxLength: 40),
+                  _f('التصنيف', _cuisine,
+                      'افصل بين التصنيفات بفاصلة. بيظهروا على كارت المطعم وبيستخدمهم العميل في الفلترة. مثال: عربي، مشويات.'),
+                ]),
+                _Section('مكان المطعم', Icons.place_outlined, [
+                  _f('المحافظة', _gov, 'اكتب اسم المحافظة بنفسك. مطلوبة.', hint: 'مثال: الإسكندرية', maxLength: 80),
+                  _f('الحي', _dist, 'اكتب اسم الحي. اختياري.', hint: 'مثال: سموحة', maxLength: 80),
+                  _f('المنطقة', _area, 'اكتب اسم المنطقة جوه الحي. اختياري. محتاجة الحي الأول.',
+                      hint: 'مثال: شارع التجربة', maxLength: 80),
+                  _f('العنوان بالتفصيل', _addr,
+                      'الشارع والمعلم القريب. بيظهر للعميل في صفحة المطعم. اختياري.'),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                        'ملحوظة: ده مكان المطعم نفسه. المناطق اللي المطعم بيوصّل لها بتتحدد من شاشة مناطق التوصيل، مش من هنا.',
+                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                   ),
-                SizedBox(
-                    width: 150,
-                    child: TextField(
-                        controller: _bColor,
-                        onChanged: (_) => setState(() {}),
-                        textDirection: TextDirection.ltr,
-                        decoration: const InputDecoration(labelText: 'لون الشارة (#RRGGBB)', border: OutlineInputBorder()))),
-                TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('لون افتراضي')),
+                ]),
+                _Section('التوصيل', Icons.delivery_dining_outlined, [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                        child: _f('من (دقيقة)', _dtMin, 'أقل وقت متوقع للتوصيل.',
+                            kb: TextInputType.number, ltr: true)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: _f('إلى (دقيقة)', _dtMax, 'أكبر وقت متوقع. لازم يكون أكبر من "من".',
+                            kb: TextInputType.number, ltr: true)),
+                  ]),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
+                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                  ),
+                ]),
+                _Section('الشارة على كارت المطعم', Icons.local_offer_outlined, [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('تفعيل الشارة', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('لو مقفولة الشارة ما بتظهرش للعميل خالص، حتى لو جوه الفترة.'),
+                    value: _bOn,
+                    onChanged: (v) => setState(() => _bOn = v),
+                  ),
+                  const SizedBox(height: 8),
+                  _badgePreview(),
+                  _f('نص الشارة بالعربي', _bAr,
+                      'بيظهر جنب اسم المطعم. لو سيبته فاضي هتظهر كلمة "جديد". أقصى حاجة 20 حرف.',
+                      maxLength: 20, onChanged: (_) => setState(() {}), hint: 'جديد'),
+                  _f('Badge text (English)', _bEn,
+                      'نفس النص للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي أو "New".',
+                      maxLength: 20, ltr: true),
+                  _label('لون الشارة', 'اختار لون جاهز أو اكتب الكود بنفسك. لو سيبته فاضي بيتحط اللون الافتراضي.'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      for (final c in const ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#6D4C41', '#212121'])
+                        InkWell(
+                          onTap: () => setState(() => _bColor.text = c),
+                          borderRadius: BorderRadius.circular(99),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                                color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: _bColor.text.toUpperCase() == c ? Colors.black : Colors.black12,
+                                    width: _bColor.text.toUpperCase() == c ? 3 : 1)),
+                          ),
+                        ),
+                      SizedBox(
+                          width: 150,
+                          child: TextField(
+                              controller: _bColor,
+                              onChanged: (_) => setState(() {}),
+                              textDirection: TextDirection.ltr,
+                              decoration: const InputDecoration(
+                                  labelText: 'الكود', hintText: '#RRGGBB', filled: true, fillColor: Colors.white))),
+                      TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('الافتراضي')),
+                    ]),
+                  ),
+                  _dt('بداية الشارة', _bStart,
+                      'من إمتى تبدأ تظهر للعميل (تاريخ ووقت). سيبها فاضية لو عايزها تظهر من دلوقتي.',
+                      (v) => _bStart = v),
+                  _dt('نهاية الشارة', _bEnd,
+                      'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
+                ]),
+                _Section('الصور', Icons.image_outlined, [
+                  _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
+                  ImageField(
+                      controller: _logo,
+                      restaurantId: widget.r?['id'] as String?,
+                      kind: 'logo',
+                      pending: _logoPend,
+                      label: 'الشعار'),
+                  const SizedBox(height: 18),
+                  _label('صورة الغلاف', 'صورة عريضة بتظهر فوق صفحة المطعم. بتتضغط تلقائيا.'),
+                  ImageField(
+                      controller: _cover,
+                      restaurantId: widget.r?['id'] as String?,
+                      kind: 'cover',
+                      pending: _coverPend,
+                      label: 'الغلاف'),
+                  const SizedBox(height: 10),
+                ]),
               ]),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text('مكان المطعم (بيظهر للعميل عشان يعرف الأقرب له)',
-                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
-            ),
-            const SizedBox(height: 6),
-            DropdownButtonFormField<int>(
-              initialValue: _gov,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المحافظة', border: const OutlineInputBorder()),
-              items: [
-                for (final g in widget.d.governorates)
-                  DropdownMenuItem(value: g['id'] as int, child: Text('${g['name_ar']}')),
-              ],
-              onChanged: (v) => setState(() {
-                _gov = v;
-                _dist = null;
-                _area = null;
-              }),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              key: ValueKey('fd$_gov'),
-              initialValue: _dist,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: 'الحي', hintText: _gov == null ? 'اختار المحافظة الأول' : 'اختار الحي', border: const OutlineInputBorder()),
-              items: [
-                for (final x in widget.d.districts.where((x) => x['governorate_id'] == _gov))
-                  DropdownMenuItem(value: x['id'] as String, child: Text('${x['name_ar']}')),
-              ],
-              onChanged: (v) => setState(() {
-                _dist = v;
-                _area = null;
-              }),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              key: ValueKey('fa$_dist'),
-              initialValue: _area,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: 'المنطقة', hintText: _dist == null ? 'اختار الحي الأول' : 'اختار المنطقة', border: const OutlineInputBorder()),
-              items: [
-                for (final a in widget.d.areas.where((a) => a['district_id'] == _dist))
-                  DropdownMenuItem(value: a['id'] as String, child: Text('${a['name_ar']}')),
-              ],
-              onChanged: _dist == null ? null : (v) => setState(() => _area = v),
-            ),
-            const SizedBox(height: 10),
-            const Align(alignment: Alignment.centerRight, child: Text('الشعار (اللوجو)')),
-            const SizedBox(height: 6),
-            ImageField(
-                controller: _logo, restaurantId: widget.r?['id'] as String?, kind: 'logo', pending: _logoPend, label: 'الشعار'),
-            const SizedBox(height: 14),
-            const Align(alignment: Alignment.centerRight, child: Text('صورة الغلاف')),
-            const SizedBox(height: 6),
-            ImageField(
-                controller: _cover, restaurantId: widget.r?['id'] as String?, kind: 'cover', pending: _coverPend, label: 'الغلاف'),
-          ]),
-        ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(children: [
+              Expanded(
+                  child: FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      onPressed: _busy ? null : _save,
+                      child: Text(_busy ? 'جاري الحفظ...' : 'حفظ'))),
+              const SizedBox(width: 12),
+              TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
+                  onPressed: _busy ? null : () => Navigator.pop(context, false),
+                  child: const Text('إلغاء')),
+            ]),
+          ),
+        ]),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('حفظ')),
-      ],
     );
   }
 }
