@@ -65,7 +65,16 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _area = TextEditingController(text: widget.d.placeText(widget.r, 'area'));
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
   late final _bEn = TextEditingController(text: widget.r?['badge_text_en'] as String? ?? '');
-  late final _bColor = TextEditingController(text: widget.r?['badge_color'] as String? ?? '');
+  // color is kept as #RRGGBB here; the opacity slider (0-100) is merged into #RRGGBBAA on save
+  late final _bColor = TextEditingController(text: _baseHex(widget.r?['badge_color'] as String?));
+  late double _bOpacity = _opacityOf(widget.r?['badge_color'] as String?);
+  static const _defaultBadgeHex = '#E4570F';
+  static String _baseHex(String? v) => (v != null && v.length >= 7) ? v.substring(0, 7) : (v ?? '');
+  static double _opacityOf(String? v) {
+    if (v == null || v.length != 9) return 100;
+    final a = int.tryParse(v.substring(7, 9), radix: 16);
+    return a == null ? 100 : (a / 255 * 100).roundToDouble();
+  }
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
@@ -146,6 +155,13 @@ class _RestaurantFormState extends State<RestaurantForm> {
       toast(context, 'لون الشارة: اكتب كود زي #E53935 أو اختار من الألوان', error: true);
       return;
     }
+    final alphaHex = (_bOpacity / 100 * 255).round().toRadixString(16).padLeft(2, '0').toUpperCase();
+    String? finalColor;
+    if (_bOpacity < 100) {
+      finalColor = (bc.isEmpty ? _defaultBadgeHex : bc.toUpperCase()) + alphaHex;
+    } else {
+      finalColor = bc.isEmpty ? null : bc;
+    }
     String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final body = {
       'badge_enabled': _bOn,
@@ -153,7 +169,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
       'badge_ends_at': _bEnd?.toUtc().toIso8601String(),
       'badge_text_ar': nz(_bAr),
       'badge_text_en': nz(_bEn),
-      'badge_color': bc.isEmpty ? null : bc,
+      'badge_color': finalColor,
       'branch_name': nz(_branch),
       'store_type': nz(_storeType),
       'cuisine': nz(_cuisine),
@@ -283,7 +299,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
     }
     final hex = _bColor.text.trim();
     final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
-    final bg = ok ? Color(int.parse('FF${hex.substring(1)}', radix: 16)) : const Color(0xFFE85D0C);
+    final base = Color(int.parse('FF${(ok ? hex : _defaultBadgeHex).substring(1)}', radix: 16));
+    final bg = base.withValues(alpha: _bOpacity / 100);
+    final lum = (base.r * 255 * 299 + base.g * 255 * 587 + base.b * 255 * 114) / 1000;
+    final fg = lum > 160 ? const Color(0xFF222222) : Colors.white;
     final txt = _bAr.text.trim().isEmpty ? 'جديد' : _bAr.text.trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -291,7 +310,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-          child: Text(txt, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+          child: Text(txt, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
         ),
         const SizedBox(width: 10),
         Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
@@ -416,6 +435,27 @@ class _RestaurantFormState extends State<RestaurantForm> {
                               decoration: const InputDecoration(
                                   labelText: 'الكود', hintText: '#RRGGBB', filled: true, fillColor: Colors.white))),
                       TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('الافتراضي')),
+                    ]),
+                  ),
+                  _label('شفافية اللون', 'حرّك الشريط: 100% لون كامل، وكل ما تقلل الرقم اللون بيبقى أشفاف. لو سيبت اللون الافتراضي بتتطبق الشفافية عليه.'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Row(children: [
+                      Expanded(
+                        child: Slider(
+                          value: _bOpacity,
+                          min: 0,
+                          max: 100,
+                          divisions: 20,
+                          label: '${_bOpacity.round()}%',
+                          onChanged: (v) => setState(() => _bOpacity = v),
+                        ),
+                      ),
+                      SizedBox(
+                          width: 52,
+                          child: Text('${_bOpacity.round()}%',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontWeight: FontWeight.w700))),
                     ]),
                   ),
                   _dt('بداية الشارة', _bStart,
