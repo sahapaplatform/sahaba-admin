@@ -51,7 +51,20 @@ class _CouponsPageState extends State<CouponsPage> {
     var type = '${src?['discount_type'] ?? 'percentage'}';
     var active = src?['is_active'] != false;
     DateTime? exp = src?['expires_at'] == null ? null : DateTime.tryParse('${src!['expires_at']}')?.toLocal();
-    final ok = await showDialog<bool>(
+    final ok = await showDialogChecked(
+      () {
+        final v = num.tryParse(value.text.trim());
+        final m = num.tryParse(minO.text.trim()) ?? 0;
+        final lim = limit.text.trim().isEmpty ? null : int.tryParse(limit.text.trim());
+        final bad = code.text.trim().length < 2 ||
+            v == null ||
+            v <= 0 ||
+            (type == 'percentage' && v > 100) ||
+            m < 0 ||
+            (limit.text.trim().isNotEmpty && (lim == null || lim <= 0)) ||
+            rid == null;
+        return bad ? 'راجع البيانات: الكود، قيمة الخصم، المطعم' : null;
+      },
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(

@@ -120,8 +120,9 @@ TextField numField(TextEditingController c, String label) => TextField(
     );
 
 Future<bool> showForm(BuildContext context, String title, List<Widget> children,
-    {String ok = 'حفظ', double width = 400}) async {
-  final r = await showDialog<bool>(
+    {String ok = 'حفظ', double width = 400, String? Function()? check}) async {
+  final r = await showDialogChecked(
+    check ?? () => null,
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),

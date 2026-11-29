@@ -28,8 +28,8 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   void _load() {
     setState(() {
       _f = () async {
-        final g = await Api.i.get('governorates');
-        final r = await Future.wait([
+        final r = await Future.wait<dynamic>([
+          Api.i.get('governorates'),
           Api.i.list('restaurants'),
           Api.i.list('subscriptions'),
           Api.i.list('plans'),
@@ -38,9 +38,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           Api.i.list('zones'),
           Api.i.list('items'),
         ]);
-        final data = RestaurantsData(r[0], r[1], r[2],
-            ((g as Map)['governorates'] as List).cast<Map<String, dynamic>>(), r[3], r[4],
-            zoneCount: RestaurantsData.countBy(r[5], activeOnly: true), itemCount: RestaurantsData.countBy(r[6]));
+        List<Map<String, dynamic>> l(int i) => (r[i] as List).cast<Map<String, dynamic>>();
+        final data = RestaurantsData(l(1), l(2), l(3),
+            ((r[0] as Map)['governorates'] as List).cast<Map<String, dynamic>>(), l(4), l(5),
+            zoneCount: RestaurantsData.countBy(l(6), activeOnly: true), itemCount: RestaurantsData.countBy(l(7)));
         _cache = data;
         return data;
       }();

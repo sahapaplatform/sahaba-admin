@@ -81,7 +81,13 @@ class _ZonesPageState extends State<ZonesPage> {
     final newName = TextEditingController();
     final fee = TextEditingController();
     final taken = d.zones.map((z) => z['area_id']).toSet();
-    final ok = await showDialog<bool>(
+    final ok = await showDialogChecked(
+      () {
+        final f = num.tryParse(fee.text.trim());
+        return (areaId == null || f == null || f < 0 || (areaId == '__new' && newName.text.trim().isEmpty))
+            ? 'اختار الحي والمنطقة واكتب السعر'
+            : null;
+      },
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
         final dists = d.districts.where((x) => x['governorate_id'] == gov).toList();

@@ -62,7 +62,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
     final ok = await showForm(context, g == null ? 'مجموعة إضافات جديدة' : 'تعديل المجموعة', [
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم المجموعة (مثلاً: إضافات)')),
       numField(sort, 'الترتيب'),
-    ]);
+    ], check: () => name.text.trim().isEmpty ? 'اكتب اسم المجموعة' : null);
     if (!ok || name.text.trim().isEmpty) return;
     final body = {'name': name.text.trim(), 'sort_order': int.tryParse(sort.text.trim()) ?? 0};
     _guard(() async {
@@ -82,7 +82,10 @@ class _ModifiersPageState extends State<ModifiersPage> {
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم')),
       numField(price, 'السعر الإضافي (ج.م)'),
       numField(sort, 'الترتيب'),
-    ]);
+    ], check: () {
+      final p = num.tryParse(price.text.trim());
+      return (name.text.trim().isEmpty || p == null || p < 0) ? 'الاسم والسعر مطلوبين' : null;
+    });
     if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {

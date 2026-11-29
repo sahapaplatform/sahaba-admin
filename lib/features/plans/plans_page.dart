@@ -24,7 +24,8 @@ class _PlansPageState extends State<PlansPage> {
     final desc = TextEditingController(text: p?['description'] as String? ?? '');
     final price = TextEditingController(text: p == null ? '0' : '${numOf(p['monthly_price'])}');
     bool active = p?['is_active'] != false;
-    final ok = await showDialog<bool>(
+    final ok = await showDialogChecked(
+      () => (name.text.trim().isEmpty || num.tryParse(price.text.trim()) == null || num.parse(price.text.trim()) < 0) ? 'الاسم والسعر مطلوبين' : null,
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(

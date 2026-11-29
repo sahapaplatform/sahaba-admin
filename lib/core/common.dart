@@ -67,15 +67,55 @@ String dOnly(dynamic v) {
   return DateFormat('yyyy/MM/dd').format(d);
 }
 
+OverlayEntry? _toastEntry;
+
+/// Message bar drawn in the root overlay, so it is visible above dialogs too.
 void toast(BuildContext c, String m, {bool error = false}) {
-  ScaffoldMessenger.of(c)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(m),
-      backgroundColor: error ? Colors.red.shade700 : null,
-      behavior: SnackBarBehavior.floating,
-      width: math.min(420.0, MediaQuery.of(c).size.width - 32),
-    ));
+  final overlay = Overlay.maybeOf(c, rootOverlay: true);
+  if (overlay == null) return;
+  _toastEntry?.remove();
+  final w = math.min(420.0, MediaQuery.of(c).size.width - 32);
+  late final OverlayEntry e;
+  e = OverlayEntry(
+    builder: (ctx) => Positioned(
+      left: 0,
+      right: 0,
+      bottom: 24 + MediaQuery.of(ctx).viewInsets.bottom,
+      child: IgnorePointer(
+        child: Center(
+          child: Material(
+            color: error ? Colors.red.shade700 : const Color(0xFF323232),
+            borderRadius: BorderRadius.circular(10),
+            elevation: 6,
+            child: Container(
+              width: w,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 14)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  _toastEntry = e;
+  overlay.insert(e);
+  Future.delayed(const Duration(milliseconds: 3500), () {
+    if (_toastEntry == e) _toastEntry = null;
+    if (e.mounted) e.remove();
+  });
+}
+
+/// Shows a dialog and, when the user presses save with invalid data, keeps
+/// the user's input: it shows [check]'s message and reopens the dialog.
+Future<bool?> showDialogChecked(String? Function() check,
+    {required BuildContext context, required WidgetBuilder builder}) async {
+  while (true) {
+    final ok = await showDialog<bool>(context: context, builder: builder);
+    if (ok != true) return ok;
+    final err = check();
+    if (err == null) return true;
+    if (context.mounted) toast(context, err, error: true);
+  }
 }
 
 String errText(Object e) => e is ApiException ? e.message : 'حصل خطأ غير متوقع';

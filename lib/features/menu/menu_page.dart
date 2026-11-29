@@ -70,7 +70,8 @@ class _MenuPageState extends State<MenuPage> {
     final img = TextEditingController(text: '${c?['image_url'] ?? ''}');
     final sort = TextEditingController(text: '${c?['sort_order'] ?? 0}');
     var active = c?['is_active'] != false;
-    final ok = await showDialog<bool>(
+    final ok = await showDialogChecked(
+      () => name.text.trim().isEmpty ? 'الاسم مطلوب' : null,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
@@ -150,7 +151,11 @@ class _MenuPageState extends State<MenuPage> {
       }
     }
     if (!mounted) return;
-    final ok = await showDialog<bool>(
+    final ok = await showDialogChecked(
+      () {
+        final p = num.tryParse(price.text.trim());
+        return (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) ? 'الاسم والسعر مطلوبين' : null;
+      },
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
@@ -255,7 +260,10 @@ class _MenuPageState extends State<MenuPage> {
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم الحجم (مثلاً وسط)')),
       numField(price, 'السعر (ج.م)'),
       numField(sort, 'الترتيب'),
-    ]);
+    ], check: () {
+      final p = num.tryParse(price.text.trim());
+      return (name.text.trim().isEmpty || p == null || p < 0) ? 'الاسم والسعر مطلوبين' : null;
+    });
     if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {
