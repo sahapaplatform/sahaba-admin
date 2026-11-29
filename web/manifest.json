@@ -1,6 +1,6 @@
 {
-    "name": "menue_admin",
-    "short_name": "menue_admin",
+    "name": "Sahaba",
+    "short_name": "Sahaba",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

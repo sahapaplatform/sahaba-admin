@@ -78,7 +78,7 @@ class _AdminAppState extends State<AdminApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Menue Admin',
+      title: 'سحابة',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
@@ -200,7 +200,7 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.restaurant_menu, size: 44, color: kBrand),
                 const SizedBox(height: 8),
-                const Text('لوحة تحكم Menue',
+                const Text('لوحة تحكم سحابة',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 24),
                 TextField(
@@ -478,7 +478,7 @@ class _ShellState extends State<Shell> {
                 child: Row(children: [
                   Icon(Icons.restaurant_menu, color: kBrand),
                   SizedBox(width: 8),
-                  Text('Menue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  Text('سحابة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                 ]),
               ),
               const Divider(height: 1),
@@ -516,7 +516,7 @@ class _ShellState extends State<Shell> {
             ? const Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.restaurant_menu, color: kBrand),
                 SizedBox(width: 8),
-                Text('Menue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                Text('سحابة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               ])
             : const Icon(Icons.restaurant_menu, color: kBrand),
       ),
