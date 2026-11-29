@@ -264,6 +264,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
               const Icon(Icons.chevron_left, color: Colors.grey),
             ]),
             const SizedBox(height: 8),
+            if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
             if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
             if (place.isNotEmpty) _info(Icons.place_outlined, place),
             _info(Icons.workspace_premium_outlined, subText,
@@ -310,6 +311,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       useSafeArea: true,
       showDragHandle: true,
       constraints: const BoxConstraints(maxWidth: 640),
@@ -351,6 +353,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                 textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
             const SizedBox(height: 8),
             if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
+            if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
             if (d.place(r).isNotEmpty) _info(Icons.place_outlined, d.place(r)),
             if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
             _info(Icons.workspace_premium_outlined,
@@ -421,6 +424,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
+  late final _storeType = TextEditingController(text: widget.r?['store_type'] as String? ?? '');
   late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
@@ -472,6 +476,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       'badge_text_ar': _bAr.text.trim().isEmpty ? null : _bAr.text.trim(),
       'badge_text_en': _bEn.text.trim().isEmpty ? null : _bEn.text.trim(),
       'badge_color': bc.isEmpty ? null : bc,
+      'store_type': _storeType.text.trim().isEmpty ? null : _storeType.text.trim(),
       'cuisine': _cuisine.text.trim().isEmpty ? null : _cuisine.text.trim(),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
@@ -536,6 +541,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             _f('الرابط (slug بالإنجليزي)', _slug, ltr: true),
             _f('التليفون', _phone, ltr: true),
             _f('العنوان', _addr),
+            _f('نوع المتجر (مثال: مطعم، كافيه، سوبر ماركت)', _storeType),
             _f('التصنيف (افصل بفاصلة، مثال: عربي، مشويات)', _cuisine),
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
