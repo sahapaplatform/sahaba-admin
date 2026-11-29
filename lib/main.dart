@@ -1,3 +1,5 @@
+// ignore: deprecated_member_use
+import 'dart:html' as html;
 import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
@@ -15,29 +17,53 @@ import 'pages/plans.dart';
 import 'pages/payments.dart';
 import 'pages/audit.dart';
 
+/// Reads the password-recovery session Supabase puts in the URL fragment
+/// after the emailed link is clicked, and strips it from the address bar.
+Map<String, String>? _recoveryFromUrl() {
+  try {
+    final frag = Uri.base.fragment;
+    if (frag.isEmpty) return null;
+    final q = Uri.splitQueryString(frag);
+    if (q['type'] == 'recovery' && (q['access_token'] ?? '').isNotEmpty) {
+      // ignore: deprecated_member_use
+      html.window.history.replaceState(null, '', '/');
+      return q;
+    }
+  } catch (_) {}
+  return null;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final recovery = _recoveryFromUrl();
   await Api.i.restore();
-  runApp(const AdminApp());
+  runApp(AdminApp(recovery: recovery));
 }
 
 class AdminApp extends StatefulWidget {
-  const AdminApp({super.key});
+  final Map<String, String>? recovery;
+  const AdminApp({super.key, this.recovery});
   @override
   State<AdminApp> createState() => _AdminAppState();
 }
 
 class _AdminAppState extends State<AdminApp> {
-  bool _in = Api.i.signedIn;
+  bool _in = false;
+  Map<String, String>? _recovery;
   String? _notice;
 
   @override
   void initState() {
     super.initState();
+    // A recovery link wins over any stored session: it must land on the
+    // set-new-password screen even when the device still has a login saved.
+    _recovery = widget.recovery;
+    _in = Api.i.signedIn && _recovery == null;
     Api.onSessionExpired = () {
       if (!mounted) return;
       setState(() {
         _in = false;
+        _recovery = null;
         _notice = 'انتهت الجلسة، سجّل الدخول من جديد';
       });
     };
@@ -70,11 +96,21 @@ class _AdminAppState extends State<AdminApp> {
         dialogTheme: const DialogThemeData(insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 24)),
         cardTheme: const CardThemeData(color: Colors.white, elevation: 0.5, margin: EdgeInsets.zero),
       ),
-      home: _in
-          ? Shell(onLogout: () async {
-              await Api.i.logout();
-              setState(() => _in = false);
-            })
+      home: _recovery != null
+          ? ResetPasswordPage(
+              recovery: _recovery!,
+              onDone: () => setState(() {
+                _recovery = null;
+                _in = true;
+                _notice = null;
+              }),
+              onCancel: () => setState(() => _recovery = null),
+            )
+          : _in
+              ? Shell(onLogout: () async {
+                  await Api.i.logout();
+                  setState(() => _in = false);
+                })
               : LoginPage(
                   notice: _notice,
                   onDone: () => setState(() {
