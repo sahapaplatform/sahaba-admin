@@ -385,6 +385,10 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
+  late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
+  late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
+  late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
+  late final _newDays = TextEditingController(text: '${widget.r?['new_badge_days'] ?? 30}');
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
@@ -405,7 +409,26 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       toast(context, 'الاسم والرابط (slug) مطلوبين', error: true);
       return;
     }
+    final tMin = int.tryParse(_dtMin.text.trim());
+    final tMax = int.tryParse(_dtMax.text.trim());
+    final nd = int.tryParse(_newDays.text.trim());
+    if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
+      toast(context, 'وقت التوصيل: اكتب من وإلى بالدقايق (أرقام) أو سيبهم فاضيين', error: true);
+      return;
+    }
+    if (tMin != null && tMax != null && tMax < tMin) {
+      toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
+      return;
+    }
+    if (nd == null || nd < 0 || nd > 365) {
+      toast(context, 'مدة شارة "جديد": رقم من 0 إلى 365 يوم', error: true);
+      return;
+    }
     final body = {
+      'cuisine': _cuisine.text.trim().isEmpty ? null : _cuisine.text.trim(),
+      'delivery_time_min': tMin,
+      'delivery_time_max': tMax,
+      'new_badge_days': nd,
       'name': _name.text.trim(),
       'slug': _slug.text.trim().toLowerCase(),
       'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
@@ -466,6 +489,31 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             _f('الرابط (slug بالإنجليزي)', _slug, ltr: true),
             _f('التليفون', _phone, ltr: true),
             _f('العنوان', _addr),
+            _f('التصنيف (افصل بفاصلة، مثال: عربي، مشويات)', _cuisine),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                Expanded(
+                    child: TextField(
+                        controller: _dtMin,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'وقت التوصيل من (دقيقة)', border: OutlineInputBorder(), isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: TextField(
+                        controller: _dtMax,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'إلى (دقيقة)', border: OutlineInputBorder(), isDense: true))),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TextField(
+                  controller: _newDays,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'شارة "جديد" تظهر كام يوم من إضافة المطعم (0 = بدون شارة)', border: OutlineInputBorder(), isDense: true)),
+            ),
             Align(
               alignment: Alignment.centerRight,
               child: Text('مكان المطعم (بيظهر للعميل عشان يعرف الأقرب له)',
