@@ -139,6 +139,39 @@ class Loader<T> extends StatelessWidget {
 Widget emptyState(String t) => Center(
     child: Padding(padding: const EdgeInsets.all(40), child: Text(t, style: const TextStyle(color: Colors.grey))));
 
+/// Full-height empty state for a screen body: it still scrolls, so the
+/// pull-down refresh keeps working on a screen with nothing on it yet.
+Widget emptyPage(String t) => LayoutBuilder(
+      builder: (c, bc) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: bc.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(40),
+              child: Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+            ),
+          ),
+        ),
+      ),
+    );
+
+/// Pull the screen down (a finger on a phone, or a mouse drag on a computer)
+/// to reload it. [onRefresh] should clear the GET cache and await the screen's
+/// own reload, so the spinner stays until the new data is in.
+class PullToRefresh extends StatelessWidget {
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  const PullToRefresh({super.key, required this.onRefresh, required this.child});
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        color: kBrand,
+        backgroundColor: Colors.white,
+        onRefresh: onRefresh,
+        child: child,
+      );
+}
+
 /// Restaurant dropdown used by several pages.
 class RestaurantPicker extends StatelessWidget {
   final List<Map<String, dynamic>> restaurants;

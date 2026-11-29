@@ -5,6 +5,14 @@
 
   function splash() { return document.getElementById(SPLASH_ID); }
 
+  // Remember how this page was loaded. A reload has to come back to the screen
+  // the user was on, even when the browser reloads the address the tab first
+  // opened instead of the one showing.
+  try {
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    sessionStorage.setItem('menue.load', nav && nav.type === 'reload' ? 'reload' : 'open');
+  } catch (e) {}
+
   // A service worker from an older build can serve stale files. Clear it once so
   // the browser always gets the current build.
   function clearOldServiceWorker() {

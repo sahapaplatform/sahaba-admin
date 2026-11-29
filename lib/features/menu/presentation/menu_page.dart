@@ -298,9 +298,21 @@ class _MenuPageState extends State<MenuPage> {
     );
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('المنيو', actions: [
         RestaurantPicker(
             restaurants: _rs,
@@ -316,12 +328,12 @@ class _MenuPageState extends State<MenuPage> {
       ]),
       Expanded(
         child: _rid == null
-            ? emptyState('اختار مطعم')
+            ? emptyPage('اختار مطعم')
             : Loader<_MenuData>(
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.cats.isEmpty) return emptyState('مفيش أقسام. ضيف قسم.');
+                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام. ضيف قسم.');
                   return ListView(padding: pagePad(context), children: [
                     for (final cat in d.cats)
                       Padding(
@@ -362,7 +374,8 @@ class _MenuPageState extends State<MenuPage> {
                 },
               ),
       ),
-    ]);
+    ]),
+    );
   }
 
   Widget _itemRow(Map<String, dynamic> cat, Map<String, dynamic> it, List<Map<String, dynamic>> vars) {

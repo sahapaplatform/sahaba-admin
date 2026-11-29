@@ -38,9 +38,21 @@ class _AuditPageState extends State<AuditPage> {
     'customer': 'العميل',
   };
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('سجل العمليات', actions: [
         RestaurantPicker(
             restaurants: _rs,
@@ -56,7 +68,7 @@ class _AuditPageState extends State<AuditPage> {
           future: _f,
           onRetry: _load,
           builder: (ls) => ls.isEmpty
-              ? emptyState('السجل فاضي')
+              ? emptyPage('السجل فاضي')
               : ListView.separated(
                   padding: pagePad(context, top: 16),
                   itemCount: ls.length,
@@ -79,6 +91,7 @@ class _AuditPageState extends State<AuditPage> {
                 ),
         ),
       ),
-    ]);
+    ]),
+    );
   }
 }

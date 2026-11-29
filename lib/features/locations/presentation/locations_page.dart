@@ -133,9 +133,21 @@ class _LocationsPageState extends State<LocationsPage> {
     _guard(() => Api.i.remove('areas', area['id'] as String), done: 'اتمسحت');
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('المحافظات والأحياء والمناطق', actions: [
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
@@ -217,6 +229,7 @@ class _LocationsPageState extends State<LocationsPage> {
           },
         ),
       ),
-    ]);
+    ]),
+    );
   }
 }

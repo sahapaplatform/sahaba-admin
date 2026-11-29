@@ -37,6 +37,12 @@ Features: overview, orders, restaurants, menu, modifiers, coupons, zones, locati
 - A widget used by two or more features goes to `core/widgets/`. Otherwise keep it inside its feature.
 - Shared text goes to `core/constants/`, shared colors to `core/theme/`, never inline in two places.
 - Navigation uses real URLs (`/restaurants`, `/menu`, ...). Refresh keeps the page; back/forward work.
+  The screen is also kept in `sessionStorage` (`menue.screen`), and `web/splash.js` records
+  whether the page was reloaded, so a reload always reopens the screen the user was on even
+  when the browser reloads an older address.
+- Every screen is wrapped in `PullToRefresh` (see `core/widgets/common_widgets.dart`): pulling
+  down with a finger, or dragging down with a mouse, clears the GET cache and reloads that
+  screen's data. Keep the page's `_reload()` and its scrollable as the direct body of the page.
 - Pages reload data when you navigate to them, never on keyboard or resize.
 - Dialogs that validate must use `showDialogChecked` or `showForm(check: ...)` so a wrong save keeps the user's input.
 

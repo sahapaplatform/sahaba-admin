@@ -77,9 +77,21 @@ class _PlansPageState extends State<PlansPage> {
     }
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('الخطط', actions: [
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
         const SizedBox(width: 8),
@@ -95,7 +107,7 @@ class _PlansPageState extends State<PlansPage> {
           future: _f,
           onRetry: _load,
           builder: (ps) => ps.isEmpty
-              ? emptyState('مفيش خطط')
+              ? emptyPage('مفيش خطط')
               : ListView(padding: pagePad(context, top: 16), children: [
                   for (final p in ps)
                     Padding(
@@ -117,6 +129,7 @@ class _PlansPageState extends State<PlansPage> {
                 ]),
         ),
       ),
-    ]);
+    ]),
+    );
   }
 }

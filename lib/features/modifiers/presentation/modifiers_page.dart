@@ -103,9 +103,21 @@ class _ModifiersPageState extends State<ModifiersPage> {
     }, done: 'اتحفظ');
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('إضافات المنيو', actions: [
         RestaurantPicker(
             restaurants: _rs,
@@ -125,12 +137,12 @@ class _ModifiersPageState extends State<ModifiersPage> {
       ),
       Expanded(
         child: _rid == null
-            ? emptyState('اختار مطعم')
+            ? emptyPage('اختار مطعم')
             : Loader<_ModData>(
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.groups.isEmpty) return emptyState('مفيش مجموعات إضافات');
+                  if (d.groups.isEmpty) return emptyPage('مفيش مجموعات إضافات');
                   return ListView(padding: pagePad(context), children: [
                     for (final g in d.groups)
                       Card(
@@ -185,6 +197,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                 },
               ),
       ),
-    ]);
+    ]),
+    );
   }
 }

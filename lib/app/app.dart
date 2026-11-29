@@ -55,6 +55,7 @@ class _AdminAppState extends State<AdminApp> {
       ],
       builder: (c, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
       theme: buildTheme(),
+      scrollBehavior: const AppScrollBehavior(),
       home: _recovery != null
           ? ResetPasswordPage(
               recovery: _recovery!,

@@ -170,9 +170,21 @@ class _CouponsPageState extends State<CouponsPage> {
     _guard(() => Api.i.remove('coupons', c['id'] as String), done: 'اتمسح');
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('الكوبونات', actions: [
         RestaurantPicker(
             restaurants: _rs,
@@ -190,7 +202,7 @@ class _CouponsPageState extends State<CouponsPage> {
           future: _f,
           onRetry: _load,
           builder: (list) {
-            if (list.isEmpty) return emptyState('مفيش كوبونات');
+            if (list.isEmpty) return emptyPage('مفيش كوبونات');
             return ListView(padding: pagePad(context), children: [
               for (final c in list)
                 Card(
@@ -213,6 +225,7 @@ class _CouponsPageState extends State<CouponsPage> {
           },
         ),
       ),
-    ]);
+    ]),
+    );
   }
 }

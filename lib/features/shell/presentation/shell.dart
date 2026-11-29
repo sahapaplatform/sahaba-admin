@@ -19,22 +19,79 @@ class _ShellState extends State<Shell> {
   int _gen = 0;
   StreamSubscription<html.PopStateEvent>? _pop;
 
-  static int _fromUrl() {
+  // The screen lives in the address bar and, as a backup, in this tab's
+  // sessionStorage: some phone browsers reload the address the tab first
+  // opened (or the root) instead of the one showing, and the app has to come
+  // back to the screen the user was actually on.
+  static const _routeKey = 'menue.screen';
+
+  static int? _indexOfPath(String? path) {
+    if (path == null || path.isEmpty) return null;
+    final k = appRoutes.indexWhere((r) => r.path == path);
+    return k < 0 ? null : k;
+  }
+
+  static String? _urlPath() {
     final seg = Uri.base.pathSegments.where((e) => e.isNotEmpty).toList();
-    return routeIndexForPath(seg.isEmpty ? null : seg.first);
+    return seg.isEmpty ? null : seg.first;
+  }
+
+  static String? _storedPath() {
+    try {
+      return html.window.sessionStorage[_routeKey];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// True when the browser reloaded this tab (splash.js records how the page
+  /// was loaded). A reload must come back to the screen the user was on, even
+  /// if the browser reloaded an older address.
+  static bool _wasReload() {
+    try {
+      return html.window.sessionStorage['menue.load'] == 'reload';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void _storePath(String path) {
+    try {
+      html.window.sessionStorage[_routeKey] = path;
+    } catch (_) {}
+  }
+
+  /// Rewrite the address bar without adding a history entry.
+  static void _writeUrl(String path) {
+    try {
+      html.window.history.replaceState(null, '', '/$path');
+    } catch (_) {}
+  }
+
+  /// The screen to open. A reload reopens the screen this tab was last on.
+  /// Otherwise the address wins when it names a screen (deep link or a typed
+  /// URL), then the last screen in this tab, then the overview.
+  static int _startIndex() {
+    final stored = _indexOfPath(_storedPath());
+    if (_wasReload() && stored != null) return stored;
+    return _indexOfPath(_urlPath()) ?? stored ?? 0;
   }
 
   @override
   void initState() {
     super.initState();
-    _i = _fromUrl();
-    html.window.history.replaceState(null, '', '/${appRoutes[_i].path}');
+    _i = _startIndex();
+    _writeUrl(appRoutes[_i].path);
+    _storePath(appRoutes[_i].path);
     _pop = html.window.onPopState.listen((_) {
       if (!mounted) return;
+      final k = _indexOfPath(_urlPath()) ?? 0;
       setState(() {
-        _i = _fromUrl();
+        _i = k;
         _gen++;
       });
+      _storePath(appRoutes[k].path);
+      _writeUrl(appRoutes[k].path);
     });
   }
 
@@ -46,7 +103,10 @@ class _ShellState extends State<Shell> {
 
   void _go(int k) {
     if (k == _i) return;
-    html.window.history.pushState(null, '', '/${appRoutes[k].path}');
+    try {
+      html.window.history.pushState(null, '', '/${appRoutes[k].path}');
+    } catch (_) {}
+    _storePath(appRoutes[k].path);
     setState(() {
       _i = k;
       _gen++;

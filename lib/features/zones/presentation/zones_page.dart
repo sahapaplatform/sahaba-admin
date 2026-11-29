@@ -184,9 +184,21 @@ class _ZonesPageState extends State<ZonesPage> {
     _guard(() => Api.i.remove('zones', z['id'] as String), done: 'اتمسحت');
   }
 
+  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
+  /// reload it and wait for the new data.
+  Future<void> _reload() async {
+    Api.i.clearCache();
+    _load();
+    try {
+      await _f;
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('مناطق التوصيل', actions: [
         RestaurantPicker(
             restaurants: _rs,
@@ -201,7 +213,7 @@ class _ZonesPageState extends State<ZonesPage> {
       ]),
       Expanded(
         child: _rid == null
-            ? emptyState('اختار مطعم')
+            ? emptyPage('اختار مطعم')
             : Loader<_ZonesData>(
                 future: _f,
                 onRetry: _load,
@@ -231,6 +243,7 @@ class _ZonesPageState extends State<ZonesPage> {
                 ]),
               ),
       ),
-    ]);
+    ]),
+    );
   }
 }
