@@ -221,6 +221,8 @@ class Api {
       switch (method) {
         case 'POST':
           return http.post(uri, headers: h, body: jsonEncode(body ?? {}));
+        case 'PUT':
+          return http.put(uri, headers: h, body: jsonEncode(body ?? {}));
         case 'PATCH':
           return http.patch(uri, headers: h, body: jsonEncode(body ?? {}));
         case 'DELETE':
@@ -287,6 +289,11 @@ class Api {
     final j = await _req('POST', 'restaurants/$restaurantId/rotate-code');
     return (j as Map)['code'] as String;
   }
+
+  Future<List<Map<String, dynamic>>> getHours(String rid) async =>
+      (((await _req('GET', 'restaurants/$rid/hours')) as Map)['hours'] as List).cast<Map<String, dynamic>>();
+  Future<void> putHours(String rid, List<Map<String, dynamic>> hours) =>
+      _req('PUT', 'restaurants/$rid/hours', body: {'hours': hours});
 
   Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
   Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
