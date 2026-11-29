@@ -35,9 +35,12 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           Api.i.list('plans'),
           Api.i.list('districts'),
           Api.i.list('areas'),
+          Api.i.list('zones'),
+          Api.i.list('items'),
         ]);
         final data = RestaurantsData(r[0], r[1], r[2],
-            ((g as Map)['governorates'] as List).cast<Map<String, dynamic>>(), r[3], r[4]);
+            ((g as Map)['governorates'] as List).cast<Map<String, dynamic>>(), r[3], r[4],
+            zoneCount: RestaurantsData.countBy(r[5], activeOnly: true), itemCount: RestaurantsData.countBy(r[6]));
         _cache = data;
         return data;
       }();
@@ -247,11 +250,35 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
             if (place.isNotEmpty) _info(Icons.place_outlined, place),
             _info(Icons.workspace_premium_outlined, subText,
                 color: expired ? Colors.red.shade800 : null),
+            if (r['archived_at'] == null) _warnChips(d, r),
             if (!custOpen && r['archived_at'] == null)
               _info(Icons.visibility_off_outlined, 'مقفول عند العميل', color: Colors.red.shade800),
           ]),
         ),
       ),
+    );
+  }
+
+  Widget _warnChips(RestaurantsData d, Map<String, dynamic> r) {
+    final w = d.warnings(r);
+    if (w.isEmpty) return const SizedBox();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final t in w)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                border: Border.all(color: const Color(0xFFF59E0B)),
+                borderRadius: BorderRadius.circular(999)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.warning_amber_rounded, size: 15, color: Color(0xFFB45309)),
+              const SizedBox(width: 4),
+              Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E))),
+            ]),
+          ),
+      ]),
     );
   }
 
@@ -373,6 +400,27 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
             const SizedBox(height: 4),
             Text('sahabah.vercel.app/${r['slug']}',
                 textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+            if (!archived && d.warnings(r).isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    border: Border.all(color: const Color(0xFFF59E0B)),
+                    borderRadius: BorderRadius.circular(14)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _warnChips(d, r),
+                  const SizedBox(height: 8),
+                  Text(
+                      [
+                        if ((d.zoneCount[r['id']] ?? 0) == 0)
+                          'المطعم مش هيظهر للعملاء في الرئيسية لحد ما تضيف له منطقة توصيل واحدة على الأقل من مناطق التوصيل.',
+                        if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف في المنيو لسه.',
+                      ].join(' '),
+                      style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),
+                ]),
+              ),
             card('معلومات المطعم', [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
               if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),

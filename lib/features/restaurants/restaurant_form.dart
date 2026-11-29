@@ -354,8 +354,27 @@ class _RestaurantFormState extends State<RestaurantForm> {
                       'اختياري. اسم الفرع لو المطعم له أكتر من فرع، بيظهر تحت الشعار في صفحة المطعم. كل فرع بيتضاف كمطعم لوحده. سيبه فاضي لو مفيش فروع.',
                       hint: 'مثال: فرع سموحة', maxLength: 60),
                   _f('الرابط (slug بالإنجليزي)', _slug,
-                      'آخر الرابط: sahabah.vercel.app/الرابط. حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
+                      'حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
                       ltr: true, hint: 'مثال: shawarma-sultan'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _slug,
+                      builder: (_, v, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('رابط المنيو هيبقى:', style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+                        const SizedBox(height: 2),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                                'sahabah.vercel.app/${v.text.trim().isEmpty ? 'slug' : v.text.trim().toLowerCase()}',
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
                   _f('التليفون', _phone, 'رقم المطعم اللي بيظهر للعميل للتواصل. اختياري.',
                       ltr: true, kb: TextInputType.phone),
                   _f('نوع المتجر', _storeType,
@@ -374,8 +393,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: Text(
-                        'ملحوظة: ده مكان المطعم نفسه. المناطق اللي المطعم بيوصّل لها بتتحدد من شاشة مناطق التوصيل، مش من هنا.',
-                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                        'ملحوظة مهمة: ده مكان المطعم نفسه بس. المطعم مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل. وكمان ضيف له أصناف في المنيو.',
+                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
                   ),
                 ]),
                 _Section('التوصيل', Icons.delivery_dining_outlined, [
