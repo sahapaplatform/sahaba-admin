@@ -376,7 +376,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
               act(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
               act(Icons.key, 'كود تطبيق المطعم', () => then(() => _rotate(r))),
               act(Icons.link, 'نسخ رابط المنيو',
-                  () => copyText(context, 'https://menue-web.vercel.app/${r['slug']}')),
+                  () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
               if (archived)
                 act(Icons.restore, 'استرجاع', () => then(() => _restore(r)))
               else ...[
