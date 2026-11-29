@@ -73,7 +73,7 @@ class _OverviewPageState extends State<OverviewPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('نظرة عامة', actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
       Expanded(
         child: Loader<Map<String, List<Map<String, dynamic>>>>(

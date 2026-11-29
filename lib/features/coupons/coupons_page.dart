@@ -169,7 +169,7 @@ class _CouponsPageState extends State<CouponsPage> {
               _load();
             }),
         const SizedBox(width: 8),
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
         FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text('كوبون')),
       ]),
       Expanded(

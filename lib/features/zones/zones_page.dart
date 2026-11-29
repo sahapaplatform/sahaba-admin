@@ -191,7 +191,7 @@ class _ZonesPageState extends State<ZonesPage> {
               _load();
             }),
         const SizedBox(width: 8),
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
       Expanded(
         child: _rid == null

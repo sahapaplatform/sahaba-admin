@@ -44,7 +44,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
               _rid = v;
               _load();
             }),
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
       ]),
       Expanded(
         child: Loader<List<Map<String, dynamic>>>(

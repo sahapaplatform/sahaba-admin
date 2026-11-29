@@ -137,7 +137,7 @@ class _LocationsPageState extends State<LocationsPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('المحافظات والأحياء والمناطق', actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
       Expanded(
         child: Loader<_LocData>(

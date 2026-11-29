@@ -215,12 +215,40 @@ class Api {
   }
 
   Future<void> logout() async {
+    _cache.clear();
     _token = null;
     _refresh = null;
     await _save();
   }
 
+  // GET cache: identical reads share one request and reuse the answer briefly.
+  // Reference data (places, plans) lives longer; any write clears everything.
+  final Map<String, ({DateTime at, Future<dynamic> f})> _cache = {};
+  static const _stable = {'governorates', 'districts', 'areas', 'plans'};
+
+  void clearCache() => _cache.clear();
+
   Future<dynamic> _req(String method, String path,
+      {Map<String, String>? query, Object? body}) {
+    if (method != 'GET') {
+      _cache.clear();
+      return _reqRaw(method, path, query: query, body: body);
+    }
+    if (path == 'orders' || path.startsWith('orders')) return _reqRaw(method, path, query: query);
+    final key = '$path?${query ?? ''}';
+    final hit = _cache[key];
+    final ttl = _stable.contains(path) ? const Duration(minutes: 10) : const Duration(seconds: 12);
+    if (hit != null && DateTime.now().difference(hit.at) < ttl) return hit.f;
+    final f = _reqRaw(method, path, query: query);
+    _cache[key] = (at: DateTime.now(), f: f);
+    f.catchError((_) {
+      if (_cache[key]?.f == f) _cache.remove(key);
+      return null;
+    });
+    return f;
+  }
+
+  Future<dynamic> _reqRaw(String method, String path,
       {Map<String, String>? query, Object? body}) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
     if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();

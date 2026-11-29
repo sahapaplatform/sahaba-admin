@@ -80,7 +80,7 @@ class _PlansPageState extends State<PlansPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('الخطط', actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
         const SizedBox(width: 8),
         FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('خطة جديدة')),
       ]),
