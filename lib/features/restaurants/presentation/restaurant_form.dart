@@ -66,8 +66,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
   late final _bEn = TextEditingController(text: widget.r?['badge_text_en'] as String? ?? '');
   // color is kept as #RRGGBB here; the opacity slider (0-100) is merged into #RRGGBBAA on save
-  late final _bColor = TextEditingController(text: _baseHex(widget.r?['badge_color'] as String?));
-  late double _bOpacity = _opacityOf(widget.r?['badge_color'] as String?);
+  late final _bColor = TextEditingController(text: BadgeStyleControls.baseHex(widget.r?['badge_color'] as String?));
+  late double _bOpacity = BadgeStyleControls.opacityOf(widget.r?['badge_color'] as String?);
+  late final _bFg = TextEditingController(text: widget.r?['badge_text_color'] as String? ?? '');
+  late int _bWeight = (widget.r?['badge_font_weight'] as num?)?.toInt() ?? 700;
   // the branch chip on the home card / restaurant page: custom text + style, all optional
   late final _chipAr = TextEditingController(text: widget.r?['branch_chip_text_ar'] as String? ?? '');
   late final _chipEn = TextEditingController(text: widget.r?['branch_chip_text_en'] as String? ?? '');
@@ -78,11 +80,15 @@ class _RestaurantFormState extends State<RestaurantForm> {
   static const _defaultChipBgHex = '#F0F1F0';
   static const _defaultChipFgHex = '#121514';
   static const _defaultBadgeHex = '#E4570F';
-  static String _baseHex(String? v) => (v != null && v.length >= 7) ? v.substring(0, 7) : (v ?? '');
-  static double _opacityOf(String? v) {
-    if (v == null || v.length != 9) return 100;
-    final a = int.tryParse(v.substring(7, 9), radix: 16);
-    return a == null ? 100 : (a / 255 * 100).roundToDouble();
+  // the customer picks dark/white text from the background as it looks over white; the preview matches it
+  String _badgeAutoFg() {
+    final hex = _bColor.text.trim();
+    final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
+    final base = Color(int.parse('FF${(ok ? hex : _defaultBadgeHex).substring(1)}', radix: 16));
+    final al = _bOpacity / 100;
+    double mix(double c) => c * 255 * al + 255 * (1 - al);
+    final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
+    return lum > 160 ? '#222222' : '#FFFFFF';
   }
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
@@ -159,9 +165,14 @@ class _RestaurantFormState extends State<RestaurantForm> {
       toast(context, 'الشارة: وقت النهاية لازم يكون بعد وقت البداية', error: true);
       return;
     }
-    final bc = _bColor.text.trim();
-    if (bc.isNotEmpty && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(bc)) {
-      toast(context, 'لون الشارة: اكتب كود زي #E53935 أو اختار من الألوان', error: true);
+    final bcErr = BadgeStyleControls.colorError(_bColor.text, 'لون الشارة');
+    if (bcErr != null) {
+      toast(context, bcErr, error: true);
+      return;
+    }
+    final bFgErr = BadgeStyleControls.colorError(_bFg.text, 'لون نص الشارة');
+    if (bFgErr != null) {
+      toast(context, bFgErr, error: true);
       return;
     }
     final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص خانة الفرع');
@@ -176,13 +187,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
     }
     final chipFg = BadgeStyleControls.finalFg(_chipColor.text);
     final finalChipBg = BadgeStyleControls.finalBg(_chipBg.text, _chipBgOpacity, _defaultChipBgHex);
-    final alphaHex = (_bOpacity / 100 * 255).round().toRadixString(16).padLeft(2, '0').toUpperCase();
-    String? finalColor;
-    if (_bOpacity < 100) {
-      finalColor = (bc.isEmpty ? _defaultBadgeHex : bc.toUpperCase()) + alphaHex;
-    } else {
-      finalColor = bc.isEmpty ? null : bc;
-    }
+    final finalColor = BadgeStyleControls.finalBg(_bColor.text, _bOpacity, _defaultBadgeHex);
+    final finalBadgeFg = BadgeStyleControls.finalFg(_bFg.text)?.toUpperCase();
     String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final body = {
       'badge_enabled': _bOn,
@@ -191,6 +197,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
       'badge_text_ar': nz(_bAr),
       'badge_text_en': nz(_bEn),
       'badge_color': finalColor,
+      'badge_text_color': finalBadgeFg,
+      'badge_font_weight': _bWeight,
       'branch_name': nz(_branch),
       'branch_chip_text_ar': nz(_chipAr),
       'branch_chip_text_en': nz(_chipEn),
@@ -323,25 +331,9 @@ class _RestaurantFormState extends State<RestaurantForm> {
       st = _bEnd == null ? 'شغالة دلوقتي ومن غير نهاية' : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
       sc = Colors.green.shade800;
     }
-    final hex = _bColor.text.trim();
-    final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
-    final base = Color(int.parse('FF${(ok ? hex : _defaultBadgeHex).substring(1)}', radix: 16));
-    final bg = base.withValues(alpha: _bOpacity / 100);
-    // text color from the background as it looks over white (blended by alpha); the text itself is never transparent
-    final al = _bOpacity / 100;
-    double mix(double c) => c * 255 * al + 255 * (1 - al);
-    final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
-    final fg = lum > 160 ? const Color(0xFF222222) : Colors.white;
-    final txt = _bAr.text.trim().isEmpty ? 'جديد' : _bAr.text.trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-          child: Text(txt, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
-        ),
-        const SizedBox(width: 10),
         Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
       ]),
     );
@@ -455,56 +447,18 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   _f('Badge text (English)', _bEn,
                       'نفس النص للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي أو "New".',
                       maxLength: 20, ltr: true),
-                  _label('لون الشارة', 'اختار لون جاهز أو اكتب الكود بنفسك. لو سيبته فاضي بيتحط اللون الافتراضي.'),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      for (final c in const ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#6D4C41', '#212121'])
-                        InkWell(
-                          onTap: () => setState(() => _bColor.text = c),
-                          borderRadius: BorderRadius.circular(99),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                                color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: _bColor.text.toUpperCase() == c ? Colors.black : Colors.black12,
-                                    width: _bColor.text.toUpperCase() == c ? 3 : 1)),
-                          ),
-                        ),
-                      SizedBox(
-                          width: 150,
-                          child: TextField(
-                              controller: _bColor,
-                              onChanged: (_) => setState(() {}),
-                              textDirection: TextDirection.ltr,
-                              decoration: const InputDecoration(
-                                  labelText: 'الكود', hintText: '#RRGGBB', filled: true, fillColor: Colors.white))),
-                      TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('الافتراضي')),
-                    ]),
-                  ),
-                  _label('شفافية اللون', 'حرّك الشريط: 100% لون كامل، وكل ما تقلل الرقم اللون بيبقى أشفاف. لو سيبت اللون الافتراضي بتتطبق الشفافية عليه.'),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: Row(children: [
-                      Expanded(
-                        child: Slider(
-                          value: _bOpacity,
-                          min: 0,
-                          max: 100,
-                          divisions: 20,
-                          label: '${_bOpacity.round()}%',
-                          onChanged: (v) => setState(() => _bOpacity = v),
-                        ),
-                      ),
-                      SizedBox(
-                          width: 52,
-                          child: Text('${_bOpacity.round()}%',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontWeight: FontWeight.w700))),
-                    ]),
+                  BadgeStyleControls(
+                    bgColor: _bColor,
+                    bgOpacity: _bOpacity,
+                    onBgOpacity: (v) => setState(() => _bOpacity = v),
+                    textColor: _bFg,
+                    fontWeight: _bWeight,
+                    onFontWeight: (v) => setState(() => _bWeight = v),
+                    defaultBgHex: _defaultBadgeHex,
+                    defaultFgHex: _badgeAutoFg(),
+                    previewText: _bAr.text.trim().isEmpty ? 'جديد' : _bAr.text.trim(),
+                    bgPresets: const ['#E4570F', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
+                    onChanged: () => setState(() {}),
                   ),
                   _dt('بداية الشارة', _bStart,
                       'من إمتى تبدأ تظهر للعميل (تاريخ ووقت). سيبها فاضية لو عايزها تظهر من دلوقتي.',
