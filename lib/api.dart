@@ -25,6 +25,8 @@ class ApiException implements Exception {
     'INVALID_COUPON': 'الكوبون غير صالح',
     'RESTAURANT_HAS_ORDERS': 'المطعم عليه طلبات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
     'RESTAURANT_HAS_HISTORY': 'المطعم عليه سجل اشتراكات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
+    'RESET_LINK_EXPIRED': 'اللينك ده منتهي أو اتستخدم قبل كده، اطلب لينك جديد',
+    'WEAK_PASSWORD': 'كلمة السر لازم تكون 12 حرف على الأقل',
     'AREA_IN_USE': 'المنطقة مستخدمة في مناطق توصيل، امسحها من هناك الأول.',
     'DISTRICT_IN_USE': 'الحي فيه مناطق، امسح المناطق الأول.',
     'REFERENCED_OR_MISSING': 'فيه بيانات مربوطة بالسجل ده، اتعامل معاها الأول.',
@@ -105,6 +107,76 @@ class Api {
       await logout();
       rethrow;
     }
+  }
+
+  /// Sends a password-reset email through Supabase Auth (goes out over the
+  /// project's Brevo SMTP). Never reveals whether the email exists: only
+  /// network failures and the server rate limit surface as errors.
+  Future<void> requestPasswordReset(String mail) async {
+    http.Response r;
+    try {
+      r = await http.post(
+        Uri.parse(
+            '$supaUrl/auth/v1/recover?redirect_to=${Uri.encodeComponent('https://menue-admin.vercel.app/')}'),
+        headers: {'apikey': anonKey, 'content-type': 'application/json'},
+        body: jsonEncode({'email': mail.trim()}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (r.statusCode == 429) throw ApiException('RATE_LIMITED', 429);
+    if (r.statusCode >= 400) {
+      try {
+        final j = jsonDecode(r.body) as Map<String, dynamic>;
+        if ((j['error_code'] ?? j['error'] ?? '').toString().contains('rate_limit')) {
+          throw ApiException('RATE_LIMITED', 429);
+        }
+      } on ApiException {
+        rethrow;
+      } catch (_) {}
+    }
+    // Every other outcome reaches the screen as success, so the response
+    // can't reveal whether the email is registered.
+  }
+
+  /// Sets a new password with the recovery session that arrived in the URL
+  /// fragment of the emailed link, then signs in fresh so the app ends in the
+  /// same state as a normal login (valid tokens, admin rights checked).
+  Future<void> completePasswordReset({
+    required String accessToken,
+    required String newPassword,
+  }) async {
+    http.Response r;
+    try {
+      r = await http.put(
+        Uri.parse('$supaUrl/auth/v1/user'),
+        headers: {
+          'apikey': anonKey,
+          'authorization': 'Bearer $accessToken',
+          'content-type': 'application/json',
+        },
+        body: jsonEncode({'password': newPassword}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (r.statusCode == 401 || r.statusCode == 403 || r.statusCode == 404) {
+      throw ApiException('RESET_LINK_EXPIRED', r.statusCode);
+    }
+    if (r.statusCode >= 400) {
+      var c = 'INVALID_REQUEST';
+      try {
+        final j = jsonDecode(r.body) as Map<String, dynamic>;
+        c = (j['error_code'] ?? j['error'] ?? c).toString();
+      } catch (_) {}
+      if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode);
+      throw ApiException(c, r.statusCode);
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    final mail = (j['email'] ?? '').toString();
+    // Fresh login: picks up valid tokens even if the password change revoked
+    // the recovery session, and re-checks admin rights like any login.
+    await login(mail, newPassword);
   }
 
   Future<void> _expire() async {

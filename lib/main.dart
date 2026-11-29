@@ -75,12 +75,12 @@ class _AdminAppState extends State<AdminApp> {
               await Api.i.logout();
               setState(() => _in = false);
             })
-          : LoginPage(
-              notice: _notice,
-              onDone: () => setState(() {
-                _in = true;
-                _notice = null;
-              })),
+              : LoginPage(
+                  notice: _notice,
+                  onDone: () => setState(() {
+                    _in = true;
+                    _notice = null;
+                  })),
     );
   }
 }
@@ -117,6 +117,20 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => _err = errText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _forgot() async {
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (c) => _ForgotDialog(initial: _e.text),
+    );
+    if (sent == true && mounted) {
+      // Same message whether or not the email is registered, so the screen
+      // can't be used to find out which emails have an account.
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. بص على السبام كمان.')));
     }
   }
 
@@ -162,10 +176,180 @@ class _LoginPageState extends State<LoginPage> {
                       ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Text('دخول'),
                 ),
+                TextButton(
+                  onPressed: _busy ? null : _forgot,
+                  child: const Text('نسيت كلمة السر؟'),
+                ),
               ]),
             ),
           ),
          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ForgotDialog extends StatefulWidget {
+  final String initial;
+  const _ForgotDialog({this.initial = ''});
+  @override
+  State<_ForgotDialog> createState() => _ForgotDialogState();
+}
+
+class _ForgotDialogState extends State<_ForgotDialog> {
+  late final TextEditingController _e = TextEditingController(text: widget.initial);
+  bool _busy = false;
+  String? _err;
+
+  Future<void> _send() async {
+    final mail = _e.text.trim();
+    if (!mail.contains('@') || !mail.contains('.')) {
+      setState(() => _err = 'اكتب الإيميل صح');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      await Api.i.requestPasswordReset(mail);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      setState(() => _err = errText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('نسيت كلمة السر؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('هنبعتلك لينك على إيميلك تعيّن بيه كلمة سر جديدة. اللينك صالح لمدة ساعة.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _e,
+          keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
+          autofocus: true,
+          onSubmitted: (_) => _send(),
+          decoration: const InputDecoration(labelText: 'الإيميل', border: OutlineInputBorder()),
+        ),
+        if (_err != null) ...[
+          const SizedBox(height: 8),
+          Text(_err!, style: TextStyle(color: Colors.red.shade700)),
+        ],
+      ]),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: _busy ? null : _send,
+          child: _busy
+              ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('إرسال اللينك'),
+        ),
+      ],
+    );
+  }
+}
+
+class ResetPasswordPage extends StatefulWidget {
+  final Map<String, String> recovery;
+  final VoidCallback onDone;
+  final VoidCallback onCancel;
+  const ResetPasswordPage({super.key, required this.recovery, required this.onDone, required this.onCancel});
+  @override
+  State<ResetPasswordPage> createState() => _ResetPasswordPageState();
+}
+
+class _ResetPasswordPageState extends State<ResetPasswordPage> {
+  final _p1 = TextEditingController();
+  final _p2 = TextEditingController();
+  bool _busy = false;
+  bool _linkDead = false;
+  String? _err;
+
+  Future<void> _go() async {
+    final p1 = _p1.text;
+    if (p1.length < 12) {
+      setState(() => _err = 'كلمة السر لازم تكون 12 حرف على الأقل');
+      return;
+    }
+    if (p1 != _p2.text) {
+      setState(() => _err = 'كلمتا السر مش متطابقتين');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      await Api.i.completePasswordReset(accessToken: widget.recovery['access_token']!, newPassword: p1);
+      widget.onDone();
+    } catch (e) {
+      setState(() {
+        _err = errText(e);
+        if (e is ApiException && e.code == 'RESET_LINK_EXPIRED') _linkDead = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Icon(Icons.lock_reset, size: 44, color: kBrand),
+                  const SizedBox(height: 8),
+                  const Text('إعادة تعيين كلمة السر',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text('اكتب كلمة سر جديدة للوحة التحكم', textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _p1,
+                    obscureText: true,
+                    textDirection: TextDirection.ltr,
+                    decoration: const InputDecoration(labelText: 'كلمة السر الجديدة', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _p2,
+                    obscureText: true,
+                    textDirection: TextDirection.ltr,
+                    onSubmitted: (_) => _go(),
+                    decoration: const InputDecoration(labelText: 'تأكيد كلمة السر', border: OutlineInputBorder()),
+                  ),
+                  if (_err != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_err!, style: TextStyle(color: Colors.red.shade700)),
+                    if (_linkDead)
+                      const Text('ارجع لشاشة الدخول واطلب لينك جديد من «نسيت كلمة السر؟».',
+                          style: TextStyle(fontSize: 12)),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _busy ? null : _go,
+                    child: _busy
+                        ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('حفظ كلمة السر'),
+                  ),
+                  TextButton(onPressed: _busy ? null : widget.onCancel, child: const Text('رجوع لتسجيل الدخول')),
+                ]),
+              ),
+            ),
+          ),
         ),
       ),
     );
