@@ -525,7 +525,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
         child: TextField(
           controller: c,
           textDirection: ltr ? TextDirection.ltr : null,
-          decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true),
+          decoration: InputDecoration(labelText: l, border: const OutlineInputBorder()),
         ),
       );
 
@@ -550,13 +550,13 @@ class _RestaurantFormState extends State<_RestaurantForm> {
                     child: TextField(
                         controller: _dtMin,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'وقت التوصيل من (دقيقة)', border: OutlineInputBorder(), isDense: true))),
+                        decoration: const InputDecoration(labelText: 'وقت التوصيل من (دقيقة)', border: OutlineInputBorder()))),
                 const SizedBox(width: 8),
                 Expanded(
                     child: TextField(
                         controller: _dtMax,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'إلى (دقيقة)', border: OutlineInputBorder(), isDense: true))),
+                        decoration: const InputDecoration(labelText: 'إلى (دقيقة)', border: OutlineInputBorder()))),
               ]),
             ),
             Padding(
@@ -565,7 +565,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
                   controller: _newDays,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                      labelText: 'شارة "جديد" تظهر كام يوم من إضافة المطعم (0 = بدون شارة)', border: OutlineInputBorder(), isDense: true)),
+                      labelText: 'شارة "جديد" تظهر كام يوم من إضافة المطعم (0 = بدون شارة)', border: OutlineInputBorder())),
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -574,14 +574,14 @@ class _RestaurantFormState extends State<_RestaurantForm> {
                     child: TextField(
                         controller: _bAr,
                         maxLength: 20,
-                        decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = شارة "جديد" تلقائي)', border: OutlineInputBorder(), isDense: true))),
+                        decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = شارة "جديد" تلقائي)', border: OutlineInputBorder()))),
                 const SizedBox(width: 8),
                 Expanded(
                     child: TextField(
                         controller: _bEn,
                         maxLength: 20,
                         textDirection: TextDirection.ltr,
-                        decoration: const InputDecoration(labelText: 'Badge text (English)', border: OutlineInputBorder(), isDense: true))),
+                        decoration: const InputDecoration(labelText: 'Badge text (English)', border: OutlineInputBorder()))),
               ]),
             ),
             Padding(
@@ -605,7 +605,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
                         controller: _bColor,
                         onChanged: (_) => setState(() {}),
                         textDirection: TextDirection.ltr,
-                        decoration: const InputDecoration(labelText: 'لون الشارة (#RRGGBB)', border: OutlineInputBorder(), isDense: true))),
+                        decoration: const InputDecoration(labelText: 'لون الشارة (#RRGGBB)', border: OutlineInputBorder()))),
                 TextButton(onPressed: () => setState(() => _bColor.text = ''), child: const Text('لون افتراضي')),
               ]),
             ),
@@ -618,7 +618,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             DropdownButtonFormField<int>(
               initialValue: _gov,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المحافظة', isDense: true, border: const OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'المحافظة', border: const OutlineInputBorder()),
               items: [
                 for (final g in widget.d.governorates)
                   DropdownMenuItem(value: g['id'] as int, child: Text('${g['name_ar']}')),
@@ -634,7 +634,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
               key: ValueKey('fd$_gov'),
               initialValue: _dist,
               isExpanded: true,
-              decoration: InputDecoration(labelText: 'الحي', hintText: _gov == null ? 'اختار المحافظة الأول' : 'اختار الحي', isDense: true, border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: 'الحي', hintText: _gov == null ? 'اختار المحافظة الأول' : 'اختار الحي', border: const OutlineInputBorder()),
               items: [
                 for (final x in widget.d.districts.where((x) => x['governorate_id'] == _gov))
                   DropdownMenuItem(value: x['id'] as String, child: Text('${x['name_ar']}')),
@@ -649,7 +649,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
               key: ValueKey('fa$_dist'),
               initialValue: _area,
               isExpanded: true,
-              decoration: InputDecoration(labelText: 'المنطقة', hintText: _dist == null ? 'اختار الحي الأول' : 'اختار المنطقة', isDense: true, border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: 'المنطقة', hintText: _dist == null ? 'اختار الحي الأول' : 'اختار المنطقة', border: const OutlineInputBorder()),
               items: [
                 for (final a in widget.d.areas.where((a) => a['district_id'] == _dist))
                   DropdownMenuItem(value: a['id'] as String, child: Text('${a['name_ar']}')),
@@ -775,7 +775,7 @@ class _SubFormState extends State<_SubForm> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             DropdownButtonFormField<String>(
               initialValue: _plan,
-              decoration: const InputDecoration(labelText: 'الخطة', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(labelText: 'الخطة', border: OutlineInputBorder()),
               items: [
                 for (final p in widget.plans)
                   DropdownMenuItem(value: p['id'] as String, child: Text('${p['name']} - ${money(p['monthly_price'])}/شهر')),
@@ -785,7 +785,7 @@ class _SubFormState extends State<_SubForm> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _status,
-              decoration: const InputDecoration(labelText: 'الحالة', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(labelText: 'الحالة', border: OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'active', child: Text('نشط')),
                 DropdownMenuItem(value: 'expired', child: Text('منتهي')),
@@ -816,7 +816,7 @@ class _SubFormState extends State<_SubForm> {
             const SizedBox(height: 12),
             TextField(
               controller: _note,
-              decoration: const InputDecoration(labelText: 'ملاحظة دفع', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(labelText: 'ملاحظة دفع', border: OutlineInputBorder()),
             ),
           ]),
         ),
