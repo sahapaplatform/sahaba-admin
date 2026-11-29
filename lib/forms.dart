@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'compress.dart';
 import 'common.dart';
 
 /// Text field for an image URL with an upload button and a preview.
@@ -21,20 +22,21 @@ class _ImageFieldState extends State<ImageField> {
     if (r.isEmpty) return;
     final f = r.first;
     final bytes = await f.readAsBytes();
-    var ext = (f.extension ?? '').toLowerCase();
-    if (ext == 'jpeg') ext = 'jpg';
-    if (!['jpg', 'png', 'webp'].contains(ext)) {
-      if (mounted) toast(context, 'الصورة لازم تكون jpg أو png أو webp', error: true);
-      return;
-    }
-    if (bytes.length > 5 * 1024 * 1024) {
-      if (mounted) toast(context, 'الصورة أكبر من 5 ميجا', error: true);
+    if (bytes.length > 20 * 1024 * 1024) {
+      if (mounted) toast(context, 'الصورة أكبر من 20 ميجا', error: true);
       return;
     }
     setState(() => _busy = true);
     try {
-      final url = await Api.i.uploadImage(widget.restaurantId, widget.kind, ext, bytes);
+      final prepared = await prepareImage(bytes);
+      if (prepared == null) {
+        if (mounted) toast(context, 'الملف ده مش صورة نقراها. جرّب jpg أو png أو webp', error: true);
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final url = await Api.i.uploadImage(widget.restaurantId, widget.kind, prepared.ext, prepared.bytes);
       widget.controller.text = url;
+      if (mounted) toast(context, 'اتضغطت: ${prepared.summary}');
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
