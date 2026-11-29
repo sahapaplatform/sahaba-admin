@@ -253,6 +253,15 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                                     color: statusColor.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
                             const SizedBox(height: 2),
                             Text(
+                              _custStatus(r),
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                  color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
                               s == null
                                   ? 'مفيش اشتراك'
                                   : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
@@ -322,6 +331,24 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
     ]);
   }
 
+  String _custStatus(Map<String, dynamic> r) {
+    if (r['customer_open'] == true) return 'عند العميل: مفتوح';
+    const names = {
+      'archived': 'مؤرشف',
+      'inactive': 'متوقف',
+      'unpublished': 'مش ظاهر',
+      'not_accepting': 'مش بيستقبل طلبات',
+      'no_subscription': 'الاشتراك منتهي',
+      'outside_hours': 'برة ساعات العمل',
+    };
+    final rs = ((r['closed_reasons'] as List?) ?? const []).map((x) => names['$x'] ?? '$x').toList();
+    final h = r['hours_today'];
+    final hs = h != null && '$h'.isNotEmpty && rs.contains('برة ساعات العمل')
+        ? (h == 'closed' ? ' (إجازة النهاردة)' : ' (النهاردة $h)')
+        : '';
+    return 'عند العميل: مقفول - ${rs.join('، ')}$hs';
+  }
+
   Widget _sw(String label, bool v, ValueChanged<bool> on) =>
       Row(mainAxisSize: MainAxisSize.min, children: [Switch(value: v, onChanged: on), Text(label)]);
 }
@@ -341,6 +368,8 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
+  final _logoPend = PendingImage();
+  final _coverPend = PendingImage();
   bool _busy = false;
   int? _gov;
   String? _dist;
@@ -368,12 +397,25 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       'governorate_id': _gov,
       'district_id': _dist,
       'area_id': _area,
-      if (widget.r != null) 'cover_url': _cover.text.trim().isEmpty ? null : _cover.text.trim(),
+      'cover_url': _cover.text.trim().isEmpty ? null : _cover.text.trim(),
     };
     setState(() => _busy = true);
     try {
       if (widget.r == null) {
-        await Api.i.create('restaurants', body);
+        final created = await Api.i.create('restaurants', body);
+        final id = created['id'] as String;
+        final up = <String, dynamic>{};
+        try {
+          if (_logoPend.image != null) {
+            up['logo_url'] = await Api.i.uploadImage(id, 'logo', _logoPend.image!.ext, _logoPend.image!.bytes);
+          }
+          if (_coverPend.image != null) {
+            up['cover_url'] = await Api.i.uploadImage(id, 'cover', _coverPend.image!.ext, _coverPend.image!.bytes);
+          }
+          if (up.isNotEmpty) await Api.i.update('restaurants', id, up);
+        } catch (e) {
+          if (mounted) toast(context, 'المطعم اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
+        }
       } else {
         await Api.i.update('restaurants', widget.r!['id'] as String, body);
       }
@@ -416,7 +458,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             DropdownButtonFormField<int>(
               initialValue: _gov,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المحافظة', isDense: true, border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'المحافظة', isDense: true, border: const OutlineInputBorder()),
               items: [
                 for (final g in widget.d.governorates)
                   DropdownMenuItem(value: g['id'] as int, child: Text('${g['name_ar']}')),
@@ -432,7 +474,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
               key: ValueKey('fd$_gov'),
               initialValue: _dist,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'الحي', isDense: true, border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: 'الحي', hintText: _gov == null ? 'اختار المحافظة الأول' : 'اختار الحي', isDense: true, border: const OutlineInputBorder()),
               items: [
                 for (final x in widget.d.districts.where((x) => x['governorate_id'] == _gov))
                   DropdownMenuItem(value: x['id'] as String, child: Text('${x['name_ar']}')),
@@ -447,19 +489,23 @@ class _RestaurantFormState extends State<_RestaurantForm> {
               key: ValueKey('fa$_dist'),
               initialValue: _area,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المنطقة', isDense: true, border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: 'المنطقة', hintText: _dist == null ? 'اختار الحي الأول' : 'اختار المنطقة', isDense: true, border: const OutlineInputBorder()),
               items: [
                 for (final a in widget.d.areas.where((a) => a['district_id'] == _dist))
                   DropdownMenuItem(value: a['id'] as String, child: Text('${a['name_ar']}')),
               ],
-              onChanged: (v) => setState(() => _area = v),
+              onChanged: _dist == null ? null : (v) => setState(() => _area = v),
             ),
             const SizedBox(height: 10),
-            _f('رابط اللوجو', _logo, ltr: true),
-            if (widget.r != null) ...[
-              const Align(alignment: Alignment.centerRight, child: Text('صورة الغلاف')),
-              ImageField(controller: _cover, restaurantId: widget.r!['id'] as String, kind: 'logo'),
-            ],
+            const Align(alignment: Alignment.centerRight, child: Text('الشعار (اللوجو)')),
+            const SizedBox(height: 6),
+            ImageField(
+                controller: _logo, restaurantId: widget.r?['id'] as String?, kind: 'logo', pending: _logoPend, label: 'الشعار'),
+            const SizedBox(height: 14),
+            const Align(alignment: Alignment.centerRight, child: Text('صورة الغلاف')),
+            const SizedBox(height: 6),
+            ImageField(
+                controller: _cover, restaurantId: widget.r?['id'] as String?, kind: 'cover', pending: _coverPend, label: 'الغلاف'),
           ]),
         ),
       ),

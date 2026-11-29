@@ -4,12 +4,25 @@ import 'api.dart';
 import 'compress.dart';
 import 'common.dart';
 
-/// Text field for an image URL with an upload button and a preview.
+/// Holds an image picked before the owning record exists (new restaurant).
+class PendingImage {
+  PreparedImage? image;
+}
+
+/// Image picker with upload (gallery, camera or computer) and a preview. No manual URLs.
 class ImageField extends StatefulWidget {
   final TextEditingController controller;
-  final String restaurantId;
-  final String kind; // items | categories | logo
-  const ImageField({super.key, required this.controller, required this.restaurantId, required this.kind});
+  final String? restaurantId; // null while creating: the image is kept in [pending] and uploaded after save
+  final String kind; // items | categories | logo | cover
+  final PendingImage? pending;
+  final String label;
+  const ImageField(
+      {super.key,
+      required this.controller,
+      required this.restaurantId,
+      required this.kind,
+      this.pending,
+      this.label = 'الصورة'});
   @override
   State<ImageField> createState() => _ImageFieldState();
 }
@@ -34,8 +47,18 @@ class _ImageFieldState extends State<ImageField> {
         if (mounted) setState(() => _busy = false);
         return;
       }
-      final url = await Api.i.uploadImage(widget.restaurantId, widget.kind, prepared.ext, prepared.bytes);
-      widget.controller.text = url;
+      if (prepared.bytes.length > 2 * 1024 * 1024) {
+        if (mounted) toast(context, 'الصورة لسه أكبر من 2 ميجا بعد الضغط. جرّب صورة تانية', error: true);
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      if (widget.restaurantId == null) {
+        widget.pending?.image = prepared;
+        widget.controller.text = '';
+      } else {
+        final url = await Api.i.uploadImage(widget.restaurantId!, widget.kind, prepared.ext, prepared.bytes);
+        widget.controller.text = url;
+      }
       if (mounted) toast(context, 'اتضغطت: ${prepared.summary}');
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -43,30 +66,48 @@ class _ImageFieldState extends State<ImageField> {
     if (mounted) setState(() => _busy = false);
   }
 
+  void _clear() {
+    widget.controller.text = '';
+    widget.pending?.image = null;
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final url = widget.controller.text.trim();
+    final pend = widget.pending?.image;
+    final has = pend != null || url.startsWith('http');
+    Widget thumb = Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
+      child: const Icon(Icons.image_outlined, color: Colors.grey),
+    );
+    if (pend != null) {
+      thumb = ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(pend.bytes, width: 64, height: 64, fit: BoxFit.cover));
+    } else if (url.startsWith('http')) {
+      thumb = ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(url, width: 64, height: 64, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
+      );
+    }
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      thumb,
+      const SizedBox(width: 12),
       Expanded(
-        child: TextField(
-          controller: widget.controller,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'رابط الصورة (اختياري)'),
-        ),
-      ),
-      const SizedBox(width: 8),
-      if (url.startsWith('http'))
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Image.network(url, width: 44, height: 44, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
-        ),
-      IconButton(
-        onPressed: _busy ? null : _pick,
-        tooltip: 'رفع صورة',
-        icon: _busy
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.upload_outlined),
+        child: Wrap(spacing: 8, runSpacing: 4, children: [
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _pick,
+            icon: _busy
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.upload_outlined, size: 18),
+            label: Text(has ? 'تغيير ${widget.label}' : 'رفع ${widget.label}'),
+          ),
+          if (has && !_busy) TextButton(onPressed: _clear, child: const Text('إزالة')),
+        ]),
       ),
     ]);
   }
