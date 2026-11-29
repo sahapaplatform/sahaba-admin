@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import '../api.dart';
-import '../common.dart';
+import '../../core/api.dart';
+import '../../core/common.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import '../api.dart';
-import '../common.dart';
-import '../forms.dart';
+import '../../core/api.dart';
+import '../../core/common.dart';
+import '../../core/forms.dart';
 
 class ZonesPage extends StatefulWidget {
   const ZonesPage({super.key});

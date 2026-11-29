@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../api.dart';
-import '../common.dart';
+import '../../core/api.dart';
+import '../../core/common.dart';
 
 class PaymentsPage extends StatefulWidget {
   const PaymentsPage({super.key});
