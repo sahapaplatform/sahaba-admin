@@ -63,8 +63,8 @@ class _LoginPageState extends State<LoginPage> {
             child: Padding(
               padding: const EdgeInsets.all(28),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Icon(Icons.restaurant_menu, size: 44, color: kBrand),
-                const SizedBox(height: 8),
+                Image.asset('assets/images/logo-horizontal.png', height: 96),
+                const SizedBox(height: 12),
                 const Text('لوحة تحكم سحابة',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 24),

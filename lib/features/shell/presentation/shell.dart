@@ -129,13 +129,9 @@ class _ShellState extends State<Shell> {
         drawer: Drawer(
           child: SafeArea(
             child: Column(children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(children: [
-                  Icon(Icons.restaurant_menu, color: kBrand),
-                  SizedBox(width: 8),
-                  Text('سحابة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                ]),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Image.asset('assets/images/logo-horizontal.png', height: 52, semanticLabel: 'سحابة'),
               ),
               const Divider(height: 1),
               Expanded(
@@ -169,12 +165,8 @@ class _ShellState extends State<Shell> {
       leading: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: wide
-            ? const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.restaurant_menu, color: kBrand),
-                SizedBox(width: 8),
-                Text('سحابة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              ])
-            : const Icon(Icons.restaurant_menu, color: kBrand),
+            ? Image.asset('assets/images/logo-horizontal.png', height: 48, semanticLabel: 'سحابة')
+            : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/images/logo-icon.png', height: 32, width: 32, semanticLabel: 'سحابة')),
       ),
       trailing: Expanded(
         child: Align(

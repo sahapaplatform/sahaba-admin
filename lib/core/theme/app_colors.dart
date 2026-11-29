@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-const kBrand = Color(0xFFE8590C);
+// Sahaba green identity (sampled from the logo). Status/warning colors below stay separate.
+const kBrand = Color(0xFF0F6944);
+const kBrandSoft = Color(0xFFE3F4EA);
+const kBrandMint = Color(0xFFDFF5E9);
 
 const statusColor = {
   'new': Color(0xFF1971C2),

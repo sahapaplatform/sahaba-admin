@@ -62,7 +62,7 @@
 
     var btn = document.createElement('button');
     btn.textContent = 'إعادة المحاولة';
-    btn.style.cssText = 'background:#e65100;color:#fff;border:0;border-radius:8px;padding:12px 28px;font-size:15px;font-family:inherit;cursor:pointer';
+    btn.style.cssText = 'background:#0f6944;color:#fff;border:0;border-radius:8px;padding:12px 28px;font-size:15px;font-family:inherit;cursor:pointer';
     btn.onclick = function () { location.reload(); };
 
     box.appendChild(title);

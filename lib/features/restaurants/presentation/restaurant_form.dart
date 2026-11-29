@@ -18,9 +18,9 @@ class _Section extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF8F6),
+        color: const Color(0xFFF4F8F5),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE9E3DE)),
+        border: Border.all(color: const Color(0xFFDDE7E1)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
