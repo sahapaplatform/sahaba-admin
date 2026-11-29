@@ -66,15 +66,6 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
     });
   }
 
-  Future<void> _toggle(Map<String, dynamic> r, String field, bool v) async {
-    try {
-      await Api.i.update('restaurants', r['id'] as String, {field: v});
-      _load();
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
-  }
-
   Future<void> _edit(Map<String, dynamic>? r) async {
     final d = _cache;
     if (d == null) return;
@@ -235,117 +226,165 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         : !accepting
                             ? 'مقفول للطلبات'
                             : 'شغال';
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${r['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                            Text('/${r['slug']}  •  ${r['phone'] ?? ''}',
-                                style: const TextStyle(color: Colors.grey), textDirection: TextDirection.ltr),
-                            if (d.place(r).isNotEmpty)
-                              Text('📍 ${d.place(r)}', style: const TextStyle(color: Colors.grey)),
-                            if ('${r['address'] ?? ''}'.isNotEmpty)
-                              Text('${r['address']}', style: const TextStyle(color: Colors.grey)),
-                          ]),
-                        ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: isNarrow(context) ? 120 : 300),
-                          child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(statusText,
-                                style: TextStyle(
-                                    color: statusColor.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
-                            const SizedBox(height: 2),
-                            Text(
-                              _custStatus(r),
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                  color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              s == null
-                                  ? 'مفيش اشتراك'
-                                  : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
-                              style: TextStyle(
-                                  color: expired ? Colors.red.shade800 : Colors.grey.shade700,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11),
-                            ),
-                          ]),
-                        )),
-                      ]),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 18, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        _sw('شغال', r['is_active'] == true, (v) => _toggle(r, 'is_active', v)),
-                        _sw('ظاهر للعملاء', r['is_published'] == true, (v) => _toggle(r, 'is_published', v)),
-                        _sw('بيستقبل طلبات', r['is_accepting_orders'] == true,
-                            (v) => _toggle(r, 'is_accepting_orders', v)),
-                      ]),
-                      const SizedBox(height: 4),
-                      Wrap(spacing: 18, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        const Text('طرق الدفع:', style: TextStyle(fontWeight: FontWeight.w600)),
-                        _sw('كاش عند الاستلام', r['accepts_cash'] != false, (v) => _toggle(r, 'accepts_cash', v)),
-                        _sw('فيزا', r['accepts_card'] != false, (v) => _toggle(r, 'accepts_card', v)),
-                        _sw('محفظة', r['accepts_wallet'] != false, (v) => _toggle(r, 'accepts_wallet', v)),
-                      ]),
-                      const Divider(),
-                      Wrap(spacing: 8, runSpacing: 6, children: [
-                        OutlinedButton.icon(
-                            onPressed: () => _edit(r), icon: const Icon(Icons.edit, size: 16), label: const Text('تعديل')),
-                        OutlinedButton.icon(
-                            onPressed: () => _hours(r),
-                            icon: const Icon(Icons.schedule, size: 16),
-                            label: const Text('ساعات العمل')),
-                        OutlinedButton.icon(
-                            onPressed: () => _sub(d, r),
-                            icon: const Icon(Icons.workspace_premium, size: 16),
-                            label: const Text('الاشتراك')),
-                        OutlinedButton.icon(
-                            onPressed: () => _rotate(r),
-                            icon: const Icon(Icons.key, size: 16),
-                            label: const Text('كود تطبيق المطعم')),
-                        OutlinedButton.icon(
-                            onPressed: () => copyText(context, 'https://menue-web.vercel.app/${r['slug']}'),
-                            icon: const Icon(Icons.link, size: 16),
-                            label: const Text('نسخ رابط المنيو')),
-                        if (archived)
-                          OutlinedButton.icon(
-                              onPressed: () => _restore(r),
-                              icon: const Icon(Icons.restore, size: 16),
-                              label: const Text('استرجاع'))
-                        else ...[
-                          OutlinedButton.icon(
-                              onPressed: () => _archive(r),
-                              icon: const Icon(Icons.archive_outlined, size: 16),
-                              label: const Text('أرشفة')),
-                          OutlinedButton.icon(
-                              onPressed: () => _hardDelete(r),
-                              style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-                              icon: const Icon(Icons.delete_outline, size: 16),
-                              label: const Text('حذف نهائي')),
-                        ],
-                      ]),
-                    ]),
-                  ),
-                );
+                return _card(d, r, s, expired, statusText, statusColor);
               },
             );
           },
         ),
       ),
     ]);
+  }
+
+
+  Widget _card(_Data d, Map<String, dynamic> r, Map<String, dynamic>? s, bool expired, String statusText,
+      MaterialColor statusColor) {
+    final custOpen = r['customer_open'] == true;
+    final place = d.place(r);
+    final phone = '${r['phone'] ?? ''}';
+    final subText = s == null
+        ? 'مفيش اشتراك'
+        : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: () => _details(d, r),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: Text('${r['name']}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.35))),
+              const SizedBox(width: 8),
+              _pill(statusText, statusColor),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_left, color: Colors.grey),
+            ]),
+            const SizedBox(height: 8),
+            if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
+            if (place.isNotEmpty) _info(Icons.place_outlined, place),
+            _info(Icons.workspace_premium_outlined, subText,
+                color: expired ? Colors.red.shade800 : null),
+            if (!custOpen && r['archived_at'] == null)
+              _info(Icons.visibility_off_outlined, 'مقفول عند العميل', color: Colors.red.shade800),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(String t, MaterialColor c) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(color: c.shade800, fontWeight: FontWeight.w700, fontSize: 12, height: 1.4)),
+      );
+
+  Widget _info(IconData i, String t, {bool ltr = false, Color? color}) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(children: [
+          Icon(i, size: 16, color: color ?? Colors.grey.shade600),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(t,
+                  textDirection: ltr ? TextDirection.ltr : null,
+                  textAlign: ltr ? TextAlign.right : null,
+                  style: TextStyle(fontSize: 13.5, height: 1.5, color: color ?? Colors.grey.shade800))),
+        ]),
+      );
+
+  Future<void> _details(_Data d, Map<String, dynamic> r0) async {
+    final r = Map<String, dynamic>.from(r0);
+    final s = d.subOf(r['id'] as String);
+    final end = s == null ? null : DateTime.tryParse('${s['ends_at']}');
+    final expired = end == null || end.isBefore(DateTime.now());
+    final archived = r['archived_at'] != null;
+    // actions that open another dialog close the sheet first
+    void then(VoidCallback f) {
+      Navigator.of(context).pop();
+      f();
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 640),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sc) => StatefulBuilder(builder: (sc, setS) {
+        Widget sw(String label, String field, {bool dflt = false}) {
+          final v = dflt ? r[field] != false : r[field] == true;
+          return SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(label, style: const TextStyle(fontSize: 14.5)),
+            value: v,
+            onChanged: (nv) async {
+              try {
+                await Api.i.update('restaurants', r['id'] as String, {field: nv});
+                setS(() => r[field] = nv);
+                _load();
+              } catch (e) {
+                if (mounted) toast(context, errText(e), error: true);
+              }
+            },
+          );
+        }
+
+        Widget head(String t) => Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 4),
+            child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)));
+        Widget act(IconData i, String t, VoidCallback f, {Color? color}) => OutlinedButton.icon(
+            onPressed: f,
+            style: color == null ? null : OutlinedButton.styleFrom(foregroundColor: color),
+            icon: Icon(i, size: 18),
+            label: Text(t));
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${r['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.35)),
+            const SizedBox(height: 4),
+            Text('/${r['slug']}',
+                textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+            const SizedBox(height: 8),
+            if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
+            if (d.place(r).isNotEmpty) _info(Icons.place_outlined, d.place(r)),
+            if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
+            _info(Icons.workspace_premium_outlined,
+                s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                color: expired ? Colors.red.shade800 : null),
+            _info(Icons.storefront_outlined, _custStatus(r),
+                color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
+            head('الحالة'),
+            sw('شغال', 'is_active'),
+            sw('ظاهر للعملاء', 'is_published'),
+            sw('بيستقبل طلبات', 'is_accepting_orders'),
+            head('طرق الدفع'),
+            sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
+            sw('فيزا', 'accepts_card', dflt: true),
+            sw('محفظة', 'accepts_wallet', dflt: true),
+            head('إجراءات'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              act(Icons.edit, 'تعديل', () => then(() => _edit(r))),
+              act(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r))),
+              act(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
+              act(Icons.key, 'كود تطبيق المطعم', () => then(() => _rotate(r))),
+              act(Icons.link, 'نسخ رابط المنيو',
+                  () => copyText(context, 'https://menue-web.vercel.app/${r['slug']}')),
+              if (archived)
+                act(Icons.restore, 'استرجاع', () => then(() => _restore(r)))
+              else ...[
+                act(Icons.archive_outlined, 'أرشفة', () => then(() => _archive(r))),
+                act(Icons.delete_outline, 'حذف نهائي', () => then(() => _hardDelete(r)), color: Colors.red.shade700),
+              ],
+            ]),
+          ]),
+        );
+      }),
+    );
   }
 
   String _custStatus(Map<String, dynamic> r) {
@@ -365,9 +404,6 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
         : '';
     return 'عند العميل: مقفول - ${rs.join('، ')}$hs';
   }
-
-  Widget _sw(String label, bool v, ValueChanged<bool> on) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [Switch(value: v, onChanged: on), Text(label)]);
 }
 
 class _RestaurantForm extends StatefulWidget {
