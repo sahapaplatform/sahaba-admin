@@ -683,6 +683,7 @@ class _RestaurantFormState extends State<_RestaurantForm> {
           decoration: InputDecoration(
               labelText: l,
               hintText: hint,
+              hintStyle: TextStyle(color: Colors.grey.shade400),
               helperText: help,
               helperMaxLines: 3,
               counterText: '',
