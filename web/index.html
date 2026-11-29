@@ -57,6 +57,13 @@
         if (gone) return; gone = true;
         var e = document.getElementById('menue-loading'); if (e) e.remove();
       }
+      // Optional: open /?a11y=1 (or an automated browser) to switch Flutter's accessibility tree on without a click.
+      if (/[?&]a11y=1/.test(location.search) || navigator.webdriver) {
+        var tries = 0, iv = setInterval(function () {
+          var p = document.querySelector('flt-semantics-placeholder');
+          if (p) { p.click(); clearInterval(iv); } else if (++tries > 240) clearInterval(iv);
+        }, 500);
+      }
       var o = document.getElementById('menue-loading');
       if (o) o.style.pointerEvents = 'none';
       window.addEventListener('flutter-first-frame', hide);
