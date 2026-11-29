@@ -1,3 +1,6 @@
+import 'dart:async';
+// ignore: deprecated_member_use
+import 'dart:html' as html;
 import 'package:material_ui/material_ui.dart';
 import '../../core/common.dart';
 import '../overview/overview_page.dart';
@@ -21,6 +24,51 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _i = 0;
+  // Bumped only when the user navigates, so a page reloads its data on
+  // navigation but is never rebuilt by keyboard, resize or other rebuilds.
+  int _gen = 0;
+  StreamSubscription<html.PopStateEvent>? _pop;
+
+  static const _paths = <String>[
+    'overview', 'orders', 'restaurants', 'menu', 'modifiers', 'coupons',
+    'zones', 'locations', 'plans', 'payments', 'audit',
+  ];
+
+  static int _fromUrl() {
+    final seg = Uri.base.pathSegments.where((e) => e.isNotEmpty).toList();
+    if (seg.isEmpty) return 0;
+    final k = _paths.indexOf(seg.first);
+    return k < 0 ? 0 : k;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _i = _fromUrl();
+    html.window.history.replaceState(null, '', '/${_paths[_i]}');
+    _pop = html.window.onPopState.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _i = _fromUrl();
+        _gen++;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _pop?.cancel();
+    super.dispose();
+  }
+
+  void _go(int k) {
+    if (k == _i) return;
+    html.window.history.pushState(null, '', '/${_paths[k]}');
+    setState(() {
+      _i = k;
+      _gen++;
+    });
+  }
 
   static const _items = <(String, IconData)>[
     ('نظرة عامة', Icons.dashboard_outlined),
@@ -39,27 +87,27 @@ class _ShellState extends State<Shell> {
   Widget _page() {
     switch (_i) {
       case 0:
-        return OverviewPage(key: UniqueKey(), goTo: (n) => setState(() => _i = n));
+        return OverviewPage(key: ValueKey('$_i-$_gen'), goTo: _go);
       case 1:
-        return OrdersPage(key: UniqueKey());
+        return OrdersPage(key: ValueKey('$_i-$_gen'));
       case 2:
-        return RestaurantsPage(key: UniqueKey());
+        return RestaurantsPage(key: ValueKey('$_i-$_gen'));
       case 3:
-        return MenuPage(key: UniqueKey());
+        return MenuPage(key: ValueKey('$_i-$_gen'));
       case 4:
-        return ModifiersPage(key: UniqueKey());
+        return ModifiersPage(key: ValueKey('$_i-$_gen'));
       case 5:
-        return CouponsPage(key: UniqueKey());
+        return CouponsPage(key: ValueKey('$_i-$_gen'));
       case 6:
-        return ZonesPage(key: UniqueKey());
+        return ZonesPage(key: ValueKey('$_i-$_gen'));
       case 7:
-        return LocationsPage(key: UniqueKey());
+        return LocationsPage(key: ValueKey('$_i-$_gen'));
       case 8:
-        return PlansPage(key: UniqueKey());
+        return PlansPage(key: ValueKey('$_i-$_gen'));
       case 9:
-        return PaymentsPage(key: UniqueKey());
+        return PaymentsPage(key: ValueKey('$_i-$_gen'));
       default:
-        return AuditPage(key: UniqueKey());
+        return AuditPage(key: ValueKey('$_i-$_gen'));
     }
   }
 
@@ -95,7 +143,7 @@ class _ShellState extends State<Shell> {
                       selected: k == _i,
                       onTap: () {
                         Navigator.pop(context);
-                        setState(() => _i = k);
+                        _go(k);
                       },
                     ),
                 ]),
@@ -113,7 +161,7 @@ class _ShellState extends State<Shell> {
       selectedIndex: _i,
       extended: wide,
       labelType: wide ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-      onDestinationSelected: (v) => setState(() => _i = v),
+      onDestinationSelected: _go,
       leading: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: wide

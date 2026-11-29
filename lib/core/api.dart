@@ -57,8 +57,10 @@ class Api {
     if (_refresh != null) {
       try {
         await _doRefresh();
+      } on ApiException {
+        // session rejected: _doRefresh already logged out
       } catch (_) {
-        await logout();
+        // network hiccup: keep the saved session, refresh on first request
       }
     }
   }
@@ -186,13 +188,25 @@ class Api {
     onSessionExpired?.call();
   }
 
-  Future<void> _doRefresh() async {
-    final r = await http.post(
+  Future<void>? _refreshing;
+
+  /// One refresh at a time: parallel requests share it, so a rotated refresh
+  /// token is never used twice (which would end the session).
+  Future<void> _doRefresh() => _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
+
+  Future<void> _refreshOnce() async {
+    http.Response r;
+    try {
+      r = await http.post(
       Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
       headers: {'apikey': anonKey, 'content-type': 'application/json'},
       body: jsonEncode({'refresh_token': _refresh}),
     );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
     if (r.statusCode != 200) {
+      if (r.statusCode >= 500) throw ApiException('network', r.statusCode);
       await _expire();
       throw ApiException('UNAUTHENTICATED', 401);
     }
