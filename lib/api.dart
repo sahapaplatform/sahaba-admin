@@ -27,6 +27,7 @@ class ApiException implements Exception {
     'RESTAURANT_HAS_HISTORY': 'المطعم عليه سجل اشتراكات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
     'RESET_LINK_EXPIRED': 'اللينك ده منتهي أو اتستخدم قبل كده، اطلب لينك جديد',
     'WEAK_PASSWORD': 'كلمة السر لازم تكون 12 حرف على الأقل',
+    'SAME_PASSWORD': 'كلمة السر الجديدة لازم تكون مختلفة عن القديمة',
     'AREA_IN_USE': 'المنطقة مستخدمة في مناطق توصيل، امسحها من هناك الأول.',
     'DISTRICT_IN_USE': 'الحي فيه مناطق، امسح المناطق الأول.',
     'REFERENCED_OR_MISSING': 'فيه بيانات مربوطة بالسجل ده، اتعامل معاها الأول.',
@@ -169,6 +170,7 @@ class Api {
         final j = jsonDecode(r.body) as Map<String, dynamic>;
         c = (j['error_code'] ?? j['error'] ?? c).toString();
       } catch (_) {}
+      if (c == 'same_password') throw ApiException('SAME_PASSWORD', r.statusCode);
       if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode);
       throw ApiException(c, r.statusCode);
     }
