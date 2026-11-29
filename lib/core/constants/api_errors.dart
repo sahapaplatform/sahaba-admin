@@ -9,6 +9,7 @@ const kApiErrorsAr = <String, String>{
     'invalid_credentials': 'الإيميل أو كلمة السر غلط',
     'network': 'مفيش اتصال بالسيرفر',
     'UPLOAD_FAILED': 'فشل رفع الصورة',
+    'CATEGORY_NEEDS_IMAGE_OR_TEXT': 'لازم صورة أو اسم عرض واحد على الأقل',
     'STORAGE_ERROR': 'مشكلة في تخزين الصور',
     'CONFLICT': 'القيمة دي موجودة قبل كده (الكود أو الرابط مكرر)',
     'RESTAURANT_CLOSED': 'المطعم مقفول دلوقتي حسب مواعيد العمل',

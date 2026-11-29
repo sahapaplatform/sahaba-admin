@@ -93,6 +93,9 @@ class _RestaurantFormState extends State<RestaurantForm> {
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
+  List<Map<String, dynamic>> _cats = [];
+  final Set<String> _catSel = {};
+  Set<String> _catOrig = {};
   late bool _bOn;
   DateTime? _bStart;
   DateTime? _bEnd;
@@ -112,6 +115,27 @@ class _RestaurantFormState extends State<RestaurantForm> {
       _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
       _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
     }
+    _loadCats();
+  }
+
+  Future<void> _loadCats() async {
+    try {
+      final cats = await Api.i.list('food-categories');
+      var sel = <String>{};
+      if (widget.r != null) {
+        final links = await Api.i.restaurantCategoryLinks(widget.r!['id'] as String);
+        sel = links.map((l) => '${l['category_id']}').toSet();
+      }
+      if (mounted) {
+        setState(() {
+          _cats = cats;
+          _catSel
+            ..clear()
+            ..addAll(sel);
+          _catOrig = sel;
+        });
+      }
+    } catch (_) {}
   }
 
   String _fmt(DateTime? t) {
@@ -239,8 +263,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
         } catch (e) {
           if (mounted) toast(context, 'المطعم اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
         }
+        await _syncCats(id);
       } else {
         await Api.i.update('restaurants', widget.r!['id'] as String, body);
+        await _syncCats(widget.r!['id'] as String);
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -248,6 +274,21 @@ class _RestaurantFormState extends State<RestaurantForm> {
         toast(context, errText(e), error: true);
         setState(() => _busy = false);
       }
+    }
+  }
+
+  Future<void> _syncCats(String rid) async {
+    try {
+      for (final cid in _catSel.difference(_catOrig)) {
+        await Api.i.linkCategory(rid, cid);
+      }
+      for (final cid in _catOrig.difference(_catSel)) {
+        await Api.i.unlinkCategory(rid, cid);
+      }
+      _catOrig = Set.of(_catSel);
+      Api.i.clearCache();
+    } catch (e) {
+      if (mounted) toast(context, 'اتحفظ المطعم بس ربط تصنيفات الأكل فشل. افتح تعديل وجرّب تاني', error: true);
     }
   }
 
@@ -398,9 +439,44 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   _f('نوع المتجر', _storeType,
                       'بيحدد التبويب اللي المطعم بيظهر تحته عند العميل. مثال: مطعم، كافيه، سوبر ماركت.',
                       maxLength: 40),
-                  _f('التصنيف', _cuisine,
-                      'افصل بين التصنيفات بفاصلة أو نقطة أو شرطة أو /. بيظهروا على كارت المطعم وبيستخدمهم العميل في الفلترة. مثال: عربي، مشويات.'),
+                  _f('سطر الكوزين على صفحة المنيو', _cuisine,
+                      'بيظهر في راس صفحة المنيو جوه المطعم بس. تصنيفات الأكل اللي على كارت المطعم في الرئيسية وفي كاروسيل الدايرات بتتحدد من القسم اللي تحت. مثال: عربي، مشويات.'),
                 ]),
+                _Section('تصنيفات الأكل', Icons.fastfood_outlined, [
+                  if (_cats.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('لسه مفيش تصنيفات. ضيفها من شاشة "تصنيفات الأكل" في المنيو الجانبي وبعدين ارجع اختار منها هنا.',
+                          style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final c in _cats)
+                            FilterChip(
+                              selected: _catSel.contains('${c['id']}'),
+                              onSelected: _busy
+                                  ? null
+                                  : (v) => setState(() {
+                                        final id = '${c['id']}';
+                                        if (v) {
+                                          _catSel.add(id);
+                                        } else {
+                                          _catSel.remove(id);
+                                        }
+                                      }),
+                              label: Text('${c['name_ar'] ?? c['name_en'] ?? c['label']}'),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+                    hint:
+                        'الدايرات اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المطاعم. مطعم من غير أي تصنيف بيظهر في "عرض الكل" بس. الربط بالـ id، فتغيير اسم التصنيف بعدين مش بيفصل اللينك.'),
                 _Section('مكان المطعم', Icons.place_outlined, [
                   _f('المحافظة', _gov, 'اكتب اسم المحافظة بنفسك. مطلوبة.', hint: 'مثال: الإسكندرية', maxLength: 80),
                   _f('الحي', _dist, 'اكتب اسم الحي. اختياري.', hint: 'مثال: سموحة', maxLength: 80),

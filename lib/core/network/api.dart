@@ -300,6 +300,16 @@ class Api {
   Future<Map<String, dynamic>> update(String res, String id, Map<String, dynamic> body) async =>
       ((await _req('PATCH', '$res/$id', body: body)) as Map)['item'] as Map<String, dynamic>;
   Future<void> remove(String res, String id) => _req('DELETE', '$res/$id');
+  Future<List<Map<String, dynamic>>> restaurantCategoryLinks(String restaurantId) async {
+    final j = await _req('GET', 'restaurant-food-categories', query: {'restaurant_id': restaurantId}) as Map;
+    return (j['links'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> linkCategory(String restaurantId, String categoryId) =>
+      _req('POST', 'restaurant-food-categories', body: {'restaurant_id': restaurantId, 'category_id': categoryId});
+
+  Future<void> unlinkCategory(String restaurantId, String categoryId) =>
+      _req('DELETE', 'restaurant-food-categories', body: {'restaurant_id': restaurantId, 'category_id': categoryId});
   Future<void> setOrderStatus(String id, String status, {String? reason}) =>
       _req('PATCH', 'orders/$id/status',
           body: {'status': status, if (reason != null && reason.isNotEmpty) 'reason': reason});
@@ -317,6 +327,15 @@ class Api {
   Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
 
   /// Uploads image bytes to the menu-media bucket and returns the public URL.
+  /// Uploads a category image (no restaurant): compressed client-side by the caller.
+  Future<String> uploadCategoryImage(String ext, List<int> bytes) async {
+    final j = await _req('POST', 'uploads', body: {'kind': 'food-categories', 'ext': ext}) as Map;
+    final r = await http.put(Uri.parse(j['upload_url'] as String),
+        headers: {'content-type': j['content_type'] as String, 'x-upsert': 'true'}, body: bytes);
+    if (r.statusCode >= 300) throw ApiException('UPLOAD_FAILED', r.statusCode);
+    return j['public_url'] as String;
+  }
+
   Future<String> uploadImage(String restaurantId, String kind, String ext, List<int> bytes) async {
     final j = await _req('POST', 'uploads', body: {'restaurant_id': restaurantId, 'kind': kind, 'ext': ext}) as Map;
     final r = await http.put(Uri.parse(j['upload_url'] as String),

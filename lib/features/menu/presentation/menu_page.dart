@@ -75,18 +75,18 @@ class _MenuPageState extends State<MenuPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? 'قسم جديد' : 'تعديل القسم'),
+          title: Text(c == null ? 'تصنيف منتجات جديد' : 'تعديل تصنيف المنتجات'),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم القسم')),
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم التصنيف')),
                 TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
                 ImageField(controller: img, restaurantId: _rid!, kind: 'categories'),
                 numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('القسم ظاهر للزباين'),
+                    title: const Text('التصنيف ظاهر للزباين'),
                     value: active,
                     onChanged: (v) => set(() => active = v)),
               ]),
@@ -121,7 +121,7 @@ class _MenuPageState extends State<MenuPage> {
   }
 
   Future<void> _delCat(Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح قسم "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
+    if (!await confirmDialog(context, 'مسح تصنيف المنتجات "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
     _guard(() => Api.i.remove('categories', c['id'] as String), done: 'اتمسح');
   }
 
@@ -313,7 +313,7 @@ class _MenuPageState extends State<MenuPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المنيو', actions: [
+      PageHeader('المنيو - تصنيفات المنتجات', actions: [
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -324,7 +324,7 @@ class _MenuPageState extends State<MenuPage> {
             }),
         const SizedBox(width: 8),
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('قسم')),
+        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('تصنيف منتجات')),
       ]),
       Expanded(
         child: _rid == null
@@ -333,8 +333,14 @@ class _MenuPageState extends State<MenuPage> {
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام. ضيف قسم.');
+                  if (d.cats.isEmpty) return emptyPage('مفيش تصنيفات منتجات. ضيف تصنيف.');
                   return ListView(padding: pagePad(context), children: [
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                          'دي تصنيفات المنتجات جوه منيو المطعم نفسه (زي: سندوتشات، بيتزا، حلويات). مش هي "تصنيفات الأكل" اللي بتظهر في كاروسيل الدايرات في الرئيسية - دي من شاشتها الخاصة في المنيو الجانبي.',
+                          style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                    ),
                     for (final cat in d.cats)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -355,7 +361,7 @@ class _MenuPageState extends State<MenuPage> {
                                     icon: const Icon(Icons.add_circle_outline),
                                     tooltip: 'صنف جديد'),
                                 IconButton(
-                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل القسم'),
+                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل تصنيف المنتجات'),
                                 IconButton(
                                     onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: 'مسح'),
                               ]),
