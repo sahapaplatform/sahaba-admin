@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
+import '../features/discounts/presentation/discounts_page.dart';
 import '../features/locations/presentation/locations_page.dart';
 import '../features/menu/presentation/menu_page.dart';
 import '../features/modifiers/presentation/modifiers_page.dart';
@@ -28,6 +29,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('menu', 'المنيو', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
   AppRoute('modifiers', 'إضافات المنيو', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
   AppRoute('coupons', 'الكوبونات', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
+  AppRoute('discounts', 'الخصومات', Icons.percent, (k, _) => DiscountsPage(key: k)),
   AppRoute('zones', 'مناطق التوصيل', Icons.map_outlined, (k, _) => ZonesPage(key: k)),
   AppRoute('locations', 'المحافظات والأحياء', Icons.location_city_outlined, (k, _) => LocationsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
