@@ -10,8 +10,18 @@ class RestaurantsPage extends StatefulWidget {
 }
 
 class _Data {
-  final List<Map<String, dynamic>> restaurants, subs, plans;
-  _Data(this.restaurants, this.subs, this.plans);
+  final List<Map<String, dynamic>> restaurants, subs, plans, governorates, districts, areas;
+  _Data(this.restaurants, this.subs, this.plans, this.governorates, this.districts, this.areas);
+  String place(Map<String, dynamic> r) {
+    final g = governorates.where((x) => x['id'] == r['governorate_id']);
+    final d = districts.where((x) => x['id'] == r['district_id']);
+    final a = areas.where((x) => x['id'] == r['area_id']);
+    return [
+      if (g.isNotEmpty) g.first['name_ar'],
+      if (d.isNotEmpty) d.first['name_ar'],
+      if (a.isNotEmpty) a.first['name_ar'],
+    ].join(' · ');
+  }
   Map<String, dynamic>? subOf(String rid) {
     Map<String, dynamic>? best;
     for (final s in subs) {
@@ -28,6 +38,8 @@ class _Data {
 
 class _RestaurantsPageState extends State<RestaurantsPage> {
   Future<_Data>? _f;
+  _Data? _cache;
+  bool _showArchived = false;
 
   @override
   void initState() {
@@ -38,12 +50,18 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   void _load() {
     setState(() {
       _f = () async {
+        final g = await Api.i.get('governorates');
         final r = await Future.wait([
           Api.i.list('restaurants'),
           Api.i.list('subscriptions'),
           Api.i.list('plans'),
+          Api.i.list('districts'),
+          Api.i.list('areas'),
         ]);
-        return _Data(r[0], r[1], r[2]);
+        final data = _Data(r[0], r[1], r[2],
+            ((g as Map)['governorates'] as List).cast<Map<String, dynamic>>(), r[3], r[4]);
+        _cache = data;
+        return data;
       }();
     });
   }
@@ -58,8 +76,53 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   }
 
   Future<void> _edit(Map<String, dynamic>? r) async {
-    final ok = await showDialog<bool>(context: context, builder: (_) => _RestaurantForm(r));
+    final d = _cache;
+    if (d == null) return;
+    final ok = await showDialog<bool>(context: context, builder: (_) => _RestaurantForm(r, d));
     if (ok == true) _load();
+  }
+
+  Future<void> _archive(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(
+        context,
+        'أرشفة "${r['name']}"؟ هيتشال من الموقع ومن اختيارات العملاء، وبياناته وطلباته بتفضل محفوظة وتقدر ترجعه في أي وقت.',
+        ok: 'أرشفة');
+    if (!yes) return;
+    try {
+      await Api.i.post('restaurants/${r['id']}/archive', {});
+      if (mounted) toast(context, 'اتأرشف');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _restore(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(context, 'استرجاع "${r['name']}"؟ هيرجع يظهر للعملاء تاني.', ok: 'استرجاع');
+    if (!yes) return;
+    try {
+      await Api.i.post('restaurants/${r['id']}/restore', {});
+      if (mounted) toast(context, 'اتسترجع');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _hardDelete(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(
+        context,
+        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمطاعم اللي لسه مفيش عليها طلبات أو اشتراكات بس. '
+        'لو عليها أي سجل مالي، الأرشفة هي الطريقة الآمنة.',
+        ok: 'حذف نهائي');
+    if (!yes) return;
+    try {
+      await Api.i.remove('restaurants', r['id'] as String);
+      if (mounted) toast(context, 'اتحذف');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
   }
 
   Future<void> _sub(_Data d, Map<String, dynamic> r) async {
@@ -111,27 +174,48 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           future: _f,
           onRetry: _load,
           builder: (d) {
-            if (d.restaurants.isEmpty) return emptyState('مفيش مطاعم');
+            final rows = d.restaurants
+                .where((r) => _showArchived ? r['archived_at'] != null : r['archived_at'] == null)
+                .toList();
+            final archivedCount = d.restaurants.where((r) => r['archived_at'] != null).length;
+            final chip = Row(mainAxisSize: MainAxisSize.min, children: [
+              FilterChip(
+                label: Text('المحذوفة ($archivedCount)'),
+                selected: _showArchived,
+                onSelected: (v) => setState(() => _showArchived = v),
+              ),
+            ]);
+            if (rows.isEmpty) {
+              return ListView(padding: pagePad(context), children: [
+                chip,
+                const SizedBox(height: 12),
+                emptyState(_showArchived ? 'مفيش مطاعم محذوفة' : 'مفيش مطاعم'),
+              ]);
+            }
             return ListView.separated(
               padding: pagePad(context),
-              itemCount: d.restaurants.length,
+              itemCount: rows.length + 1,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
-                final r = d.restaurants[i];
+                if (i == 0) return chip;
+                final r = rows[i - 1];
                 final s = d.subOf(r['id'] as String);
                 final end = s == null ? null : DateTime.tryParse('${s['ends_at']}');
                 final expired = end == null || end.isBefore(DateTime.now());
                 final active = r['is_active'] == true;
                 final published = r['is_published'] == true;
                 final accepting = r['is_accepting_orders'] == true;
-                final MaterialColor statusColor = !active
+                final archived = r['archived_at'] != null;
+                final MaterialColor statusColor = archived || !active
                     ? Colors.red
                     : !published
                         ? Colors.orange
                         : !accepting
                             ? Colors.amber
                             : Colors.green;
-                final statusText = !active
+                final statusText = archived
+                    ? 'محذوف (مؤرشف)'
+                    : !active
                     ? 'متوقف'
                     : !published
                         ? 'مش ظاهر للعملاء'
@@ -148,6 +232,8 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                             Text('${r['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                             Text('/${r['slug']}  •  ${r['phone'] ?? ''}',
                                 style: const TextStyle(color: Colors.grey), textDirection: TextDirection.ltr),
+                            if (d.place(r).isNotEmpty)
+                              Text('📍 ${d.place(r)}', style: const TextStyle(color: Colors.grey)),
                             if ('${r['address'] ?? ''}'.isNotEmpty)
                               Text('${r['address']}', style: const TextStyle(color: Colors.grey)),
                           ]),
@@ -208,6 +294,22 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                             onPressed: () => copyText(context, 'https://menue-web.vercel.app/${r['slug']}'),
                             icon: const Icon(Icons.link, size: 16),
                             label: const Text('نسخ رابط المنيو')),
+                        if (archived)
+                          OutlinedButton.icon(
+                              onPressed: () => _restore(r),
+                              icon: const Icon(Icons.restore, size: 16),
+                              label: const Text('استرجاع'))
+                        else ...[
+                          OutlinedButton.icon(
+                              onPressed: () => _archive(r),
+                              icon: const Icon(Icons.archive_outlined, size: 16),
+                              label: const Text('أرشفة')),
+                          OutlinedButton.icon(
+                              onPressed: () => _hardDelete(r),
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                              icon: const Icon(Icons.delete_outline, size: 16),
+                              label: const Text('حذف نهائي')),
+                        ],
                       ]),
                     ]),
                   ),
@@ -226,7 +328,8 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
 
 class _RestaurantForm extends StatefulWidget {
   final Map<String, dynamic>? r;
-  const _RestaurantForm(this.r);
+  final _Data d;
+  const _RestaurantForm(this.r, this.d);
   @override
   State<_RestaurantForm> createState() => _RestaurantFormState();
 }
@@ -239,6 +342,17 @@ class _RestaurantFormState extends State<_RestaurantForm> {
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
   bool _busy = false;
+  int? _gov;
+  String? _dist;
+  String? _area;
+
+  @override
+  void initState() {
+    super.initState();
+    _gov = widget.r?['governorate_id'] as int?;
+    _dist = widget.r?['district_id'] as String?;
+    _area = widget.r?['area_id'] as String?;
+  }
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty || _slug.text.trim().isEmpty) {
@@ -251,6 +365,9 @@ class _RestaurantFormState extends State<_RestaurantForm> {
       'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
       'address': _addr.text.trim().isEmpty ? null : _addr.text.trim(),
       'logo_url': _logo.text.trim().isEmpty ? null : _logo.text.trim(),
+      'governorate_id': _gov,
+      'district_id': _dist,
+      'area_id': _area,
       if (widget.r != null) 'cover_url': _cover.text.trim().isEmpty ? null : _cover.text.trim(),
     };
     setState(() => _busy = true);
@@ -290,6 +407,54 @@ class _RestaurantFormState extends State<_RestaurantForm> {
             _f('الرابط (slug بالإنجليزي)', _slug, ltr: true),
             _f('التليفون', _phone, ltr: true),
             _f('العنوان', _addr),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text('مكان المطعم (بيظهر للعميل عشان يعرف الأقرب له)',
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+            ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<int>(
+              initialValue: _gov,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المحافظة', isDense: true, border: OutlineInputBorder()),
+              items: [
+                for (final g in widget.d.governorates)
+                  DropdownMenuItem(value: g['id'] as int, child: Text('${g['name_ar']}')),
+              ],
+              onChanged: (v) => setState(() {
+                _gov = v;
+                _dist = null;
+                _area = null;
+              }),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              key: ValueKey('fd$_gov'),
+              initialValue: _dist,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'الحي', isDense: true, border: OutlineInputBorder()),
+              items: [
+                for (final x in widget.d.districts.where((x) => x['governorate_id'] == _gov))
+                  DropdownMenuItem(value: x['id'] as String, child: Text('${x['name_ar']}')),
+              ],
+              onChanged: (v) => setState(() {
+                _dist = v;
+                _area = null;
+              }),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              key: ValueKey('fa$_dist'),
+              initialValue: _area,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المنطقة', isDense: true, border: OutlineInputBorder()),
+              items: [
+                for (final a in widget.d.areas.where((a) => a['district_id'] == _dist))
+                  DropdownMenuItem(value: a['id'] as String, child: Text('${a['name_ar']}')),
+              ],
+              onChanged: (v) => setState(() => _area = v),
+            ),
+            const SizedBox(height: 10),
             _f('رابط اللوجو', _logo, ltr: true),
             if (widget.r != null) ...[
               const Align(alignment: Alignment.centerRight, child: Text('صورة الغلاف')),

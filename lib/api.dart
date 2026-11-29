@@ -23,6 +23,11 @@ class ApiException implements Exception {
     'PAYMENT_METHOD_UNAVAILABLE': 'طريقة الدفع دي مقفولة للمطعم ده',
     'AT_LEAST_ONE_PAYMENT_METHOD': 'لازم طريقة دفع واحدة على الأقل تفضل مفعّلة',
     'INVALID_COUPON': 'الكوبون غير صالح',
+    'RESTAURANT_HAS_ORDERS': 'المطعم عليه طلبات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
+    'RESTAURANT_HAS_HISTORY': 'المطعم عليه سجل اشتراكات، فمينفعش يتمسح نهائي. استخدم الأرشفة.',
+    'AREA_IN_USE': 'المنطقة مستخدمة في مناطق توصيل، امسحها من هناك الأول.',
+    'DISTRICT_IN_USE': 'الحي فيه مناطق، امسح المناطق الأول.',
+    'REFERENCED_OR_MISSING': 'فيه بيانات مربوطة بالسجل ده، اتعامل معاها الأول.',
   };
   String get message => _ar[code] ?? 'خطأ: $code';
   @override

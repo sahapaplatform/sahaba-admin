@@ -9,6 +9,7 @@ import 'pages/menu.dart';
 import 'pages/modifiers.dart';
 import 'pages/coupons.dart';
 import 'pages/zones.dart';
+import 'pages/locations.dart';
 
 import 'pages/plans.dart';
 import 'pages/payments.dart';
@@ -189,6 +190,7 @@ class _ShellState extends State<Shell> {
     ('إضافات المنيو', Icons.add_circle_outline),
     ('الكوبونات', Icons.local_offer_outlined),
     ('مناطق التوصيل', Icons.map_outlined),
+    ('المحافظات والأحياء', Icons.location_city_outlined),
     ('الخطط والاشتراكات', Icons.workspace_premium_outlined),
     ('المدفوعات', Icons.payments_outlined),
     ('سجل العمليات', Icons.history),
@@ -211,8 +213,10 @@ class _ShellState extends State<Shell> {
       case 6:
         return ZonesPage(key: UniqueKey());
       case 7:
-        return PlansPage(key: UniqueKey());
+        return LocationsPage(key: UniqueKey());
       case 8:
+        return PlansPage(key: UniqueKey());
+      case 9:
         return PaymentsPage(key: UniqueKey());
       default:
         return AuditPage(key: UniqueKey());
