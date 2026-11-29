@@ -51,9 +51,22 @@
   </div>
   <style>@keyframes ms{to{transform:rotate(360deg)}}</style>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var e = document.getElementById('menue-loading'); if (e) e.remove();
-    });
+    (function () {
+      var gone = false;
+      function hide() {
+        if (gone) return; gone = true;
+        var e = document.getElementById('menue-loading'); if (e) e.remove();
+      }
+      var o = document.getElementById('menue-loading');
+      if (o) o.style.pointerEvents = 'none';
+      window.addEventListener('flutter-first-frame', hide);
+      new MutationObserver(function () {
+        if (document.querySelector('flt-glass-pane, flutter-view')) setTimeout(hide, 1200);
+      }).observe(document.documentElement, { childList: true, subtree: true });
+      setTimeout(function () {
+        if (!gone && document.querySelector('flt-glass-pane, flutter-view')) hide();
+      }, 20000);
+    })();
   </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
