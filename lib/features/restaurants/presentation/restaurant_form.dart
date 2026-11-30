@@ -4,53 +4,9 @@ import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
 import '../domain/restaurants_data.dart';
 
-class _Section extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String? hint;
-  final int? step;
-  final List<Widget> children;
-  const _Section(this.title, this.icon, this.children, {this.hint, this.step});
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4F8F5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDE7E1)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (step != null) ...[
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
-              child: Text('$step',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Icon(icon, size: 20, color: cs.primary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-        ]),
-        if (hint != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(hint!, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700))),
-        const SizedBox(height: 14),
-        ...children,
-      ]),
-    );
-  }
-}
-
+part 'restaurant_form_section.dart';
+part 'restaurant_form_ui.dart';
+part 'restaurant_form_logic.dart';
 
 class RestaurantForm extends StatefulWidget {
   final Map<String, dynamic>? r;
@@ -92,15 +48,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
   static const _defaultChipFgHex = '#121514';
   static const _defaultBadgeHex = '#E4570F';
   // the customer picks dark/white text from the background as it looks over white; the preview matches it
-  String _badgeAutoFg() {
-    final hex = _bColor.text.trim();
-    final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
-    final base = Color(int.parse('FF${(ok ? hex : _defaultBadgeHex).substring(1)}', radix: 16));
-    final al = _bOpacity / 100;
-    double mix(double c) => c * 255 * al + 255 * (1 - al);
-    final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
-    return lum > 160 ? '#222222' : '#FFFFFF';
-  }
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
   bool _busy = false;
@@ -110,6 +57,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late bool _bOn;
   DateTime? _bStart;
   DateTime? _bEnd;
+
+  void _setState(void Function() fn) => setState(fn);
 
   @override
   void initState() {
@@ -147,242 +96,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
         });
       }
     } catch (_) {}
-  }
-
-  String _fmt(DateTime? t) {
-    if (t == null) return '';
-    String p(int n) => n.toString().padLeft(2, '0');
-    return '${t.year}/${p(t.month)}/${p(t.day)}  ${p(t.hour)}:${p(t.minute)}';
-  }
-
-  Future<DateTime?> _pickDT(DateTime? cur) async {
-    final base = cur ?? DateTime.now();
-    final day = await showDatePicker(
-        context: context,
-        initialDate: base,
-        firstDate: DateTime(2024),
-        lastDate: DateTime(2100));
-    if (day == null || !mounted) return null;
-    final tm = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(base));
-    if (tm == null) return null;
-    return DateTime(day.year, day.month, day.day, tm.hour, tm.minute);
-  }
-
-  Future<void> _save() async {
-    if (_name.text.trim().isEmpty || _slug.text.trim().isEmpty) {
-      toast(context, 'الاسم والرابط (slug) مطلوبين', error: true);
-      return;
-    }
-    if (!RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(_slug.text.trim().toLowerCase()) ||
-        _slug.text.trim().length < 2) {
-      toast(context, 'الرابط: حروف إنجليزي وأرقام وشرطة بس، من غير مسافات', error: true);
-      return;
-    }
-    if (_gov.text.trim().isEmpty) {
-      toast(context, 'اكتب المحافظة', error: true);
-      return;
-    }
-    final tMin = int.tryParse(_dtMin.text.trim());
-    final tMax = int.tryParse(_dtMax.text.trim());
-    if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
-      toast(context, 'وقت التوصيل: اكتب من وإلى بالدقايق (أرقام) أو سيبهم فاضيين', error: true);
-      return;
-    }
-    if (tMin != null && tMax != null && tMax < tMin) {
-      toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
-      return;
-    }
-    if (_bStart != null && _bEnd != null && !_bEnd!.isAfter(_bStart!)) {
-      toast(context, 'الشارة: وقت النهاية لازم يكون بعد وقت البداية', error: true);
-      return;
-    }
-    final bcErr = BadgeStyleControls.colorError(_bColor.text, 'لون الشارة');
-    if (bcErr != null) {
-      toast(context, bcErr, error: true);
-      return;
-    }
-    final bFgErr = BadgeStyleControls.colorError(_bFg.text, 'لون نص الشارة');
-    if (bFgErr != null) {
-      toast(context, bFgErr, error: true);
-      return;
-    }
-    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص الإعلان');
-    if (chipFgErr != null) {
-      toast(context, chipFgErr, error: true);
-      return;
-    }
-    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, 'لون خلفية الإعلان');
-    if (chipBgErr != null) {
-      toast(context, chipBgErr, error: true);
-      return;
-    }
-    final chipFg = BadgeStyleControls.finalFg(_chipColor.text);
-    final finalChipBg = BadgeStyleControls.finalBg(_chipBg.text, _chipBgOpacity, _defaultChipBgHex);
-    final finalColor = BadgeStyleControls.finalBg(_bColor.text, _bOpacity, _defaultBadgeHex);
-    final finalBadgeFg = BadgeStyleControls.finalFg(_bFg.text)?.toUpperCase();
-    String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
-    final body = {
-      'badge_enabled': _bOn,
-      'badge_starts_at': _bStart?.toUtc().toIso8601String(),
-      'badge_ends_at': _bEnd?.toUtc().toIso8601String(),
-      'badge_text_ar': nz(_bAr),
-      'badge_text_en': nz(_bEn),
-      'badge_color': finalColor,
-      'badge_text_color': finalBadgeFg,
-      'badge_font_weight': _bWeight,
-      'branch_name': nz(_branch),
-      'branch_chip_text_ar': nz(_chipAr),
-      'branch_chip_text_en': nz(_chipEn),
-      'branch_chip_font_weight': _chipWeight,
-      'branch_chip_text_color': chipFg,
-      'branch_chip_bg_color': finalChipBg,
-      'store_type': nz(_storeType),
-      'cuisine': nz(_cuisine),
-      'delivery_time_min': tMin,
-      'delivery_time_max': tMax,
-      'name': _name.text.trim(),
-      'slug': _slug.text.trim().toLowerCase(),
-      'phone': nz(_phone),
-      'address': nz(_addr),
-      'logo_url': nz(_logo),
-      'governorate_text': nz(_gov),
-      'area_text': nz(_area),
-      'governorate_id': null,
-      'area_id': null,
-      'cover_url': nz(_cover),
-    };
-    setState(() => _busy = true);
-    try {
-      if (widget.r == null) {
-        final created = await Api.i.create('restaurants', body);
-        final id = created['id'] as String;
-        final up = <String, dynamic>{};
-        try {
-          if (_logoPend.image != null) {
-            up['logo_url'] = await Api.i.uploadImage(id, 'logo', _logoPend.image!.ext, _logoPend.image!.bytes);
-          }
-          if (_coverPend.image != null) {
-            up['cover_url'] = await Api.i.uploadImage(id, 'cover', _coverPend.image!.ext, _coverPend.image!.bytes);
-          }
-          if (up.isNotEmpty) await Api.i.update('restaurants', id, up);
-        } catch (e) {
-          if (mounted) toast(context, 'المطعم اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
-        }
-        await _syncCats(id);
-      } else {
-        await Api.i.update('restaurants', widget.r!['id'] as String, body);
-        await _syncCats(widget.r!['id'] as String);
-      }
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e), error: true);
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  Future<void> _syncCats(String rid) async {
-    try {
-      for (final cid in _catSel.difference(_catOrig)) {
-        await Api.i.linkCategory(rid, cid);
-      }
-      for (final cid in _catOrig.difference(_catSel)) {
-        await Api.i.unlinkCategory(rid, cid);
-      }
-      _catOrig = Set.of(_catSel);
-      Api.i.clearCache();
-    } catch (e) {
-      if (mounted) toast(context, 'اتحفظ المطعم بس ربط تصنيفات الأكل فشل. افتح تعديل وجرّب تاني', error: true);
-    }
-  }
-
-  // one field: label on the border, the explanation right under it
-  Widget _f(String l, TextEditingController c, String help,
-      {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: TextField(
-          controller: c,
-          keyboardType: kb,
-          maxLength: maxLength,
-          onChanged: onChanged,
-          textDirection: ltr ? TextDirection.ltr : null,
-          decoration: InputDecoration(
-              labelText: l,
-              hintText: hint,
-              hintStyle: TextStyle(color: Colors.grey.shade400),
-              helperText: help,
-              helperMaxLines: 5,
-              counterText: '',
-              filled: true,
-              fillColor: Colors.white,
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              border: const OutlineInputBorder()),
-        ),
-      );
-
-  Widget _dt(String l, DateTime? v, String help, ValueChanged<DateTime?> set) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: TextField(
-          readOnly: true,
-          controller: TextEditingController(text: _fmt(v)),
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.right,
-          onTap: () async {
-            final n = await _pickDT(v);
-            if (n != null) setState(() => set(n));
-          },
-          decoration: InputDecoration(
-              labelText: l,
-              hintText: 'اضغط عشان تختار',
-              helperText: help,
-              helperMaxLines: 5,
-              filled: true,
-              fillColor: Colors.white,
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              prefixIcon: v == null
-                  ? const Icon(Icons.event_outlined)
-                  : IconButton(
-                      icon: const Icon(Icons.close),
-                      tooltip: 'مسح',
-                      onPressed: () => setState(() => set(null))),
-              border: const OutlineInputBorder()),
-        ),
-      );
-
-  Widget _label(String t, String help) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-          const SizedBox(height: 2),
-          Text(help, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700)),
-        ]),
-      );
-
-  Widget _badgePreview() {
-    final now = DateTime.now();
-    String st;
-    Color sc;
-    if (!_bOn) {
-      st = 'الشارة متوقفة، مش هتظهر للعميل';
-      sc = Colors.grey.shade700;
-    } else if (_bStart != null && _bStart!.isAfter(now)) {
-      st = 'لسه ما بدأتش، هتظهر ${_fmt(_bStart)}';
-      sc = Colors.orange.shade800;
-    } else if (_bEnd != null && !_bEnd!.isAfter(now)) {
-      st = 'انتهت، مش بتظهر للعميل دلوقتي';
-      sc = Colors.red.shade800;
-    } else {
-      st = _bEnd == null ? 'شغالة دلوقتي ومن غير نهاية' : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
-      sc = Colors.green.shade800;
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(children: [
-        Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
-      ]),
-    );
   }
 
   @override

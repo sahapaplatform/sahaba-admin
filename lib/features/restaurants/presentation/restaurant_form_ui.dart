@@ -1,0 +1,99 @@
+part of 'restaurant_form.dart';
+
+extension on _RestaurantFormState {
+  String _badgeAutoFg() {
+    final hex = _bColor.text.trim();
+    final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
+    final base = Color(int.parse('FF${(ok ? hex : _RestaurantFormState._defaultBadgeHex).substring(1)}', radix: 16));
+    final al = _bOpacity / 100;
+    double mix(double c) => c * 255 * al + 255 * (1 - al);
+    final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
+    return lum > 160 ? '#222222' : '#FFFFFF';
+  }
+  Widget _f(String l, TextEditingController c, String help,
+      {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: TextField(
+          controller: c,
+          keyboardType: kb,
+          maxLength: maxLength,
+          onChanged: onChanged,
+          textDirection: ltr ? TextDirection.ltr : null,
+          decoration: InputDecoration(
+              labelText: l,
+              hintText: hint,
+              hintStyle: TextStyle(color: Colors.grey.shade400),
+              helperText: help,
+              helperMaxLines: 5,
+              counterText: '',
+              filled: true,
+              fillColor: Colors.white,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              border: const OutlineInputBorder()),
+        ),
+      );
+
+  Widget _dt(String l, DateTime? v, String help, ValueChanged<DateTime?> set) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: TextField(
+          readOnly: true,
+          controller: TextEditingController(text: _fmt(v)),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.right,
+          onTap: () async {
+            final n = await _pickDT(v);
+            if (n != null) _setState(() => set(n));
+          },
+          decoration: InputDecoration(
+              labelText: l,
+              hintText: 'اضغط عشان تختار',
+              helperText: help,
+              helperMaxLines: 5,
+              filled: true,
+              fillColor: Colors.white,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              prefixIcon: v == null
+                  ? const Icon(Icons.event_outlined)
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'مسح',
+                      onPressed: () => _setState(() => set(null))),
+              border: const OutlineInputBorder()),
+        ),
+      );
+
+  Widget _label(String t, String help) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 2),
+          Text(help, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700)),
+        ]),
+      );
+
+  Widget _badgePreview() {
+    final now = DateTime.now();
+    String st;
+    Color sc;
+    if (!_bOn) {
+      st = 'الشارة متوقفة، مش هتظهر للعميل';
+      sc = Colors.grey.shade700;
+    } else if (_bStart != null && _bStart!.isAfter(now)) {
+      st = 'لسه ما بدأتش، هتظهر ${_fmt(_bStart)}';
+      sc = Colors.orange.shade800;
+    } else if (_bEnd != null && !_bEnd!.isAfter(now)) {
+      st = 'انتهت، مش بتظهر للعميل دلوقتي';
+      sc = Colors.red.shade800;
+    } else {
+      st = _bEnd == null ? 'شغالة دلوقتي ومن غير نهاية' : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
+      sc = Colors.green.shade800;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(children: [
+        Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
+}
