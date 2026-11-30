@@ -17,7 +17,7 @@ export PATH="$SDK/bin:$PATH"
 flutter config --no-analytics >/dev/null
 flutter --version
 flutter pub get
-flutter build web --release -o dist
+flutter build web --release --no-web-resources-cdn -o dist
 
 {
   echo "built_by=vercel"
