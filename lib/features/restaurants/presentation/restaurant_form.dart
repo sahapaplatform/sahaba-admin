@@ -8,8 +8,9 @@ class _Section extends StatelessWidget {
   final String title;
   final IconData icon;
   final String? hint;
+  final int? step;
   final List<Widget> children;
-  const _Section(this.title, this.icon, this.children, {this.hint});
+  const _Section(this.title, this.icon, this.children, {this.hint, this.step});
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -24,6 +25,17 @@ class _Section extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
+          if (step != null) ...[
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+              child: Text('$step',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+            const SizedBox(width: 8),
+          ],
           Icon(icon, size: 20, color: cs.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
@@ -308,7 +320,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
               hintText: hint,
               hintStyle: TextStyle(color: Colors.grey.shade400),
               helperText: help,
-              helperMaxLines: 3,
+              helperMaxLines: 5,
               counterText: '',
               filled: true,
               fillColor: Colors.white,
@@ -332,7 +344,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
               labelText: l,
               hintText: 'اضغط عشان تختار',
               helperText: help,
-              helperMaxLines: 3,
+              helperMaxLines: 5,
               filled: true,
               fillColor: Colors.white,
               floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -402,17 +414,26 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   tooltip: 'إغلاق'),
             ]),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                  'الفورم مقسوم 7 أقسام. الحقول اللي مكتوب عليها (مطلوب) لازم تتملى، والباقي اختياري. الحفظ من زرار "حفظ" تحت.',
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+            ),
+          ),
           const Divider(height: 1),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Section('البيانات الأساسية', Icons.storefront_outlined, [
-                  _f('اسم المطعم', _name, 'الاسم اللي بيظهر للعميل فوق المنيو وفي قايمة المطاعم.'),
+                  _f('اسم المطعم (مطلوب)', _name, 'الاسم اللي بيظهر للعميل فوق المنيو وفي قايمة المطاعم.'),
                   _f('الفرع', _branch,
-                      'اختياري. اسم الفرع لو المطعم له أكتر من فرع، بيظهر جنب المنطقة على كارت المطعم وفي عنوان صفحة المطعم. كل فرع بيتضاف كمطعم لوحده. سيبه فاضي لو مفيش فروع.',
+                      'اختياري. اسم الفرع لو المطعم له أكتر من فرع. بيظهر جنب المنطقة على كارت المطعم وفي عنوان صفحة المطعم. كل فرع بيتضاف كمطعم لوحده، فسيبه فاضي لو مفيش فروع.',
                       hint: 'مثال: فرع سموحة', maxLength: 60),
-                  _f('الرابط (slug بالإنجليزي)', _slug,
+                  _f('الرابط (slug بالإنجليزي) — مطلوب', _slug,
                       'حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
                       ltr: true, hint: 'مثال: shawarma-sultan'),
                   Padding(
@@ -434,15 +455,31 @@ class _RestaurantFormState extends State<RestaurantForm> {
                       ]),
                     ),
                   ),
-                  _f('التليفون', _phone, 'رقم المطعم اللي بيظهر للعميل للتواصل. اختياري.',
+                  _f('التليفون', _phone, 'اختياري. رقم المطعم اللي بيظهر للعميل للتواصل.',
                       ltr: true, kb: TextInputType.phone),
-                  _f('نوع المتجر', _storeType,
-                      'بيحدد التبويب اللي المطعم بيظهر تحته عند العميل. مثال: مطعم، كافيه، سوبر ماركت.',
-                      maxLength: 40),
-                  _f('سطر الكوزين على صفحة المنيو', _cuisine,
-                      'بيظهر في راس صفحة المنيو جوه المطعم بس. تصنيفات الأكل اللي على كارت المطعم في الرئيسية وفي كاروسيل الدايرات بتتحدد من القسم اللي تحت. مثال: عربي، مشويات.'),
-                ]),
-                _Section('تصنيفات الأكل', Icons.fastfood_outlined, [
+                  _f('نوع المتجر (اختياري - مؤجلة)', _storeType,
+                      'اختياري، ولسه مؤجلة: الخانة دي داخلية في الأدمن ومش بتظهر للعميل في أي مكان دلوقتي، لا على كارت المطعم ولا في صفحة المطعم. اللي العميل بيشوفه هو تصنيفات الأكل في القسم اللي تحت. هنستخدم نوع المتجر لما نضيف ماركت وصيدلية، وساعتها لكل نوع هيبقى كارت لوحده في الرئيسية. سيبها فاضية عادي.',
+                      maxLength: 40, hint: 'مثال: مطعم'),
+                ],
+                    step: 1,
+                    hint: 'الاسم والرابط والفرع والتليفون: البيانات اللي بتظهر للعميل في كل مكان.'),
+                _Section('مكان المطعم', Icons.place_outlined, [
+                  _f('المحافظة (مطلوب)', _gov, 'اكتب اسم المحافظة بنفسك.', hint: 'مثال: الإسكندرية', maxLength: 80),
+                  _f('الحي', _dist, 'اختياري. اكتب اسم الحي.', hint: 'مثال: سموحة', maxLength: 80),
+                  _f('المنطقة', _area, 'اختياري. اسم المنطقة جوه الحي، ومحتاجة الحي الأول.',
+                      hint: 'مثال: شارع التجربة', maxLength: 80),
+                  _f('العنوان بالتفصيل', _addr,
+                      'اختياري. الشارع والمعلم القريب. بيظهر للعميل في صفحة المطعم.'),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                        'ملحوظة مهمة: ده مكان المطعم نفسه بس. المطعم مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل. وكمان ضيف له أصناف في المنيو.',
+                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
+                  ),
+                ],
+                    step: 2,
+                    hint: 'عنوان المطعم اللي بيظهر للعميل في صفحة المطعم.'),
+                _Section('التصنيفات والوصف', Icons.fastfood_outlined, [
                   if (_cats.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
@@ -474,23 +511,11 @@ class _RestaurantFormState extends State<RestaurantForm> {
                         ],
                       ),
                     ),
+                  _f('سطر الكوزين على صفحة المنيو', _cuisine,
+                      'اختياري. بيظهر في راس صفحة المنيو جوه المطعم بس، ومش بيظهر على كارت المطعم. مثال: عربي، مشويات.'),
                 ],
-                    hint:
-                        'الدايرات اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المطاعم. مطعم من غير أي تصنيف بيظهر في "عرض الكل" بس. الربط بالـ id، فتغيير اسم التصنيف بعدين مش بيفصل اللينك.'),
-                _Section('مكان المطعم', Icons.place_outlined, [
-                  _f('المحافظة', _gov, 'اكتب اسم المحافظة بنفسك. مطلوبة.', hint: 'مثال: الإسكندرية', maxLength: 80),
-                  _f('الحي', _dist, 'اكتب اسم الحي. اختياري.', hint: 'مثال: سموحة', maxLength: 80),
-                  _f('المنطقة', _area, 'اكتب اسم المنطقة جوه الحي. اختياري. محتاجة الحي الأول.',
-                      hint: 'مثال: شارع التجربة', maxLength: 80),
-                  _f('العنوان بالتفصيل', _addr,
-                      'الشارع والمعلم القريب. بيظهر للعميل في صفحة المطعم. اختياري.'),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: Text(
-                        'ملحوظة مهمة: ده مكان المطعم نفسه بس. المطعم مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل. وكمان ضيف له أصناف في المنيو.',
-                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
-                  ),
-                ]),
+                    step: 3,
+                    hint: 'تصنيفات الأكل هي الدواير اللي بتظهر في الرئيسية عند العميل وبتفلتر المطاعم. مطعم من غير أي تصنيف بيظهر في "عرض الكل" بس. الربط بالـ id، فتغيير اسم التصنيف بعدين مش بيفصل اللينك.'),
                 _Section('التوصيل', Icons.delivery_dining_outlined, [
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
@@ -506,7 +531,29 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
                         style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                   ),
-                ]),
+                ],
+                    step: 4,
+                    hint: 'وقت التوصيل المتوقع اللي بيظهر على كارت المطعم وفي صفحته. اختياري.'),
+                _Section('الصور', Icons.image_outlined, [
+                  _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
+                  ImageField(
+                      controller: _logo,
+                      restaurantId: widget.r?['id'] as String?,
+                      kind: 'logo',
+                      pending: _logoPend,
+                      label: 'الشعار'),
+                  const SizedBox(height: 18),
+                  _label('صورة الغلاف', 'صورة عريضة بتظهر فوق صفحة المطعم. بتتضغط تلقائيا.'),
+                  ImageField(
+                      controller: _cover,
+                      restaurantId: widget.r?['id'] as String?,
+                      kind: 'cover',
+                      pending: _coverPend,
+                      label: 'الغلاف'),
+                  const SizedBox(height: 10),
+                ],
+                    step: 5,
+                    hint: 'صور المطعم. بتتضغط تلقائيا قبل الرفع.'),
                 _Section('الشارة على كارت المطعم', Icons.local_offer_outlined, [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -541,7 +588,9 @@ class _RestaurantFormState extends State<RestaurantForm> {
                       (v) => _bStart = v),
                   _dt('نهاية الشارة', _bEnd,
                       'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
-                ]),
+                ],
+                    step: 6,
+                    hint: 'شارة صغيرة بتظهر جنب اسم المطعم على كارت المطعم في الرئيسية (زي "جديد" أو "خصم"). اختيارية.'),
                 _Section('إعلان على كارت المطعم', Icons.campaign_outlined, [
                   BadgeStyleControls(
                     textAr: _chipAr,
@@ -562,25 +611,9 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     defaultFgHex: _defaultChipFgHex,
                     onChanged: () => setState(() {}),
                   ),
-                ], hint: 'إعلان حر على كارت المطعم في الرئيسية وفي صفحة المطعم، زي pro أو عرض. مش مربوط بالفرع ومش بيغيّر اسمه. سيبه فاضي لو مش عايز إعلان.'),
-                _Section('الصور', Icons.image_outlined, [
-                  _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
-                  ImageField(
-                      controller: _logo,
-                      restaurantId: widget.r?['id'] as String?,
-                      kind: 'logo',
-                      pending: _logoPend,
-                      label: 'الشعار'),
-                  const SizedBox(height: 18),
-                  _label('صورة الغلاف', 'صورة عريضة بتظهر فوق صفحة المطعم. بتتضغط تلقائيا.'),
-                  ImageField(
-                      controller: _cover,
-                      restaurantId: widget.r?['id'] as String?,
-                      kind: 'cover',
-                      pending: _coverPend,
-                      label: 'الغلاف'),
-                  const SizedBox(height: 10),
-                ]),
+                ],
+                    step: 7,
+                    hint: 'إعلان حر على كارت المطعم في الرئيسية وفي صفحة المطعم، زي pro أو عرض. مش مربوط بالفرع ومش بيغيّر اسمه. سيبه فاضي لو مش عايز إعلان.'),
               ]),
             ),
           ),
