@@ -9,6 +9,8 @@
 - `lib/features/` شاشة لكل قسم، كل واحدة فيها `presentation/` (الصفحات والفورمز): المطاعم، المنيو، الخصومات، الكوبونات، الطلبات، المناطق، الخطط، المدفوعات، السجل... الـ shell في `features/shell`.
 - `lib/app/` الروتس والثيم، `lib/main.dart` التشغيل وتسجيل الدخول.
 
+- `features/orders/presentation/blocked_phones.dart`: حظر رقم عميل عند مطعم (زرار في تفاصيل الطلب + قائمة المحظورين من شاشة الطلبات). الداتا من `blocked-phones` في الباك اند والنصوص في `core/constants/app_strings.dart`.
+
 ## قواعد
 - كنترول جديد هيتكرر؟ يتحط في `core/widgets/` ويتصدّر من `core.dart`.
 - الباك اند مش على GitHub: سورس الـ Edge Function بيتأرشف zip في Drive بعد كل نشر.

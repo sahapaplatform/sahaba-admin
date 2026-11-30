@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import 'blocked_phones.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -75,6 +76,11 @@ class _OrdersPageState extends State<OrdersPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('الطلبات', actions: [
+        IconButton(
+            onPressed: () => showDialog(
+                context: context, builder: (_) => BlockedPhonesDialog(restaurants: _rs, restaurantId: _rid)),
+            icon: const Icon(Icons.block),
+            tooltip: blockedPhonesTitle),
         IconButton(onPressed: () => _load(), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
       Padding(
@@ -215,6 +221,8 @@ class _OrderDialogState extends State<_OrderDialog> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _row('العميل', o['customer_name']),
             _row('التليفون', o['customer_phone']),
+            if (o['restaurant_id'] is String && o['customer_phone'] is String)
+              BlockPhoneButton(restaurantId: o['restaurant_id'] as String, phone: o['customer_phone'] as String),
             _row('النوع', o['order_type'] == 'delivery' ? 'توصيل' : 'استلام'),
             _row('المنطقة', o['delivery_zone_name_snapshot']),
             _row('العنوان', addr),
