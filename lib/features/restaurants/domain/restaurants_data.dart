@@ -1,9 +1,9 @@
 // Data bundle for the restaurants feature: restaurants, subscriptions, plans and places.
 
 class RestaurantsData {
-  final List<Map<String, dynamic>> restaurants, subs, plans, governorates, districts, areas;
+  final List<Map<String, dynamic>> restaurants, subs, plans, governorates, areas;
   final Map<String, int> zoneCount, itemCount;
-  RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.districts, this.areas,
+  RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.areas,
       {this.zoneCount = const {}, this.itemCount = const {}});
   static Map<String, int> countBy(List<Map<String, dynamic>> rows, {bool activeOnly = false}) {
     final m = <String, int>{};
@@ -28,13 +28,13 @@ class RestaurantsData {
     if (r == null) return '';
     final t = '${r['${k}_text'] ?? ''}'.trim();
     if (t.isNotEmpty) return t;
-    final list = k == 'governorate' ? governorates : (k == 'district' ? districts : areas);
+    final list = k == 'governorate' ? governorates : areas;
     final m = list.where((x) => x['id'] == r['${k}_id']);
     return m.isEmpty ? '' : '${m.first['name_ar']}';
   }
 
   String place(Map<String, dynamic> r) =>
-      [placeText(r, 'governorate'), placeText(r, 'district'), placeText(r, 'area')].where((x) => x.isNotEmpty).join(' · ');
+      [placeText(r, 'governorate'), placeText(r, 'area')].where((x) => x.isNotEmpty).join(' · ');
   Map<String, dynamic>? subOf(String rid) {
     Map<String, dynamic>? best;
     for (final s in subs) {

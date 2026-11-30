@@ -73,7 +73,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
   late final _gov = TextEditingController(text: widget.d.placeText(widget.r, 'governorate'));
-  late final _dist = TextEditingController(text: widget.d.placeText(widget.r, 'district'));
   late final _area = TextEditingController(text: widget.d.placeText(widget.r, 'area'));
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
   late final _bEn = TextEditingController(text: widget.r?['badge_text_en'] as String? ?? '');
@@ -183,10 +182,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
       toast(context, 'اكتب المحافظة', error: true);
       return;
     }
-    if (_dist.text.trim().isEmpty && _area.text.trim().isNotEmpty) {
-      toast(context, 'اكتب الحي قبل المنطقة', error: true);
-      return;
-    }
     final tMin = int.tryParse(_dtMin.text.trim());
     final tMax = int.tryParse(_dtMax.text.trim());
     if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
@@ -251,10 +246,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
       'address': nz(_addr),
       'logo_url': nz(_logo),
       'governorate_text': nz(_gov),
-      'district_text': nz(_dist),
       'area_text': nz(_area),
       'governorate_id': null,
-      'district_id': null,
       'area_id': null,
       'cover_url': nz(_cover),
     };
@@ -465,9 +458,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     hint: 'الاسم والرابط والفرع والتليفون: البيانات اللي بتظهر للعميل في كل مكان.'),
                 _Section('مكان المطعم', Icons.place_outlined, [
                   _f('المحافظة (مطلوب)', _gov, 'اكتب اسم المحافظة بنفسك.', hint: 'مثال: الإسكندرية', maxLength: 80),
-                  _f('الحي', _dist, 'اختياري. اكتب اسم الحي.', hint: 'مثال: سموحة', maxLength: 80),
-                  _f('المنطقة', _area, 'اختياري. اسم المنطقة جوه الحي، ومحتاجة الحي الأول.',
-                      hint: 'مثال: شارع التجربة', maxLength: 80),
+                  _f('المنطقة', _area, 'اختياري. اكتب اسم المنطقة.',
+                      hint: 'مثال: سموحة', maxLength: 80),
                   _f('العنوان بالتفصيل', _addr,
                       'اختياري. الشارع والمعلم القريب. بيظهر للعميل في صفحة المطعم.'),
                   const Padding(

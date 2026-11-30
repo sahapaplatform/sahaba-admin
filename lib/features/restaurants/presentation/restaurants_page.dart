@@ -32,15 +32,14 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           Api.i.list('restaurants'),
           Api.i.list('subscriptions'),
           Api.i.list('plans'),
-          Api.i.list('districts'),
           Api.i.list('areas'),
           Api.i.list('zones'),
           Api.i.list('items'),
         ]);
         List<Map<String, dynamic>> l(int i) => (r[i] as List).cast<Map<String, dynamic>>();
         final data = RestaurantsData(l(1), l(2), l(3),
-            ((r[0] as Map)['governorates'] as List).cast<Map<String, dynamic>>(), l(4), l(5),
-            zoneCount: RestaurantsData.countBy(l(6), activeOnly: true), itemCount: RestaurantsData.countBy(l(7)));
+            ((r[0] as Map)['governorates'] as List).cast<Map<String, dynamic>>(), l(4),
+            zoneCount: RestaurantsData.countBy(l(5), activeOnly: true), itemCount: RestaurantsData.countBy(l(6)));
         _cache = data;
         return data;
       }();

@@ -10,8 +10,8 @@ class ZonesPage extends StatefulWidget {
 }
 
 class _ZonesData {
-  final List<Map<String, dynamic>> zones, areas, districts;
-  _ZonesData(this.zones, this.areas, this.districts);
+  final List<Map<String, dynamic>> zones, areas;
+  _ZonesData(this.zones, this.areas);
 }
 
 class _ZonesPageState extends State<ZonesPage> {
@@ -46,8 +46,7 @@ class _ZonesPageState extends State<ZonesPage> {
       _f = () async {
         final z = await Api.i.list('zones', query: {'restaurant_id': _rid!});
         final a = await Api.i.list('areas');
-        final d = await Api.i.list('districts');
-        return _ZonesData(z, a, d);
+        return _ZonesData(z, a);
       }();
     });
   }
@@ -66,17 +65,14 @@ class _ZonesPageState extends State<ZonesPage> {
     final a = d.areas.where((x) => x['id'] == areaId);
     if (a.isEmpty) return '';
     final g = _govs.where((x) => x['id'] == a.first['governorate_id']);
-    final dist = d.districts.where((x) => x['id'] == a.first['district_id']);
     return [
       if (g.isNotEmpty) g.first['name_ar'],
-      if (dist.isNotEmpty) dist.first['name_ar'],
       a.first['name_ar'],
     ].join(' · ');
   }
 
   Future<void> _add(_ZonesData d) async {
     int? gov = _govs.isEmpty ? null : (_govs.firstWhere((g) => g['id'] == 3, orElse: () => _govs.first)['id'] as int);
-    String? dist;
     String? areaId;
     final newName = TextEditingController();
     final fee = TextEditingController();
@@ -85,14 +81,13 @@ class _ZonesPageState extends State<ZonesPage> {
       () {
         final f = num.tryParse(fee.text.trim());
         return (areaId == null || f == null || f < 0 || (areaId == '__new' && newName.text.trim().isEmpty))
-            ? 'اختار الحي والمنطقة واكتب السعر'
+            ? 'اختار المنطقة واكتب السعر'
             : null;
       },
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
-        final dists = d.districts.where((x) => x['governorate_id'] == gov).toList();
         final areas = d.areas
-            .where((a) => a['district_id'] == dist && !taken.contains(a['id']))
+            .where((a) => a['governorate_id'] == gov && !taken.contains(a['id']))
             .toList();
         return AlertDialog(
           title: const Text('منطقة توصيل جديدة'),
@@ -107,31 +102,18 @@ class _ZonesPageState extends State<ZonesPage> {
                   items: [for (final g in _govs) DropdownMenuItem(value: g['id'] as int, child: Text('${g['name_ar']}'))],
                   onChanged: (v) => set(() {
                     gov = v;
-                    dist = null;
                     areaId = null;
                   }),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  key: ValueKey('d$gov'),
-                  initialValue: dist,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'الحي'),
-                  items: [for (final x in dists) DropdownMenuItem(value: x['id'] as String, child: Text('${x['name_ar']}'))],
-                  onChanged: (v) => set(() {
-                    dist = v;
-                    areaId = null;
-                  }),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('a$dist'),
+                  key: ValueKey('a$gov'),
                   initialValue: areaId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'المنطقة'),
                   items: [
                     for (final a in areas) DropdownMenuItem(value: a['id'] as String, child: Text('${a['name_ar']}')),
-                    if (dist != null) const DropdownMenuItem(value: '__new', child: Text('+ منطقة جديدة')),
+                    if (gov != null) const DropdownMenuItem(value: '__new', child: Text('+ منطقة جديدة')),
                   ],
                   onChanged: (v) => set(() => areaId = v),
                 ),
@@ -151,7 +133,7 @@ class _ZonesPageState extends State<ZonesPage> {
     if (ok != true) return;
     final f = num.tryParse(fee.text.trim());
     if (areaId == null || f == null || f < 0 || (areaId == '__new' && newName.text.trim().isEmpty)) {
-      toast(context, 'اختار الحي والمنطقة واكتب السعر', error: true);
+      toast(context, 'اختار المنطقة واكتب السعر', error: true);
       return;
     }
     _guard(() async {
@@ -159,7 +141,6 @@ class _ZonesPageState extends State<ZonesPage> {
       if (aid == '__new') {
         final a = await Api.i.create('areas', {
           'governorate_id': gov,
-          'district_id': dist,
           'name_ar': newName.text.trim(),
           'name_en': newName.text.trim(),
           'is_active': true,
