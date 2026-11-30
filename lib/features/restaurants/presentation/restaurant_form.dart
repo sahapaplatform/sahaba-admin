@@ -199,12 +199,12 @@ class _RestaurantFormState extends State<RestaurantForm> {
       toast(context, bFgErr, error: true);
       return;
     }
-    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص خانة الفرع');
+    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص الإعلان');
     if (chipFgErr != null) {
       toast(context, chipFgErr, error: true);
       return;
     }
-    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, 'لون خلفية خانة الفرع');
+    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, 'لون خلفية الإعلان');
     if (chipBgErr != null) {
       toast(context, chipBgErr, error: true);
       return;
@@ -410,7 +410,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                 _Section('البيانات الأساسية', Icons.storefront_outlined, [
                   _f('اسم المطعم', _name, 'الاسم اللي بيظهر للعميل فوق المنيو وفي قايمة المطاعم.'),
                   _f('الفرع', _branch,
-                      'اختياري. اسم الفرع لو المطعم له أكتر من فرع، بيظهر تحت الشعار في صفحة المطعم. كل فرع بيتضاف كمطعم لوحده. سيبه فاضي لو مفيش فروع.',
+                      'اختياري. اسم الفرع لو المطعم له أكتر من فرع، بيظهر جنب المنطقة على كارت المطعم وفي عنوان صفحة المطعم. كل فرع بيتضاف كمطعم لوحده. سيبه فاضي لو مفيش فروع.',
                       hint: 'مثال: فرع سموحة', maxLength: 60),
                   _f('الرابط (slug بالإنجليزي)', _slug,
                       'حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
@@ -542,18 +542,16 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   _dt('نهاية الشارة', _bEnd,
                       'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
                 ]),
-                _Section('خانة الفرع على كارت المطعم', Icons.label_outline, [
+                _Section('إعلان على كارت المطعم', Icons.campaign_outlined, [
                   BadgeStyleControls(
                     textAr: _chipAr,
-                    textArLabel: 'نص الخانة بالعربي',
-                    textArHelp: 'الخانة الرمادي على كارت المطعم. اكتب فيها أي نص بدل اسم الفرع. لو سيبته فاضي بيظهر اسم الفرع زي ما هو.',
-                    textArHint: 'مثال: الفرع الرئيسي',
+                    textArLabel: 'نص الإعلان بالعربي',
+                    textArHelp: 'خانة حرة بتظهر زي ما كتبتها بالظبط على كارت المطعم. مش مربوطة بالفرع، ولو سبتها فاضية مش هتظهر خالص.',
+                    textArHint: 'مثال: pro',
                     textEn: _chipEn,
-                    textEnLabel: 'Chip text (English)',
-                    textEnHelp: 'نفس الخانة للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي أو اسم الفرع.',
-                    previewText: _chipAr.text.trim().isNotEmpty
-                        ? _chipAr.text.trim()
-                        : (_branch.text.trim().isNotEmpty ? _branch.text.trim() : 'اسم الفرع'),
+                    textEnLabel: 'Ad text (English)',
+                    textEnHelp: 'نفس الإعلان للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي.',
+                    previewText: _chipAr.text.trim().isNotEmpty ? _chipAr.text.trim() : 'pro',
                     bgColor: _chipBg,
                     bgOpacity: _chipBgOpacity,
                     onBgOpacity: (v) => setState(() => _chipBgOpacity = v),
@@ -564,7 +562,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     defaultFgHex: _defaultChipFgHex,
                     onChanged: () => setState(() {}),
                   ),
-                ], hint: 'الخانة اللي مكتوب فيها اسم الفرع على كارت المطعم في الرئيسية. كل اللي تحت اختياري، وسيبه فاضي لو عايز الشكل الحالي.'),
+                ], hint: 'إعلان حر على كارت المطعم في الرئيسية وفي صفحة المطعم، زي pro أو عرض. مش مربوط بالفرع ومش بيغيّر اسمه. سيبه فاضي لو مش عايز إعلان.'),
                 _Section('الصور', Icons.image_outlined, [
                   _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
                   ImageField(
