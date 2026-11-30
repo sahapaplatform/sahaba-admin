@@ -12,18 +12,18 @@ extension on _MenuPageState {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? 'تصنيف منتجات جديد' : 'تعديل تصنيف المنتجات'),
+          title: Text(c == null ? 'قسم جديد في المنيو' : 'تعديل قسم المنيو'),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم التصنيف')),
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم القسم')),
                 TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
                 ImageField(controller: img, restaurantId: _rid!, kind: 'categories'),
                 numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('التصنيف ظاهر للزباين'),
+                    title: const Text('القسم ظاهر للزباين'),
                     value: active,
                     onChanged: (v) => set(() => active = v)),
               ]),
@@ -58,7 +58,7 @@ extension on _MenuPageState {
   }
 
   Future<void> _delCat(Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح تصنيف المنتجات "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
+    if (!await confirmDialog(context, 'مسح القسم "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
     _guard(() => Api.i.remove('categories', c['id'] as String), done: 'اتمسح');
   }
 

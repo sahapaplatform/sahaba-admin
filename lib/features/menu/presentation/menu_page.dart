@@ -80,7 +80,7 @@ class _MenuPageState extends State<MenuPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المنيو - تصنيفات المنتجات', actions: [
+      PageHeader('المنيو - أقسام المنيو', actions: [
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -91,7 +91,7 @@ class _MenuPageState extends State<MenuPage> {
             }),
         const SizedBox(width: 8),
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('تصنيف منتجات')),
+        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('قسم جديد')),
       ]),
       Expanded(
         child: _rid == null
@@ -100,12 +100,12 @@ class _MenuPageState extends State<MenuPage> {
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.cats.isEmpty) return emptyPage('مفيش تصنيفات منتجات. ضيف تصنيف.');
+                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام في المنيو. ضيف قسم.');
                   return ListView(padding: pagePad(context), children: [
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                          'دي تصنيفات المنتجات جوه منيو المطعم نفسه (زي: سندوتشات، بيتزا، حلويات). مش هي "تصنيفات الأكل" اللي بتظهر في كاروسيل الدايرات في الرئيسية - دي من شاشتها الخاصة في المنيو الجانبي.',
+                          'دي أقسام المنيو جوه صفحة المطعم (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "تصنيفات الأكل" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المطاعم في الرئيسية - دي بتتظبط من "تصنيفات الأكل" في القايمة الجانبية وبتتربط بالمطعم من فورم المطعم.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     ),
                     for (final cat in d.cats)
@@ -128,7 +128,7 @@ class _MenuPageState extends State<MenuPage> {
                                     icon: const Icon(Icons.add_circle_outline),
                                     tooltip: 'صنف جديد'),
                                 IconButton(
-                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل تصنيف المنتجات'),
+                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل القسم'),
                                 IconButton(
                                     onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: 'مسح'),
                               ]),
