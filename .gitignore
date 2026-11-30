@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Vercel builds dist/ itself (see build.sh); no longer committed
+/dist/

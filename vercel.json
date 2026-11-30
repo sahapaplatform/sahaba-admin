@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": null,
+  "buildCommand": "bash build.sh",
   "installCommand": null,
   "outputDirectory": "dist",
   "rewrites": [
