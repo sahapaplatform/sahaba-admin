@@ -131,6 +131,8 @@ extension on _RestaurantsPageState {
                   s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
                   color: expired ? Colors.red.shade800 : null),
               _info(Icons.local_offer_outlined, _badgeStatus(r)),
+              if (numOf(r['min_order']) > 0)
+                _info(Icons.shopping_basket_outlined, 'أقل طلب ${money(r['min_order'])}'),
               _info(Icons.storefront_outlined, _custStatus(r),
                   color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
             ]),
@@ -141,8 +143,13 @@ extension on _RestaurantsPageState {
             ]),
             card('طرق الدفع', [
               sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
-              sw('فيزا', 'accepts_card', dflt: true),
-              sw('محفظة', 'accepts_wallet', dflt: true),
+              sw('كارت (فيزا / ماستركارد)', 'accepts_card', dflt: true),
+              sw('محفظة إلكترونية (فودافون كاش وأمثالها)', 'accepts_wallet', dflt: true),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('اللي تشيل العلامة بتاعه مش هيظهر للعميل كطريقة دفع، ومش هيقدر يطلب بيها.',
+                    style: TextStyle(fontSize: 12, height: 1.5, color: Colors.black54)),
+              ),
             ]),
             const SizedBox(height: 20),
             const Text('إجراءات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),

@@ -282,6 +282,12 @@ class _DiscountsPageState extends State<DiscountsPage> {
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
           FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text('خصم')),
         ]),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+              'كل خصم مفعّل بيظهر كشارة على كارت المطعم وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنيو).',
+              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+        ),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
             future: _f,

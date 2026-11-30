@@ -44,6 +44,11 @@ extension on _RestaurantFormState {
       toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
       return;
     }
+    final minO = _minOrder.text.trim().isEmpty ? null : num.tryParse(_minOrder.text.trim());
+    if (_minOrder.text.trim().isNotEmpty && (minO == null || minO < 0)) {
+      toast(context, 'أقل مبلغ للطلب: اكتب رقم صحيح (بالجنيه) أو سيبها فاضية', error: true);
+      return;
+    }
     if (_bStart != null && _bEnd != null && !_bEnd!.isAfter(_bStart!)) {
       toast(context, 'الشارة: وقت النهاية لازم يكون بعد وقت البداية', error: true);
       return;
@@ -92,6 +97,7 @@ extension on _RestaurantFormState {
       'cuisine': nz(_cuisine),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
+      'min_order': minO,
       'name': _name.text.trim(),
       'slug': _slug.text.trim().toLowerCase(),
       'phone': nz(_phone),

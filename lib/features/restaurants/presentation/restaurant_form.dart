@@ -28,6 +28,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
+  late final _minOrder = TextEditingController(text: '${widget.r?['min_order'] ?? ''}');
   late final _gov = TextEditingController(text: widget.d.placeText(widget.r, 'governorate'));
   late final _area = TextEditingController(text: widget.d.placeText(widget.r, 'area'));
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
@@ -236,9 +237,12 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
                         style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                   ),
+                  _f('أقل مبلغ للطلب (ج.م) - اختياري', _minOrder,
+                      'أقل قيمة أصناف يقدر العميل يطلبها من المطعم ده، من غير رسوم الخدمة والتوصيل. بتظهر على كارت المطعم وفي صفحته (زي "أقل طلب 50 ج.م")، والطلب الأقل من كده بيترفض. سيبها فاضية لو مفيش حد أدنى.',
+                      kb: TextInputType.number, ltr: true, hint: 'مثال: 50'),
                 ],
                     step: 4,
-                    hint: 'وقت التوصيل المتوقع اللي بيظهر على كارت المطعم وفي صفحته. اختياري.'),
+                    hint: 'وقت التوصيل المتوقع والحد الأدنى للطلب اللي بيظهروا على كارت المطعم وفي صفحته. الاتنين اختياريين.'),
                 _Section('الصور', Icons.image_outlined, [
                   _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المطعم. بتتضغط تلقائيا.'),
                   ImageField(
