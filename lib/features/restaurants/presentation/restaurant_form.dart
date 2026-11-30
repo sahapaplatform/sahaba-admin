@@ -600,7 +600,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     textEn: _chipEn,
                     textEnLabel: 'Ad text (English)',
                     textEnHelp: 'نفس الإعلان للعميل اللي بيستخدم الموقع بالإنجليزي. لو فاضي بيظهر النص العربي.',
-                    previewText: _chipAr.text.trim().isNotEmpty ? _chipAr.text.trim() : 'pro',
+                    previewText: _chipAr.text.trim(),
                     bgColor: _chipBg,
                     bgOpacity: _chipBgOpacity,
                     onBgOpacity: (v) => setState(() => _chipBgOpacity = v),

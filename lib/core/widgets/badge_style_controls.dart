@@ -163,11 +163,20 @@ class BadgeStyleControls extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
-            child: Text(previewText, style: TextStyle(color: fg, fontWeight: fw, fontSize: 13.5)),
-          ),
+          if (previewText.trim().isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(
+                  border: Border.all(color: Colors.black26), borderRadius: BorderRadius.circular(9)),
+              child: Text('مفيش نص - مش هتظهر',
+                  style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 12.5)),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
+              child: Text(previewText, style: TextStyle(color: fg, fontWeight: fw, fontSize: 13.5)),
+            ),
           const SizedBox(width: 10),
           Expanded(
               child: Text('معاينة مباشرة زي ما هتظهر للعميل',
