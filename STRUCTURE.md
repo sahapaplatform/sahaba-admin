@@ -17,3 +17,5 @@
 - كنترول جديد هيتكرر؟ يتحط في `core/widgets/` ويتصدّر من `core.dart`.
 - الباك اند مش على GitHub: سورس الـ Edge Function بيتأرشف zip في Drive بعد كل نشر.
 - البيلد: `bash tool/build_web.sh` يبني ويحدّث `dist/` (Vercel بيقدّم `dist/`)، والاتنين بيتعملهم commit.
+
+- **كارت المطعم وتفاصيله في الأدمن بيعرض تصنيفات الأكل المختارة** (من `restaurant-food-categories`، عن طريق `RestaurantsData.foodCats` و`buildFoodCats` في `features/restaurants/domain`). لو المطعم من غير تصنيف بيظهر سطر برتقاني "مفيش تصنيف أكل". خانة "نوع المتجر" القديمة مبقتش بتظهر في الكارت.

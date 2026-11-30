@@ -123,7 +123,9 @@ extension on _RestaurantsPageState {
               ),
             card('معلومات المطعم', [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
-              if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
+              d.catsOf(r).isEmpty
+                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المطعم)', color: Colors.orange.shade800)
+                  : _info(Icons.fastfood_outlined, 'تصنيفات الأكل: ${d.catsOf(r).join('، ')}'),
               if ('${r['branch_name'] ?? ''}'.isNotEmpty) _info(Icons.account_tree_outlined, '${r['branch_name']}'),
               if (place.isNotEmpty) _info(Icons.place_outlined, place),
               if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),

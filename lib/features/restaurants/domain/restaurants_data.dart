@@ -3,8 +3,35 @@
 class RestaurantsData {
   final List<Map<String, dynamic>> restaurants, subs, plans, governorates, areas;
   final Map<String, int> zoneCount, itemCount;
+
+  /// تصنيفات الأكل المختارة لكل مطعم (id المطعم -> أسماء التصنيفات بالترتيب).
+  final Map<String, List<String>> foodCats;
   RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.areas,
-      {this.zoneCount = const {}, this.itemCount = const {}});
+      {this.zoneCount = const {}, this.itemCount = const {}, this.foodCats = const {}});
+
+  /// أسماء تصنيفات الأكل المربوطة بالمطعم (فاضية لو لسه مختارش).
+  List<String> catsOf(Map<String, dynamic> r) => foodCats['${r['id']}'] ?? const [];
+
+  /// بيبني الخريطة من قايمة التصنيفات وروابط المطاعم (restaurant-food-categories).
+  static Map<String, List<String>> buildFoodCats(
+      List<Map<String, dynamic>> cats, List<Map<String, dynamic>> links) {
+    final names = <String, String>{};
+    final order = <String, int>{};
+    for (final c in cats) {
+      names['${c['id']}'] = '${c['name_ar'] ?? c['name_en'] ?? c['label']}';
+      order['${c['id']}'] = (c['sort_order'] as num?)?.toInt() ?? 0;
+    }
+    final byRest = <String, List<String>>{};
+    for (final l in links) {
+      final cid = '${l['category_id']}';
+      if (!names.containsKey(cid)) continue;
+      byRest.putIfAbsent('${l['restaurant_id']}', () => []).add(cid);
+    }
+    return {
+      for (final e in byRest.entries)
+        e.key: (e.value..sort((a, b) => order[a]!.compareTo(order[b]!))).map((id) => names[id]!).toList(),
+    };
+  }
   static Map<String, int> countBy(List<Map<String, dynamic>> rows, {bool activeOnly = false}) {
     final m = <String, int>{};
     for (final x in rows) {

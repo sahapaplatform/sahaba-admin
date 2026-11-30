@@ -29,7 +29,9 @@ extension on _RestaurantsPageState {
               const Icon(Icons.chevron_left, color: Colors.grey),
             ]),
             const SizedBox(height: 8),
-            if ('${r['store_type'] ?? ''}'.isNotEmpty) _info(Icons.category_outlined, '${r['store_type']}'),
+            d.catsOf(r).isEmpty
+                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المطعم)', color: Colors.orange.shade800)
+                : _info(Icons.fastfood_outlined, d.catsOf(r).join('  •  ')),
             if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
             if (place.isNotEmpty) _info(Icons.place_outlined, place),
             _info(Icons.workspace_premium_outlined, subText,
