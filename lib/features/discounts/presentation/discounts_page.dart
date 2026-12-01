@@ -69,6 +69,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
     final fgHex = TextEditingController(text: '${src?['badge_text_color'] ?? ''}');
     var type = '${src?['discount_type'] ?? 'percentage'}';
     var active = src?['is_active'] != false;
+    final minOrder = TextEditingController(text: src?['min_order_amount'] == null ? '' : '${numOf(src?['min_order_amount'])}');
+    final maxDisc = TextEditingController(text: src?['max_discount_amount'] == null ? '' : '${numOf(src?['max_discount_amount'])}');
     var fundedBy = '${src?['funded_by'] ?? 'restaurant'}';
     DateTime? starts = src?['starts_at'] == null ? null : DateTime.tryParse('${src!['starts_at']}')?.toLocal();
     DateTime? ends = src?['ends_at'] == null ? null : DateTime.tryParse('${src!['ends_at']}')?.toLocal();
@@ -84,6 +86,10 @@ class _DiscountsPageState extends State<DiscountsPage> {
       final v = num.tryParse(value.text.trim());
       if (v == null || v <= 0) return 'اكتب قيمة الخصم';
       if (type == 'percentage' && v > 99) return 'النسبة لازم تكون من 1 لـ 99';
+      for (final c in [minOrder, maxDisc]) {
+        final t = c.text.trim();
+        if (t.isNotEmpty && ((num.tryParse(t) ?? 0) <= 0)) return 'الحد الأدنى والحد الأقصى لازم يكونوا رقم أكبر من صفر (أو سيبهم فاضيين)';
+      }
       if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
       if (rid != null && !wholeMenu && chosen.isEmpty) return 'اختار منتج واحد على الأقل أو خلّيه على كل المنتجات';
       final bgErr = BadgeStyleControls.colorError(bgHex.text, 'لون الشارة');
@@ -216,6 +222,16 @@ class _DiscountsPageState extends State<DiscountsPage> {
                     fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
                     onChanged: () => set(() {}),
                   ),
+                  TextField(
+                    controller: minOrder,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'حد أدنى للطلب (ج.م)', helperText: 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده'),
+                  ),
+                  TextField(
+                    controller: maxDisc,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'حد أقصى للخصم (ج.م)', helperText: 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد'),
+                  ),
                   DropdownButtonFormField<String>(
                     initialValue: fundedBy,
                     isExpanded: true,
@@ -257,6 +273,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
       'ends_at': ends?.toUtc().toIso8601String(),
       'is_active': active,
       'funded_by': fundedBy,
+      'min_order_amount': minOrder.text.trim().isEmpty ? null : num.parse(minOrder.text.trim()),
+      'max_discount_amount': maxDisc.text.trim().isEmpty ? null : num.parse(maxDisc.text.trim()),
     };
     final okSave = await _guard(() async {
       if (isNew) {
@@ -325,7 +343,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? 'ممول من سحابة' : 'ممول من المطعم'}'),
+                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? 'ممول من سحابة' : 'ممول من المطعم'}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
                       actions: [
                         Switch(
                           value: d['is_active'] == true,
