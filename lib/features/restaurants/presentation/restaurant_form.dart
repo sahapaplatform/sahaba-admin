@@ -68,6 +68,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
   final Set<String> _catSel = {};
   Set<String> _catOrig = {};
   late bool _bOn;
+  bool _showPlan = false;
   DateTime? _bStart;
   DateTime? _bEnd;
 
@@ -85,6 +86,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
       _bEnd = _bStart!.add(const Duration(days: 30));
     } else {
       _bOn = r['badge_enabled'] == true;
+      _showPlan = r['show_plan_badge'] == true;
       _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
       _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
     }
@@ -278,6 +280,13 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     subtitle: const Text('لو مقفولة الشارة ما بتظهرش للعميل خالص، حتى لو جوه الفترة.'),
                     value: _bOn,
                     onChanged: (v) => setState(() => _bOn = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('إظهار شارة الباقة للعميل', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('مقفولة افتراضيا. لو فتحتها وفيه نص شارة على باقة المتجر، العميل هيشوفها جنب الاسم. لو مقفولة العميل ما بيشوفش أي حاجة عن الباقة.'),
+                    value: _showPlan,
+                    onChanged: (v) => setState(() => _showPlan = v),
                   ),
                   const SizedBox(height: 8),
                   _badgePreview(),

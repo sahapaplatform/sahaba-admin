@@ -90,6 +90,7 @@ extension on _RestaurantFormState {
     String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final body = {
       'badge_enabled': _bOn,
+      'show_plan_badge': _showPlan,
       'badge_starts_at': _bStart?.toUtc().toIso8601String(),
       'badge_ends_at': _bEnd?.toUtc().toIso8601String(),
       'badge_text_ar': nz(_bAr),
