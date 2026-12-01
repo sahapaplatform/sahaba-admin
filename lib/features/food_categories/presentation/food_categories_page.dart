@@ -195,24 +195,3 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     );
   }
 }
-
-/// نفس slugify بتاع السيرفر (admin.ts) حرف بحرف، عشان الاقتراح اللي هنا يطابق اللي بيتولد هناك.
-const _arSlugMap = {
-  'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ء': '', 'ؤ': 'o', 'ئ': 'e',
-  'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd',
-  'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd',
-  'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k',
-  'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'a', 'و': 'w', 'ي': 'y',
-  'ى': 'a', 'گ': 'g', 'پ': 'p', 'چ': 'ch', 'ڤ': 'v',
-};
-
-String slugifyFoodCat(String name) {
-  final b = StringBuffer();
-  for (final ch in name.split('')) {
-    b.write(_arSlugMap[ch] ?? ch);
-  }
-  var out = b.toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  if (out.length > 50) out = out.substring(0, 50).replaceAll(RegExp(r'-+$'), '');
-  if (out.length < 2) out = 'restaurant';
-  return out;
-}

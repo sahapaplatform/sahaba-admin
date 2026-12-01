@@ -5,7 +5,6 @@ extension on _StoreTypesPageState {
     final isNew = t == null;
     final nameAr = TextEditingController(text: '${t?['name_ar'] ?? ''}');
     final nameEn = TextEditingController(text: '${t?['name_en'] ?? ''}');
-    final slug = TextEditingController(text: '${t?['slug'] ?? ''}');
     final color = TextEditingController(text: '${t?['color'] ?? ''}');
     final sort = TextEditingController(text: '${t?['sort_order'] ?? 0}');
     var active = t?['is_active'] != false;
@@ -14,10 +13,6 @@ extension on _StoreTypesPageState {
 
     String? check() {
       if (nameAr.text.trim().isEmpty) return 'اكتب اسم النوع بالعربي';
-      final s = slug.text.trim().toLowerCase();
-      if (s.isNotEmpty && !RegExp(r'^[a-z0-9][a-z0-9-]{1,60}$').hasMatch(s)) {
-        return 'الـ slug: حروف إنجليزي صغيرة وأرقام وشرطة بس';
-      }
       final cErr = BadgeStyleControls.colorError(color.text, 'اللون');
       if (cErr != null) return cErr;
       if (int.tryParse(sort.text.trim()) == null) return 'الترتيب رقم';
@@ -93,11 +88,6 @@ extension on _StoreTypesPageState {
                       decoration: const InputDecoration(labelText: 'اسم النوع بالإنجليزي (اختياري)')),
                   _StoreTypesPageState._h('بيظهر لما العميل بيستخدم الموقع بالإنجليزي. لو فاضي بيستخدم العربي.'),
                   TextField(
-                      controller: slug,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: 'slug (اختياري)')),
-                  _StoreTypesPageState._h('معرّف ثابت للروابط، حروف إنجليزي صغيرة. سيبه فاضي وهو بيتولّد من الاسم. الربط بالـ id، فتغييره مش هيفصل حاجة.'),
-                  TextField(
                       controller: color,
                       textDirection: TextDirection.ltr,
                       decoration: const InputDecoration(labelText: 'لون الكارت (اختياري)', hintText: '#0F6944')),
@@ -126,7 +116,6 @@ extension on _StoreTypesPageState {
     final body = <String, dynamic>{
       'name_ar': nameAr.text.trim(),
       'name_en': nameEn.text.trim().isEmpty ? null : nameEn.text.trim(),
-      'slug': slug.text.trim().toLowerCase().isEmpty ? null : slug.text.trim().toLowerCase(),
       'image_url': imageUrl.startsWith('http') ? imageUrl : null,
       'color': color.text.trim().isEmpty ? null : color.text.trim().toUpperCase(),
       'sort_order': int.tryParse(sort.text.trim()) ?? 0,

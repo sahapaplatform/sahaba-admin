@@ -7,7 +7,6 @@ extension on _FoodCategoriesPageState {
     final label = TextEditingController(text: '${src?['label'] ?? ''}');
     final nameAr = TextEditingController(text: '${src?['name_ar'] ?? ''}');
     final nameEn = TextEditingController(text: '${src?['name_en'] ?? ''}');
-    final slug = TextEditingController(text: '${src?['slug'] ?? ''}');
     final alt = TextEditingController(text: '${src?['image_alt'] ?? ''}');
     final color = TextEditingController(text: '${src?['color'] ?? ''}');
     final sort = TextEditingController(text: '${src?['sort_order'] ?? 0}');
@@ -27,44 +26,6 @@ extension on _FoodCategoriesPageState {
               : null;
     }
     bool uploading = false;
-
-    // الـ slug بيتبع الاسم لوحده طول ما المستخدم مكتبش فيه بإيده. لو كتب فيه، بنسيبه له.
-    String nameSource() {
-      if (nameEn.text.trim().isNotEmpty) return nameEn.text.trim();
-      if (nameAr.text.trim().isNotEmpty) return nameAr.text.trim();
-      return label.text.trim();
-    }
-
-    // نفس قاعدة السيرفر: أول slug فاضي، ولو محجوز نزوّد -2 و-3...
-    String slugSuggestion() {
-      final taken = _list.where((x) => '${x['id']}' != '${c?['id']}').map((x) => '${x['slug'] ?? ''}').toSet();
-      final base = slugifyFoodCat(nameSource());
-      if (!taken.contains(base)) return base;
-      for (var i = 2; i < 200; i++) {
-        final cand = '$base-$i';
-        if (!taken.contains(cand)) return cand;
-      }
-      return base;
-    }
-
-    var slugAuto = slug.text.trim().isEmpty;
-    var settingSlug = false;
-    void syncSlug() {
-      if (!slugAuto) return;
-      final v = slugSuggestion();
-      if (slug.text == v) return;
-      settingSlug = true;
-      slug.text = v;
-      settingSlug = false;
-    }
-
-    label.addListener(syncSlug);
-    nameAr.addListener(syncSlug);
-    nameEn.addListener(syncSlug);
-    slug.addListener(() {
-      if (!settingSlug) slugAuto = slug.text.trim().isEmpty;
-    });
-    syncSlug();
 
     // استبعاد التصنيف نفسه وأي تصنيفات تحته من قائمة الأب عشان ميتعملش دورة (أب تحت ابنه).
     final notParent = <String>{'${c?['id']}'};
@@ -104,10 +65,6 @@ extension on _FoodCategoriesPageState {
       if (label.text.trim().isEmpty) return 'اكتب الاسم الداخلي';
       if (nameAr.text.trim().isEmpty && nameEn.text.trim().isEmpty && imageUrl.trim().isEmpty) {
         return 'لازم صورة أو اسم عرض (عربي أو إنجليزي) واحد على الأقل';
-      }
-      final s = slug.text.trim().toLowerCase();
-      if (s.isNotEmpty && !RegExp(r'^[a-z0-9][a-z0-9-]{1,60}$').hasMatch(s)) {
-        return 'الـ slug: حروف إنجليزي صغيرة وأرقام وشرطة بس';
       }
       final cErr = BadgeStyleControls.colorError(color.text, 'اللون');
       if (cErr != null) return cErr;
@@ -236,31 +193,6 @@ extension on _FoodCategoriesPageState {
                   ),
                   _FoodCategoriesPageState._h('التصنيف ده بيتبع نوع متجر واحد (مطاعم، صيدليات...). ميتربطش بمتاجر من نوع تاني، وبيظهر للعميل جوه صفحة النوع ده لما كروت الأنواع تتفعّل. الأنواع بتتظبط من شاشة "أنواع المتاجر".'),
                   TextField(
-                      controller: slug,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: 'slug (اختياري)')),
-                  AnimatedBuilder(
-                    animation: Listenable.merge([slug, label, nameAr, nameEn]),
-                    builder: (ctx2, _) {
-                      final sug = slugSuggestion();
-                      if (slug.text.trim().isEmpty || slug.text.trim() == sug) return const SizedBox.shrink();
-                      return Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: () => set(() {
-                            settingSlug = true;
-                            slug.text = sug;
-                            settingSlug = false;
-                            slugAuto = true;
-                          }),
-                          icon: const Icon(Icons.sync, size: 16),
-                          label: Text('تحديثه من الاسم: $sug'),
-                        ),
-                      );
-                    },
-                  ),
-                  _FoodCategoriesPageState._h('معرّف ثابت للروابط والتقارير، حروف إنجليزي صغيرة. بيتولد من الاسم ويتبعه لما الاسم يتغير طول ما مكتبتش فيه بإيدك - ولو كتبته بنفسك بنسيبه زي ما هو. الربط بالـ id، فتغييره مش هيفصل حاجة.'),
-                  TextField(
                       controller: alt,
                       decoration: const InputDecoration(labelText: 'نص بديل للصورة (اختياري)')),
                   _FoodCategoriesPageState._h('وصف الصورة اللي بيتقال لقارئ الشاشة أو لو الصورة متحملتش.'),
@@ -314,12 +246,10 @@ extension on _FoodCategoriesPageState {
       ),
     );
     if (ok != true) return;
-    if (slug.text.trim().isEmpty) slug.text = slugSuggestion();
     final body = <String, dynamic>{
       'label': label.text.trim(),
       'name_ar': nameAr.text.trim().isEmpty ? null : nameAr.text.trim(),
       'name_en': nameEn.text.trim().isEmpty ? null : nameEn.text.trim(),
-      'slug': slug.text.trim().toLowerCase().isEmpty ? null : slug.text.trim().toLowerCase(),
       'image_url': imageUrl.startsWith('http') ? imageUrl : null,
       'image_alt': alt.text.trim().isEmpty ? null : alt.text.trim(),
       'color': color.text.trim().isEmpty ? null : color.text.trim().toUpperCase(),

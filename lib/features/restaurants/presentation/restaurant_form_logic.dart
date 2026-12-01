@@ -21,13 +21,8 @@ extension on _RestaurantFormState {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().isEmpty || _slug.text.trim().isEmpty) {
-      toast(context, 'الاسم والرابط (slug) مطلوبين', error: true);
-      return;
-    }
-    if (!RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(_slug.text.trim().toLowerCase()) ||
-        _slug.text.trim().length < 2) {
-      toast(context, 'الرابط: حروف إنجليزي وأرقام وشرطة بس، من غير مسافات', error: true);
+    if (_name.text.trim().isEmpty) {
+      toast(context, 'اكتب اسم المطعم', error: true);
       return;
     }
     if (_gov.text.trim().isEmpty) {
@@ -102,7 +97,6 @@ extension on _RestaurantFormState {
       'delivery_time_max': tMax,
       'min_order': minO,
       'name': _name.text.trim(),
-      'slug': _slug.text.trim().toLowerCase(),
       'phone': nz(_phone),
       'address': nz(_addr),
       'logo_url': nz(_logo),

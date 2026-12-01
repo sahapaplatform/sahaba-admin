@@ -18,7 +18,6 @@ class RestaurantForm extends StatefulWidget {
 
 class _RestaurantFormState extends State<RestaurantForm> {
   late final _name = TextEditingController(text: widget.r?['name'] as String? ?? '');
-  late final _slug = TextEditingController(text: widget.r?['slug'] as String? ?? '');
   late final _phone = TextEditingController(text: widget.r?['phone'] as String? ?? '');
   late final _addr = TextEditingController(text: widget.r?['address'] as String? ?? '');
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
@@ -155,28 +154,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   _f('الفرع', _branch,
                       'اختياري. اسم الفرع لو المطعم له أكتر من فرع. بيظهر جنب المنطقة على كارت المطعم وفي عنوان صفحة المطعم. كل فرع بيتضاف كمطعم لوحده، فسيبه فاضي لو مفيش فروع.',
                       hint: 'مثال: فرع سموحة', maxLength: 60),
-                  _f('الرابط (slug بالإنجليزي) — مطلوب', _slug,
-                      'حروف إنجليزي صغيرة وأرقام وشرطة بس، من غير مسافات. يفضل ما يتغيرش بعد ما يتشارك.',
-                      ltr: true, hint: 'مثال: shawarma-sultan'),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _slug,
-                      builder: (_, v, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('رابط المنيو هيبقى:', style: TextStyle(fontSize: 12.5, color: Colors.black54)),
-                        const SizedBox(height: 2),
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                                'sahabah.vercel.app/${v.text.trim().isEmpty ? 'slug' : v.text.trim().toLowerCase()}',
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                          ),
-                        ),
-                      ]),
-                    ),
-                  ),
                   _f('التليفون', _phone, 'اختياري. رقم المطعم اللي بيظهر للعميل للتواصل.',
                       ltr: true, kb: TextInputType.phone),
                   DropdownButtonFormField<String>(
