@@ -7,10 +7,11 @@ import '../../../core/widgets/forms.dart';
 
 part 'store_types_edit.dart';
 
-/// أنواع المتاجر (مطاعم، صيدليات، سوبر ماركت...): الأساس اللي هتتبني عليه كروت
-/// الأنواع في الرئيسية مستقبلاً. كل متجر بيتحط تحت نوع واحد من فورم المتجر،
-/// وكل تصنيف بيتبع نوع (من شاشة التصنيفات).
-/// طول ما النوع المفعّل الوحيد هو "مطاعم" مفيش أي تغيير ظاهر للعميل.
+/// التصنيفات الرئيسية (أنواع المتاجر): مطاعم، ماركت، صيدلية، إلكترونيات، ملابس...
+/// المستوى الأول في التقسيم: كل متجر بيتحط تحت تصنيف رئيسي واحد من فورم المتجر،
+/// وكل تصنيف فرعي (برجر، بيتزا...) بيتبع تصنيف رئيسي واحد من شاشة التصنيفات الفرعية.
+/// الشريط في الرئيسية عند العميل بيظهر لما يبقى فيه أكتر من تصنيف مفعّل،
+/// وطول ما المفعّل هو "مطاعم" بس مفيش أي تغيير ظاهر للعميل.
 class StoreTypesPage extends StatefulWidget {
   const StoreTypesPage({super.key});
   @override
@@ -121,7 +122,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('مسح نوع "${t['name_ar']}"؟'),
+        title: Text('مسح تصنيف رئيسي "${t['name_ar']}"؟'),
         content: Text(n > 0 || k > 0
             ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
             : 'المسح نهائي. النوع مفيهوش متاجر ولا تصنيفات، فيتعمله مسح عادي.'),
@@ -142,21 +143,21 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('أنواع المتاجر', actions: [
+        PageHeader('التصنيفات الرئيسية', actions: [
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('نوع متجر')),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف رئيسي')),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
             future: _f,
             onRetry: _load,
             builder: (list) {
-              if (list.isEmpty) return emptyPage('مفيش أنواع متاجر لسه');
+              if (list.isEmpty) return emptyPage('مفيش تصنيفات رئيسية لسه');
               return ListView(padding: pagePad(context), children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'الأنواع بتقسّم المتاجر (مطاعم، صيدليات، سوبر ماركت...). كل متجر بيتحط تحت نوع واحد من فورم المتجر، وكل تصنيف بيتبع نوع واحد، فالمتجر مايختارش غير تصنيفات نوعه. '
+                      'التصنيف الرئيسي هو نوع المتجر (مطاعم، ماركت، صيدلية، إلكترونيات، ملابس...). كل متجر بيتحط تحت تصنيف رئيسي واحد من فورم المتجر، وكل تصنيف فرعي (برجر، بيتزا...) بيتبع تصنيف رئيسي واحد، فالمتجر مايختارش غير تصنيفات تصنيفه الرئيسي. في الرئيسية عند العميل الشريط بيظهر لما يبقى فيه أكتر من تصنيف رئيسي مفعّل، وبيعرض متاجر وتصنيفات التصنيف المختار بس. '
                       'المفعّل دلوقتي: ${_activeNames(list)}.',
                       style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),

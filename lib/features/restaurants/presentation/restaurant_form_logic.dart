@@ -30,7 +30,7 @@ extension on _RestaurantFormState {
       return;
     }
     if (_types.isNotEmpty && _storeTypeId == null) {
-      toast(context, 'اختار نوع المتجر', error: true);
+      toast(context, 'اختار التصنيف الرئيسي', error: true);
       return;
     }
     final tMin = int.tryParse(_dtMin.text.trim());

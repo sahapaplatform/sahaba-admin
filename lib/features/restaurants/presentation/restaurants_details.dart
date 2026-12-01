@@ -134,7 +134,7 @@ extension on _RestaurantsPageState {
               _info(Icons.social_distance_outlined, 'أقصى مسافة توصيل: ${r['delivery_max_km'] ?? '-'} كم'),
             ]),
             card('التصنيف', [
-              _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
+              _info(Icons.category_outlined, 'التصنيف الرئيسي: ${d.typeNameOf(r) ?? 'مش محدد'}'),
               d.catsOf(r).isEmpty
                   ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
                   : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join('، ')}'),

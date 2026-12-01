@@ -130,9 +130,9 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                     initialValue: _typeFilter,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                        labelText: 'نوع المتجر', isDense: true, border: OutlineInputBorder()),
+                        labelText: 'التصنيف الرئيسي', isDense: true, border: OutlineInputBorder()),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('كل الأنواع')),
+                      const DropdownMenuItem<String?>(value: null, child: Text('كل التصنيفات')),
                       for (final t in d.storeTypes)
                         DropdownMenuItem<String?>(
                             value: '${t['id']}',

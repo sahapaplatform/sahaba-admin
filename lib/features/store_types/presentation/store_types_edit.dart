@@ -50,7 +50,7 @@ extension on _StoreTypesPageState {
         builder: (ctx, set) {
           final hasImg = imageUrl.startsWith('http');
           return AlertDialog(
-            title: Text(isNew ? 'نوع متجر جديد' : 'تعديل نوع المتجر'),
+            title: Text(isNew ? 'تصنيف رئيسي جديد' : 'تعديل التصنيف الرئيسي'),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -78,29 +78,29 @@ extension on _StoreTypesPageState {
                       ]),
                     ]),
                   ),
-                  _StoreTypesPageState._h('صورة الكارت اللي هيظهر في الرئيسية لما النوع يتفعّل. بتتضغط لوحدها قبل الرفع. اختيارية دلوقتي.'),
+                  _StoreTypesPageState._h('صورة الشريط في الرئيسية عند العميل. بتتضغط لوحدها قبل الرفع. اختيارية: لو مفيش صورة بيظهر حرف الاسم الأول في دايرة ملونة.'),
                   TextField(
                       controller: nameAr,
-                      decoration: const InputDecoration(labelText: 'اسم النوع بالعربي (مطلوب)')),
-                  _StoreTypesPageState._h('الاسم اللي هيظهر على الكارت للعميل (زي: مطاعم، صيدليات).'),
+                      decoration: const InputDecoration(labelText: 'اسم التصنيف الرئيسي بالعربي (مطلوب)')),
+                  _StoreTypesPageState._h('الاسم اللي هيظهر على الشريط للعميل (زي: مطاعم، ماركت، صيدلية، إلكترونيات، ملابس).'),
                   TextField(
                       controller: nameEn,
-                      decoration: const InputDecoration(labelText: 'اسم النوع بالإنجليزي (اختياري)')),
+                      decoration: const InputDecoration(labelText: 'اسم التصنيف الرئيسي بالإنجليزي (اختياري)')),
                   _StoreTypesPageState._h('بيظهر لما العميل بيستخدم الموقع بالإنجليزي. لو فاضي بيستخدم العربي.'),
                   TextField(
                       controller: color,
                       textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: 'لون الكارت (اختياري)', hintText: '#0F6944')),
-                  _StoreTypesPageState._h('لون خلفية الكارت وحرف الاسم لما ميكونش فيه صورة. كود hex زي #0F6944.'),
+                      decoration: const InputDecoration(labelText: 'لون الشريط (اختياري)', hintText: '#0F6944')),
+                  _StoreTypesPageState._h('لون خلفية الشريط وحرف الاسم لما ميكونش فيه صورة. كود hex زي #0F6944.'),
                   numField(sort, 'الترتيب'),
-                  _StoreTypesPageState._h('الأصغر يظهر الأول في الرئيسية.'),
+                  _StoreTypesPageState._h('الأصغر يظهر الأول في شريط التصنيفات الرئيسية عند العميل.'),
                   SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('مفعّل'),
-                      subtitle: const Text('أول ما يبقى فيه أكتر من نوع مفعّل، الرئيسية هتعرض كروت الأنواع'),
+                      subtitle: const Text('أول ما يبقى فيه أكتر من تصنيف مفعّل، شريط التصنيفات الرئيسية بيظهر في الرئيسية فوق الدواير'),
                       value: active,
                       onChanged: (v) => set(() => active = v)),
-                  _StoreTypesPageState._h('لو مقفول، النوع بيختفي من الرئيسية من غير ما يتمسح ولا يفصل من المتاجر والتصنيفات.'),
+                  _StoreTypesPageState._h('لو مقفول، التصنيف بيختفي من شريط الرئيسية عند العميل، من غير ما يتمسح ولا يفصل من المتاجر والتصنيفات.'),
                 ]),
               ),
             ),

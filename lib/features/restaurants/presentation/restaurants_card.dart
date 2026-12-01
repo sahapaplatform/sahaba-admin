@@ -30,7 +30,7 @@ extension on _RestaurantsPageState {
               const Icon(Icons.chevron_left, color: Colors.grey),
             ]),
             const SizedBox(height: 8),
-            _info(Icons.category_outlined, typeName == null ? 'مفيش نوع متجر' : 'نوع المتجر: $typeName',
+            _info(Icons.category_outlined, typeName == null ? 'مفيش تصنيف رئيسي' : 'التصنيف الرئيسي: $typeName',
                 color: typeName == null ? Colors.orange.shade800 : null),
             d.catsOf(r).isEmpty
                 ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)

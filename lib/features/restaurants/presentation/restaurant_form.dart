@@ -174,7 +174,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                 _Section('التصنيف', Icons.category_outlined, [
                   DropdownButtonFormField<String>(
                     initialValue: _types.any((t) => '${t['id']}' == _storeTypeId) ? _storeTypeId : null,
-                    decoration: const InputDecoration(labelText: 'نوع المتجر (مطلوب)'),
+                    decoration: const InputDecoration(labelText: 'التصنيف الرئيسي (مطلوب)'),
                     items: [
                       for (final t in _types)
                         DropdownMenuItem(
@@ -191,19 +191,19 @@ class _RestaurantFormState extends State<RestaurantForm> {
                               _catSel.retainWhere((id) => allowed.contains(id));
                             }),
                   ),
-                  _h('نوع المتجر بيحدد المتجر يظهر تحت أنهي نوع، وبيحدد التصنيفات اللي تقدر تختارها هنا. الأنواع نفسها بتتظبط من شاشة "أنواع المتاجر".'),
+                  _h('التصنيف الرئيسي بيحدد المتجر يظهر تحت أنهي تصنيف في الرئيسية عند العميل (مطاعم، ماركت، صيدلية...)، وبيحدد التصنيفات الفرعية اللي تقدر تختارها هنا. التصنيفات الرئيسية بتتظبط من شاشة "التصنيفات الرئيسية".'),
                   const SizedBox(height: 12),
                   _sub('التصنيفات'),
                   if (_cats.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: Text('لسه مفيش تصنيفات. ضيفها من شاشة "التصنيفات" في القايمة الجانبية وبعدين ارجع اختار منها هنا.',
+                      child: Text('لسه مفيش تصنيفات فرعية. ضيفها من شاشة "التصنيفات الفرعية" في القايمة الجانبية وبعدين ارجع اختار منها هنا.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     )
                   else if (_visCats.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: Text('مفيش تصنيفات تابعة لنوع المتجر ده لسه. ضيفها من شاشة "التصنيفات" واختار لها نفس النوع.',
+                      child: Text('مفيش تصنيفات فرعية تابعة للتصنيف الرئيسي ده لسه. ضيفها من شاشة "التصنيفات الفرعية" واختار لها نفس التصنيف الرئيسي.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     )
                   else

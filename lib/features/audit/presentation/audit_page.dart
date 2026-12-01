@@ -53,8 +53,8 @@ class _AuditPageState extends State<AuditPage> {
   static const _things = {
     'restaurants': 'متجر',
     'restaurant': 'متجر',
-    'store_types': 'نوع متجر',
-    'store_type': 'نوع متجر',
+    'store_types': 'تصنيف رئيسي',
+    'store_type': 'تصنيف رئيسي',
     'food_categories': 'تصنيف',
     'food_category': 'تصنيف',
     'restaurant_food_category': 'تصنيف لمتجر',

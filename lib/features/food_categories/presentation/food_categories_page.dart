@@ -7,7 +7,8 @@ import '../../../core/widgets/forms.dart';
 
 part 'food_categories_edit.dart';
 
-/// التصنيفات: الدايرة اللي بتظهر في كاروسيل الرئيسية عند العميل (زي طلبات).
+/// التصنيفات الفرعية: الدايرة اللي بتظهر في الرئيسية عند العميل تحت شريط التصنيفات
+/// الرئيسية (زي طلبات). كل تصنيف فرعي بيتبع تصنيف رئيسي واحد (نوع متجر).
 /// كل تصنيف ليه اسم داخلي (label) إلزامي، واسم عرض عربي/إنجليزي وصورة اختياريين -
 /// بس لازم صورة أو اسم عرض واحد على الأقل. الربط بالمتاجر بالـ id، فتغيير الاسم آمن في أي وقت.
 class FoodCategoriesPage extends StatefulWidget {
@@ -133,10 +134,10 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('التصنيفات', actions: [
+        PageHeader('التصنيفات الفرعية', actions: [
           SearchBox(hint: 'ابحث بالاسم أو برقم متجر', onChanged: (v) => setState(() => _q = v)),
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف جديد')),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف فرعي جديد')),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
@@ -159,7 +160,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'دي الدواير اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المتاجر (زي طلبات). مش هي أقسام المنتجات (مشروبات، سندوتشات...) جوه كل متجر - دي من شاشة "المنتجات". ربط المتاجر بالتصنيفات بيتعمل من فورم المتجر. كل تصنيف بيتبع نوع متجر واحد (مطاعم، صيدليات...) من شاشة "أنواع المتاجر".',
+                      'دي التصنيفات الفرعية: الدواير اللي بتظهر في الرئيسية عند العميل تحت شريط التصنيفات الرئيسية، وبتفلتر المتاجر (زي طلبات). مش هي أقسام المنتجات (مشروبات، سندوتشات...) جوه كل متجر - دي من شاشة "المنتجات". ربط المتاجر بالتصنيفات بيتعمل من فورم المتجر. كل تصنيف فرعي بيتبع تصنيف رئيسي واحد (مطاعم، ماركت، صيدلية...) من شاشة "التصنيفات الرئيسية"، والعميل بيشوف تصنيفات التصنيف اللي هو واقف عليه بس.',
                       style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
                 if (_types.length > 1)

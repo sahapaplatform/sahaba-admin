@@ -121,7 +121,7 @@ extension on _FoodCategoriesPageState {
               ]);
           final hasImg = imageUrl.startsWith('http');
           return AlertDialog(
-            title: Text(isNew ? 'تصنيف جديد' : 'تعديل التصنيف'),
+            title: Text(isNew ? 'تصنيف فرعي جديد' : 'تعديل التصنيف الفرعي'),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -176,7 +176,7 @@ extension on _FoodCategoriesPageState {
                   _FoodCategoriesPageState._h('لو التصنيف ده فرع من تصنيف أكبر، اختار الرئيسي هنا (زي "بيتزا" تابعة لـ "إيطالي"). سيبه "لا" لو ده تصنيف مستقل - وده الأغلب. التابع بيظهر في كاروسيل الرئيسية لوحده زي أي تصنيف، والربط ده للتنظيم بس.'),
                   DropdownButtonFormField<String>(
                     initialValue: _types.any((t) => '${t['id']}' == storeTypeId) ? storeTypeId : null,
-                    decoration: const InputDecoration(labelText: 'تابع لنوع المتجر'),
+                    decoration: const InputDecoration(labelText: 'تابع للتصنيف الرئيسي'),
                     items: [
                       for (final t in _types)
                         DropdownMenuItem(
@@ -186,7 +186,7 @@ extension on _FoodCategoriesPageState {
                     ],
                     onChanged: (v) => set(() => storeTypeId = v),
                   ),
-                  _FoodCategoriesPageState._h('التصنيف ده بيتبع نوع متجر واحد (مطاعم، صيدليات...). ميتربطش بمتاجر من نوع تاني، وبيظهر للعميل جوه صفحة النوع ده لما كروت الأنواع تتفعّل. الأنواع بتتظبط من شاشة "أنواع المتاجر".'),
+                  _FoodCategoriesPageState._h('التصنيف الفرعي ده بيتبع تصنيف رئيسي واحد (مطاعم، ماركت، صيدلية...). ميتربطش بمتاجر من تصنيف رئيسي تاني، وبيظهر للعميل تحت شريط التصنيفات الرئيسية جوه التصنيف ده بس. التصنيفات الرئيسية بتتظبط من شاشة "التصنيفات الرئيسية".'),
                   TextField(
                       controller: alt,
                       decoration: const InputDecoration(labelText: 'نص بديل للصورة (اختياري)')),
