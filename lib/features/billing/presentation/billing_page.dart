@@ -21,7 +21,7 @@ class _BillingPageState extends State<BillingPage> {
 
   Future<List<Map<String, dynamic>>> _fetch() async {
     Api.i.clearCache();
-    final j = await Api.i.get('admin/billing') as Map;
+    final j = await Api.i.get('billing') as Map;
     return (j['restaurants'] as List).cast<Map<String, dynamic>>();
   }
 
@@ -83,7 +83,7 @@ class _StatementState extends State<_Statement> {
 
   void _load() => setState(() {
         Api.i.clearCache();
-        _f = Api.i.get('admin/billing', query: {'restaurant_id': '${widget.r['restaurant_id']}'}).then((v) => v as Map<String, dynamic>);
+        _f = Api.i.get('billing', query: {'restaurant_id': '${widget.r['restaurant_id']}'}).then((v) => v as Map<String, dynamic>);
       });
 
   Future<void> _entry(bool settle, num balance) async {
@@ -126,7 +126,7 @@ class _StatementState extends State<_Statement> {
     );
     if (ok != true) return;
     try {
-      await Api.i.post(settle ? 'admin/billing/settle' : 'admin/billing/adjust', {
+      await Api.i.post(settle ? 'billing/settle' : 'billing/adjust', {
         'restaurant_id': widget.r['restaurant_id'],
         'amount': num.parse(amount.text.trim()),
         'note': note.text.trim(),

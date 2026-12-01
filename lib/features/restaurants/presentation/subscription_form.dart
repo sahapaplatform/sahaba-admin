@@ -80,7 +80,7 @@ class _SubFormState extends State<RestaurantSubForm> {
     if (!sure) return;
     setState(() => _busy = true);
     try {
-      await Api.i.post('admin/subscriptions', {
+      await Api.i.post('subscriptions', {
         'restaurant_id': widget.r['id'],
         'plan_id': _plan,
         'mode': mode,
