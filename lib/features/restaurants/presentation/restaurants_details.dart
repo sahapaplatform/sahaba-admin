@@ -124,6 +124,15 @@ extension on _RestaurantsPageState {
               if (place.isNotEmpty) _info(Icons.place_outlined, place),
               if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
             ]),
+            card('الموقع والتوصيل', [
+              r['lat'] == null || r['lng'] == null
+                  ? _info(Icons.location_off_outlined, 'مفيش نقطة على الخريطة (المتجر مخفي عن العملاء). حددها من تعديل المتجر.',
+                      color: Colors.orange.shade800)
+                  : _info(Icons.place_outlined, '${r['lat']}, ${r['lng']}', ltr: true),
+              _info(Icons.delivery_dining_outlined,
+                  'سعر ثابت ${r['delivery_base_fee'] ?? 0} ج.م + ${r['delivery_per_km'] ?? 0} ج.م للكيلو'),
+              _info(Icons.social_distance_outlined, 'أقصى مسافة توصيل: ${r['delivery_max_km'] ?? '-'} كم'),
+            ]),
             card('التصنيف', [
               _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
               d.catsOf(r).isEmpty
