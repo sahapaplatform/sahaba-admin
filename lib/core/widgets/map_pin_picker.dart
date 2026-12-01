@@ -2,8 +2,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// خريطة OpenStreetMap (مجانية، من غير مفتاح) بدبوس ثابت في النص: المستخدم بيحرّك الخريطة تحت الدبوس
+/// خريطة بدبوس ثابت في النص: المستخدم بيحرّك الخريطة تحت الدبوس
 /// أو بيضغط على مكان عشان الدبوس يروح له. بتنادي [onChanged] بالنقطة الجديدة.
+/// البلاطات من CARTO basemaps (مجانية، من غير مفتاح، مسموح بيها للإنتاج بالإسناد) —
+/// سيرفر OpenStreetMap العام بيحظر/بيخنق الطلبات (403) على شبكات كتير زي موبايل مصر.
 /// مصدر واحد لكل شاشة محتاجة تحدد نقطة (موقع المتجر دلوقتي).
 class MapPinPicker extends StatefulWidget {
   final LatLng point;
@@ -49,12 +51,14 @@ class MapPinPickerState extends State<MapPinPicker> {
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                subdomains: const ['a', 'b', 'c', 'd'],
                 userAgentPackageName: 'eg.sahaba.admin',
                 maxZoom: 19,
               ),
               const RichAttributionWidget(
-                  attributions: [TextSourceAttribution('© OpenStreetMap')], alignment: AttributionAlignment.bottomLeft),
+                  attributions: [TextSourceAttribution('© OpenStreetMap contributors © CARTO')],
+                  alignment: AttributionAlignment.bottomLeft),
             ],
           ),
           // الدبوس ثابت في النص (طرفه السفلي هو النقطة)
