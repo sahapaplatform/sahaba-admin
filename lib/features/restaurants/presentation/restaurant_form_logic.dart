@@ -110,6 +110,8 @@ extension on _RestaurantFormState {
       'delivery_base_fee': base,
       'delivery_per_km': per,
       'delivery_max_km': maxKm,
+      'delivery_by': _isPartner ? 'sahaba' : _deliveryBy,
+      'is_partner': _isPartner,
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
       'min_order': minO,

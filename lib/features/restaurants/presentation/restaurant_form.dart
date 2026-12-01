@@ -69,6 +69,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
   Set<String> _catOrig = {};
   late bool _bOn;
   bool _showPlan = false;
+  String _deliveryBy = 'restaurant';
+  bool _isPartner = false;
   DateTime? _bStart;
   DateTime? _bEnd;
 
@@ -87,6 +89,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
     } else {
       _bOn = r['badge_enabled'] == true;
       _showPlan = r['show_plan_badge'] == true;
+      _deliveryBy = r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant';
+      _isPartner = r['is_partner'] == true;
       _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
       _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
     }

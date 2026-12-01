@@ -155,8 +155,12 @@ class _StatementState extends State<_Statement> {
             final entries = (d['entries'] as List).cast<Map<String, dynamic>>();
             return SingleChildScrollView(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('المستحق على المتجر: ${money(d['balance'])}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const HelpText('إجمالي كل اللي اتسجل على المتجر ناقص التسويات. لو 0 يبقى الحساب متصفي.'),
+                Text(
+                  numOf(d['balance']) < 0 ? 'المستحق للمتجر عند سحابة: ${money(-numOf(d['balance']))}' : 'المستحق على المتجر: ${money(d['balance'])}',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: numOf(d['balance']) < 0 ? kBrand : null)),
+                HelpText(numOf(d['balance']) < 0
+                    ? 'سحابة بتدفع للمتجر: فلوس الأكل اللي قبضتها من العملاء ناقص العمولة والرسوم. لو 0 يبقى الحساب متصفي.'
+                    : 'إجمالي كل اللي اتسجل على المتجر ناقص التسويات. لو 0 يبقى الحساب متصفي.'),
                 Wrap(spacing: 8, children: [
                   FilledButton.icon(onPressed: () => _entry(true, numOf(d['balance'])), icon: const Icon(Icons.payments_outlined), label: const Text('تسجيل تسوية')),
                   OutlinedButton.icon(onPressed: () => _entry(false, 0), icon: const Icon(Icons.tune), label: const Text('تعديل يدوي')),
@@ -174,6 +178,10 @@ class _StatementState extends State<_Statement> {
                 SectionTitle('الشهر ده (${'${d['month']}'.substring(0, 7)})', 'طلبات اتسلّمت: ${d['delivered_orders']} • مبيعات الأكل بعد الخصم: ${money(d['delivered_food_total'])}'),
                 if (numOf(d['restaurant_discount_total']) > 0 || numOf(d['platform_discount_total']) > 0)
                   HelpText('خصومات المطعم: ${money(d['restaurant_discount_total'])} (بيتحملها المطعم) • خصومات سحابة: ${money(d['platform_discount_total'])} (بترجع للمطعم كاملة) • أساس العمولة: ${money(d['commission_base_total'])}'),
+                if (numOf(d['partner_delivered_orders']) > 0)
+                  HelpText('متجر شريك: ${d['partner_delivered_orders']} طلب بتوصيل سحابة • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة'),
+                if (numOf(d['platform_delivered_orders']) > 0)
+                  HelpText('توصيل سحابة الشهر ده: ${d['platform_delivered_orders']} طلب • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب'),
                 if (totals.isEmpty) const HelpText('مفيش حاجة اتسجلت الشهر ده لسه.'),
                 for (final e in totals.entries)
                   ListTile(
@@ -191,7 +199,9 @@ class _StatementState extends State<_Statement> {
                     contentPadding: EdgeInsets.zero,
                     title: Text('${kEntryKinds[e['kind']] ?? e['kind']}${e['order_number'] != null ? ' • طلب #${e['order_number']}' : ''}'),
                     subtitle: Text('${dt(e['created_at'])}${e['note'] != null ? ' • ${e['note']}' : ''}', style: const TextStyle(fontSize: 11)),
-                    trailing: Text(money(e['amount']), style: TextStyle(fontWeight: FontWeight.bold, color: numOf(e['amount']) >= 0 ? Colors.red.shade700 : kBrand)),
+                    trailing: e['kind'] == 'delivery_fee'
+                        ? Text(money(e['base_amount']), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54))
+                        : Text(money(e['amount']), style: TextStyle(fontWeight: FontWeight.bold, color: numOf(e['amount']) >= 0 ? Colors.red.shade700 : kBrand)),
                   ),
               ]),
             );
