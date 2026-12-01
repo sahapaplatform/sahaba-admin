@@ -80,7 +80,7 @@ class _MenuPageState extends State<MenuPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المنيو - أقسام المنيو', actions: [
+      PageHeader('المنتجات - أقسام المنتجات', actions: [
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -100,12 +100,12 @@ class _MenuPageState extends State<MenuPage> {
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام في المنيو. ضيف قسم.');
+                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام لسه. ضيف قسم.');
                   return ListView(padding: pagePad(context), children: [
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                          'دي أقسام المنيو جوه صفحة المتجر (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "تصنيفات الأكل" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المتاجر في الرئيسية - دي بتتظبط من "تصنيفات الأكل" في القايمة الجانبية وبتتربط بالمتجر من فورم المتجر.',
+                          'دي أقسام المنتجات جوه صفحة المتجر (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "التصنيفات" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المتاجر في الرئيسية - دي بتتظبط من "التصنيفات" في القايمة الجانبية وبتتربط بالمتجر من فورم المتجر.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     ),
                     for (final cat in d.cats)

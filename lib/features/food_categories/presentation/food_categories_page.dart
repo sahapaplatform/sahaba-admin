@@ -7,9 +7,9 @@ import '../../../core/widgets/forms.dart';
 
 part 'food_categories_edit.dart';
 
-/// تصنيفات الأكل: الدايرة اللي بتظهر في كاروسيل الرئيسية عند العميل (زي طلبات).
+/// التصنيفات: الدايرة اللي بتظهر في كاروسيل الرئيسية عند العميل (زي طلبات).
 /// كل تصنيف ليه اسم داخلي (label) إلزامي، واسم عرض عربي/إنجليزي وصورة اختياريين -
-/// بس لازم صورة أو اسم عرض واحد على الأقل. الربط بالمطاعم بالـ id، فتغيير الاسم آمن في أي وقت.
+/// بس لازم صورة أو اسم عرض واحد على الأقل. الربط بالمتاجر بالـ id، فتغيير الاسم آمن في أي وقت.
 class FoodCategoriesPage extends StatefulWidget {
   const FoodCategoriesPage({super.key});
   @override
@@ -126,9 +126,9 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('تصنيفات الأكل', actions: [
+        PageHeader('التصنيفات', actions: [
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف أكل')),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف جديد')),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
@@ -136,13 +136,13 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
             onRetry: _load,
             builder: (list) {
               _list = list;
-              if (list.isEmpty) return emptyPage('مفيش تصنيفات أكل لسه');
+              if (list.isEmpty) return emptyPage('مفيش تصنيفات لسه');
               final shown = list.where((c) => _typeFilter == null || '${c['store_type_id'] ?? ''}' == _typeFilter).toList();
               return ListView(padding: pagePad(context), children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'دي الدواير اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المتاجر (زي طلبات). مش هي أقسام المنيو (مشروبات، سندوتشات...) جوه كل متجر - دي من شاشة "المنيو" تحت "أقسام المنيو". ربط المتاجر بالتصنيفات بيتعمل من فورم المتجر. كل تصنيف بيتبع نوع متجر واحد (مطاعم، صيدليات...) من شاشة "أنواع المتاجر".',
+                      'دي الدواير اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المتاجر (زي طلبات). مش هي أقسام المنتجات (مشروبات، سندوتشات...) جوه كل متجر - دي من شاشة "المنتجات". ربط المتاجر بالتصنيفات بيتعمل من فورم المتجر. كل تصنيف بيتبع نوع متجر واحد (مطاعم، صيدليات...) من شاشة "أنواع المتاجر".',
                       style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
                 if (_types.length > 1)

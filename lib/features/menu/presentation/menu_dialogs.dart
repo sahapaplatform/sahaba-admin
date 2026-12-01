@@ -12,7 +12,7 @@ extension on _MenuPageState {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? 'قسم جديد في المنيو' : 'تعديل قسم المنيو'),
+          title: Text(c == null ? 'قسم جديد' : 'تعديل القسم'),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(

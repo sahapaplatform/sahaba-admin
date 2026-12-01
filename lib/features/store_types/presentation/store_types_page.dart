@@ -9,7 +9,7 @@ part 'store_types_edit.dart';
 
 /// أنواع المتاجر (مطاعم، صيدليات، سوبر ماركت...): الأساس اللي هتتبني عليه كروت
 /// الأنواع في الرئيسية مستقبلاً. كل متجر بيتحط تحت نوع واحد من فورم المتجر،
-/// وكل تصنيف أكل بيتبع نوع (من شاشة تصنيفات الأكل).
+/// وكل تصنيف بيتبع نوع (من شاشة التصنيفات).
 /// طول ما النوع المفعّل الوحيد هو "مطاعم" مفيش أي تغيير ظاهر للعميل.
 class StoreTypesPage extends StatefulWidget {
   const StoreTypesPage({super.key});
@@ -123,7 +123,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
       builder: (ctx) => AlertDialog(
         title: Text('مسح نوع "${t['name_ar']}"؟'),
         content: Text(n > 0 || k > 0
-            ? 'النوع ده عليه $n متجر و $k تصنيف أكل، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
+            ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
             : 'المسح نهائي. النوع مفيهوش متاجر ولا تصنيفات، فيتعمله مسح عادي.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
@@ -156,7 +156,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'الأنواع بتقسّم المتاجر (مطاعم، صيدليات، سوبر ماركت...). كل متجر بيتحط تحت نوع واحد من فورم المتجر، وكل تصنيف أكل بيتبع نوع واحد، فالمتجر مايختارش غير تصنيفات نوعه. '
+                      'الأنواع بتقسّم المتاجر (مطاعم، صيدليات، سوبر ماركت...). كل متجر بيتحط تحت نوع واحد من فورم المتجر، وكل تصنيف بيتبع نوع واحد، فالمتجر مايختارش غير تصنيفات نوعه. '
                       'المفعّل دلوقتي: ${_activeNames(list)}.',
                       style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
@@ -170,7 +170,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
                           if ('${t['name_en'] ?? ''}'.isNotEmpty) '${t['name_en']}',
                           'ترتيب ${t['sort_order'] ?? 0}',
                           '${_restCounts['${t['id']}'] ?? 0} متجر',
-                          '${_catCounts['${t['id']}'] ?? 0} تصنيف أكل',
+                          '${_catCounts['${t['id']}'] ?? 0} تصنيف',
                           if (t['is_active'] != true) 'مقفول',
                         ].join('  •  '),
                       ),

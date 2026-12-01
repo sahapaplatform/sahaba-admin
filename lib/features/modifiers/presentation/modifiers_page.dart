@@ -118,7 +118,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('إضافات المنيو', actions: [
+      PageHeader('إضافات المنتج', actions: [
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -133,7 +133,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
       ]),
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24),
-        child: Text('اربط المجموعة بالصنف من صفحة المنيو (تعديل الصنف).', style: TextStyle(color: Colors.grey)),
+        child: Text('اربط المجموعة بالصنف من صفحة المنتجات (تعديل الصنف).', style: TextStyle(color: Colors.grey)),
       ),
       Expanded(
         child: _rid == null

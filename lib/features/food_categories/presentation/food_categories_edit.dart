@@ -121,7 +121,7 @@ extension on _FoodCategoriesPageState {
               ]);
           final hasImg = imageUrl.startsWith('http');
           return AlertDialog(
-            title: Text(isNew ? 'تصنيف أكل جديد' : 'تعديل تصنيف الأكل'),
+            title: Text(isNew ? 'تصنيف جديد' : 'تعديل التصنيف'),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -207,7 +207,7 @@ extension on _FoodCategoriesPageState {
                       title: const Text('مفعّل'),
                       value: active,
                       onChanged: (v) => set(() => active = v)),
-                  _FoodCategoriesPageState._h('لو مقفول، التصنيف بيختفي من الرئيسية فوراً من غير ما يتمسح ولا يفصل من المطاعم.'),
+                  _FoodCategoriesPageState._h('لو مقفول، التصنيف بيختفي من الرئيسية فوراً من غير ما يتمسح ولا يفصل من المتاجر.'),
                   const Divider(height: 20),
                   const Text('ظهور الرئيسية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                   SwitchListTile(

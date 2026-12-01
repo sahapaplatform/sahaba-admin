@@ -148,7 +148,7 @@ extension on _RestaurantFormState {
       _catOrig = Set.of(_catSel);
       Api.i.clearCache();
     } catch (e) {
-      if (mounted) toast(context, 'اتحفظ المتجر بس ربط تصنيفات الأكل فشل. افتح تعديل وجرّب تاني', error: true);
+      if (mounted) toast(context, 'اتحفظ المتجر بس ربط التصنيفات فشل. افتح تعديل وجرّب تاني', error: true);
     }
   }
 

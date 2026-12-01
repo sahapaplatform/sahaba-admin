@@ -107,7 +107,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
     return '${_types.first['id']}';
   }
 
-  /// تصنيفات الأكل التابعة لنوع المتجر المختار بس.
+  /// التصنيفات التابعة لنوع المتجر المختار بس.
   List<Map<String, dynamic>> get _visCats => _cats
       .where((c) => _storeTypeId == null || '${c['store_type_id'] ?? ''}' == _storeTypeId)
       .toList();
@@ -149,7 +149,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Section('البيانات الأساسية', Icons.storefront_outlined, [
-                  _f('اسم المتجر (مطلوب)', _name, 'الاسم اللي بيظهر للعميل فوق المنيو وفي قايمة المتاجر.'),
+                  _f('اسم المتجر (مطلوب)', _name, 'الاسم اللي بيظهر للعميل في صفحة المتجر وفي قايمة المتاجر.'),
                   _f('الفرع', _branch,
                       'اختياري. اسم الفرع لو المتجر له أكتر من فرع، وبيظهر جنب المنطقة على الكارت وفي صفحة المتجر. كل فرع بيتضاف كمتجر لوحده.',
                       hint: 'مثال: فرع سموحة', maxLength: 60),
@@ -178,19 +178,19 @@ class _RestaurantFormState extends State<RestaurantForm> {
                               _catSel.retainWhere((id) => allowed.contains(id));
                             }),
                   ),
-                  _h('نوع المتجر بيحدد المتجر يظهر تحت أنهي نوع، وبيحدد تصنيفات الأكل اللي تقدر تختارها هنا. الأنواع نفسها بتتظبط من شاشة "أنواع المتاجر".'),
+                  _h('نوع المتجر بيحدد المتجر يظهر تحت أنهي نوع، وبيحدد التصنيفات اللي تقدر تختارها هنا. الأنواع نفسها بتتظبط من شاشة "أنواع المتاجر".'),
                   const SizedBox(height: 12),
-                  _sub('تصنيفات الأكل'),
+                  _sub('التصنيفات'),
                   if (_cats.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: Text('لسه مفيش تصنيفات. ضيفها من شاشة "تصنيفات الأكل" في القايمة الجانبية وبعدين ارجع اختار منها هنا.',
+                      child: Text('لسه مفيش تصنيفات. ضيفها من شاشة "التصنيفات" في القايمة الجانبية وبعدين ارجع اختار منها هنا.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     )
                   else if (_visCats.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: Text('مفيش تصنيفات أكل تابعة لنوع المتجر ده لسه. ضيفها من شاشة "تصنيفات الأكل" واختار لها نفس النوع.',
+                      child: Text('مفيش تصنيفات تابعة لنوع المتجر ده لسه. ضيفها من شاشة "التصنيفات" واختار لها نفس النوع.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     )
                   else
@@ -220,7 +220,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     ),
                 ],
                     step: 2,
-                    hint: 'التصنيفات بتظهر على الكارت وفي صفحة المتجر، وهي الدواير اللي بتفلتر المتاجر في الرئيسية. مش هي أقسام المنيو.'),
+                    hint: 'التصنيفات بتظهر على الكارت وفي صفحة المتجر، وهي الدواير اللي بتفلتر المتاجر في الرئيسية. مش هي أقسام المنتجات.'),
                 _Section('مكان المتجر', Icons.place_outlined, [
                   _f('المحافظة (مطلوب)', _gov, 'اكتب اسم المحافظة بنفسك.', hint: 'مثال: الإسكندرية', maxLength: 80),
                   _f('المنطقة', _area, 'اختياري. اكتب اسم المنطقة.',
@@ -230,7 +230,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: Text(
-                        'ملحوظة مهمة: ده مكان المتجر نفسه بس. المتجر مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل، وأصناف في المنيو.',
+                        'ملحوظة مهمة: ده مكان المتجر نفسه بس. المتجر مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل، وأصناف في صفحته.',
                         style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
                   ),
                 ],

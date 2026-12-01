@@ -33,7 +33,7 @@ extension on _RestaurantsPageState {
             _info(Icons.category_outlined, typeName == null ? 'مفيش نوع متجر' : 'نوع المتجر: $typeName',
                 color: typeName == null ? Colors.orange.shade800 : null),
             d.catsOf(r).isEmpty
-                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
+                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
                 : _info(Icons.fastfood_outlined, d.catsOf(r).join('  •  ')),
             if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
             if (place.isNotEmpty) _info(Icons.place_outlined, place),

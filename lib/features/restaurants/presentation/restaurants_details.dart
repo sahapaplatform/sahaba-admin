@@ -113,7 +113,7 @@ extension on _RestaurantsPageState {
                       [
                         if ((d.zoneCount[r['id']] ?? 0) == 0)
                           'المتجر مش هيظهر للعملاء في الرئيسية لحد ما تضيف له منطقة توصيل واحدة على الأقل من مناطق التوصيل.',
-                        if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف في المنيو لسه.',
+                        if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف لسه.',
                       ].join(' '),
                       style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),
                 ]),
@@ -127,8 +127,8 @@ extension on _RestaurantsPageState {
             card('التصنيف', [
               _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
               d.catsOf(r).isEmpty
-                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
-                  : _info(Icons.fastfood_outlined, 'تصنيفات الأكل: ${d.catsOf(r).join('، ')}'),
+                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
+                  : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join('، ')}'),
             ]),
             card('التشغيل', [
               _info(Icons.workspace_premium_outlined,
@@ -163,7 +163,7 @@ extension on _RestaurantsPageState {
             row2(btn(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
                 btn(Icons.key, 'كود التطبيق', () => then(() => _rotate(r)))),
             row2(
-                btn(Icons.link, 'نسخ رابط المنيو',
+                btn(Icons.link, 'نسخ رابط المتجر',
                     () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
                 archived ? btn(Icons.restore, 'استرجاع', () => then(() => _restore(r))) : null),
             if (!archived) ...[

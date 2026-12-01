@@ -83,7 +83,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
       if (v == null || v <= 0) return 'اكتب قيمة الخصم';
       if (type == 'percentage' && v > 99) return 'النسبة لازم تكون من 1 لـ 99';
       if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
-      if (rid != null && !wholeMenu && chosen.isEmpty) return 'اختار منتج واحد على الأقل أو خلّيه على كل المنيو';
+      if (rid != null && !wholeMenu && chosen.isEmpty) return 'اختار منتج واحد على الأقل أو خلّيه على كل المنتجات';
       final bgErr = BadgeStyleControls.colorError(bgHex.text, 'لون الشارة');
       if (bgErr != null) return bgErr;
       final fgErr = BadgeStyleControls.colorError(fgHex.text, 'لون النص');
@@ -168,7 +168,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                   else ...[
                     SegmentedButton<bool>(
                       segments: const [
-                        ButtonSegment(value: true, label: Text('كل المنيو')),
+                        ButtonSegment(value: true, label: Text('كل المنتجات')),
                         ButtonSegment(value: false, label: Text('منتجات مختارة')),
                       ],
                       selected: {wholeMenu},
@@ -285,7 +285,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text(
-              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنيو).',
+              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات).',
               style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
         ),
         Expanded(
@@ -304,7 +304,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                          '${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنيو' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}'),
+                          '${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}'),
                       actions: [
                         Switch(
                           value: d['is_active'] == true,

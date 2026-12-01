@@ -4,7 +4,7 @@ class RestaurantsData {
   final List<Map<String, dynamic>> restaurants, subs, plans, governorates, areas;
   final Map<String, int> zoneCount, itemCount;
 
-  /// تصنيفات الأكل المختارة لكل متجر (id المتجر -> أسماء التصنيفات بالترتيب).
+  /// التصنيفات المختارة لكل متجر (id المتجر -> أسماء التصنيفات بالترتيب).
   final Map<String, List<String>> foodCats;
 
   /// أنواع المتاجر (id -> اسم) لعرض نوع كل متجر.
@@ -12,7 +12,7 @@ class RestaurantsData {
   RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.areas,
       {this.zoneCount = const {}, this.itemCount = const {}, this.foodCats = const {}, this.storeTypes = const []});
 
-  /// أسماء تصنيفات الأكل المربوطة بالمتجر (فاضية لو لسه مختارش).
+  /// أسماء التصنيفات المربوطة بالمتجر (فاضية لو لسه مختارش).
   List<String> catsOf(Map<String, dynamic> r) => foodCats['${r['id']}'] ?? const [];
 
   /// اسم نوع المتجر (زي \"متاجر\") أو null لو مش محدد.
@@ -60,7 +60,7 @@ class RestaurantsData {
     final id = r['id'] as String;
     return [
       if ((zoneCount[id] ?? 0) == 0) 'مفيش مناطق توصيل',
-      if ((itemCount[id] ?? 0) == 0) 'مفيش أصناف في المنيو',
+      if ((itemCount[id] ?? 0) == 0) 'مفيش أصناف لسه',
     ];
   }
 
