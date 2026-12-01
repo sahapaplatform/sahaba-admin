@@ -172,6 +172,8 @@ class _StatementState extends State<_Statement> {
                     Text('الطلبات المستخدمة من السقف: ${sub['orders_used']} / ${sub['monthly_order_cap']}', style: const TextStyle(fontSize: 12)),
                 ],
                 SectionTitle('الشهر ده (${'${d['month']}'.substring(0, 7)})', 'طلبات اتسلّمت: ${d['delivered_orders']} • مبيعات الأكل بعد الخصم: ${money(d['delivered_food_total'])}'),
+                if (numOf(d['restaurant_discount_total']) > 0 || numOf(d['platform_discount_total']) > 0)
+                  HelpText('خصومات المطعم: ${money(d['restaurant_discount_total'])} (بيتحملها المطعم) • خصومات سحابة: ${money(d['platform_discount_total'])} (بترجع للمطعم كاملة) • أساس العمولة: ${money(d['commission_base_total'])}'),
                 if (totals.isEmpty) const HelpText('مفيش حاجة اتسجلت الشهر ده لسه.'),
                 for (final e in totals.entries)
                   ListTile(
