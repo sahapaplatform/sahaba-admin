@@ -31,6 +31,30 @@ extension on _RestaurantFormState {
   }
 
   Widget _deliverySection() => _Section('الموقع والتوصيل', Icons.delivery_dining_outlined, [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('متجر شريك'),
+          subtitle: const Text('سحابة بتقبض كل حاجة من العميل (الأكل + التوصيل) ومبتدفعش للمتجر حاجة وقت الطلب. فلوس الأكل بتتجمع للمتجر عندنا وآخر الشهر كشف الحساب بيطلع المستحق للمتجر: مبيعات الأكل ناقص العمولة.'),
+          value: _isPartner,
+          onChanged: _busy ? null : (v) => _setState(() { _isPartner = v; if (v) _deliveryBy = 'sahaba'; }),
+        ),
+        _sub('مين بيوصّل'),
+        DropdownButtonFormField<String>(
+          initialValue: _isPartner ? 'sahaba' : _deliveryBy,
+          decoration: const InputDecoration(labelText: 'التوصيل بواسطة'),
+          items: const [
+            DropdownMenuItem(value: 'restaurant', child: Text('المتجر')),
+            DropdownMenuItem(value: 'sahaba', child: Text('سحابة')),
+          ],
+          onChanged: (_busy || _isPartner) ? null : (v) => _setState(() => _deliveryBy = v ?? 'restaurant'),
+        ),
+        _h(_isPartner
+            ? 'الشريك دايماً بتوصيل سحابة: المندوب مبيدفعش للمتجر حاجة عند الاستلام. الكلمة في صفحة المتجر "التوصيل بواسطة سحابة".'
+            : _deliveryBy == 'sahaba'
+                ? 'مندوب سحابة بيوصّل الطلب: بيدفع للمتجر ثمن الأكل عند الاستلام وبيقبض من العميل ثمن الأكل + التوصيل. رسوم التوصيل بتاعت سحابة، والعمولة بتتسجل على المتجر عادي. الكلمة في صفحة المتجر هتبقى "التوصيل بواسطة سحابة".'
+                : 'المتجر بيوصّل بنفسه وبيقبض من العميل (النظام الحالي). الكلمة في صفحة المتجر "التوصيل بواسطة المكان".'),
+        const Divider(),
+        const SizedBox(height: 10),
         _sub('نقطة المتجر على الخريطة'),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -70,30 +94,6 @@ extension on _RestaurantFormState {
             padding: const EdgeInsets.only(bottom: 10),
             child: Text('${_feePreview()}. العميل بيشوف سعر واحد نهائي عند الطلب.',
                 style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54))),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('متجر شريك'),
-          subtitle: const Text('سحابة بتقبض كل حاجة من العميل (الأكل + التوصيل) ومبتدفعش للمتجر حاجة وقت الطلب. فلوس الأكل بتتجمع للمتجر عندنا وآخر الشهر كشف الحساب بيطلع المستحق للمتجر: مبيعات الأكل ناقص العمولة.'),
-          value: _isPartner,
-          onChanged: _busy ? null : (v) => _setState(() { _isPartner = v; if (v) _deliveryBy = 'sahaba'; }),
-        ),
-        _sub('مين بيوصّل'),
-        DropdownButtonFormField<String>(
-          initialValue: _isPartner ? 'sahaba' : _deliveryBy,
-          decoration: const InputDecoration(labelText: 'التوصيل بواسطة'),
-          items: const [
-            DropdownMenuItem(value: 'restaurant', child: Text('المتجر')),
-            DropdownMenuItem(value: 'sahaba', child: Text('سحابة')),
-          ],
-          onChanged: (_busy || _isPartner) ? null : (v) => _setState(() => _deliveryBy = v ?? 'restaurant'),
-        ),
-        _h(_isPartner
-            ? 'الشريك دايماً بتوصيل سحابة: المندوب مبيدفعش للمتجر حاجة عند الاستلام. الكلمة في صفحة المتجر "التوصيل بواسطة سحابة".'
-            : _deliveryBy == 'sahaba'
-                ? 'مندوب سحابة بيوصّل الطلب: بيدفع للمتجر ثمن الأكل عند الاستلام وبيقبض من العميل ثمن الأكل + التوصيل. رسوم التوصيل بتاعت سحابة، والعمولة بتتسجل على المتجر عادي. الكلمة في صفحة المتجر هتبقى "التوصيل بواسطة سحابة".'
-                : 'المتجر بيوصّل بنفسه وبيقبض من العميل (النظام الحالي). الكلمة في صفحة المتجر "التوصيل بواسطة المكان".'),
-        const Divider(),
-        const SizedBox(height: 10),
         _sub('وقت التوصيل والحد الأدنى'),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -113,5 +113,5 @@ extension on _RestaurantFormState {
             kb: TextInputType.number, ltr: true, hint: 'مثال: 50'),
       ],
           step: 4,
-          hint: 'موقع المتجر ومسافة وسعر التوصيل ووقته. العميل بيتحدد موقعه تلقائي، والسعر بيتحسب من المسافة بينه وبين المتجر.');
+          hint: 'أول حاجة فوق: نوع المتجر (شريك ولا عادي) ومين بيوصّل. وبعدين موقع المتجر ومسافة وسعر التوصيل ووقته. العميل بيتحدد موقعه تلقائي، والسعر بيتحسب من المسافة بينه وبين المتجر.');
 }
