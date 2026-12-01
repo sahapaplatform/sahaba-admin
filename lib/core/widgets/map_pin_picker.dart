@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// خريطة بدبوس ثابت في النص: المستخدم بيحرّك الخريطة تحت الدبوس
 /// أو بيضغط على مكان عشان الدبوس يروح له. بتنادي [onChanged] بالنقطة الجديدة.
-/// البلاطات من CARTO basemaps (مجانية، من غير مفتاح، مسموح بيها للإنتاج بالإسناد) —
-/// سيرفر OpenStreetMap العام بيحظر/بيخنق الطلبات (403) على شبكات كتير زي موبايل مصر.
+/// البلاطات من OpenStreetMap France (مجانية، من غير مفتاح، بتظهر الأسماء العربية المحلية) —
+/// سيرفر OSM العام بيخنق شبكات الموبايل (403)، وCARTO basemaps بقى محتاج مفتاح API.
 /// مصدر واحد لكل شاشة محتاجة تحدد نقطة (موقع المتجر دلوقتي).
 class MapPinPicker extends StatefulWidget {
   final LatLng point;
@@ -51,13 +51,13 @@ class MapPinPickerState extends State<MapPinPicker> {
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                subdomains: const ['a', 'b', 'c', 'd'],
+                urlTemplate: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+                subdomains: const ['a', 'b', 'c'],
                 userAgentPackageName: 'eg.sahaba.admin',
                 maxZoom: 19,
               ),
               const RichAttributionWidget(
-                  attributions: [TextSourceAttribution('© OpenStreetMap contributors © CARTO')],
+                  attributions: [TextSourceAttribution('© OpenStreetMap contributors © OSM France')],
                   alignment: AttributionAlignment.bottomLeft),
             ],
           ),
