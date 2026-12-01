@@ -51,8 +51,10 @@ class MapPinPickerState extends State<MapPinPicker> {
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-                subdomains: const ['a', 'b', 'c'],
+                // our own tile proxy (Supabase function `tiles`): the browser never talks to a public tile host,
+                // which Egyptian mobile carriers throttle. Direct OSM France is only the automatic fallback.
+                urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
+                fallbackUrl: 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
                 userAgentPackageName: 'eg.sahaba.admin',
                 maxZoom: 19,
               ),
