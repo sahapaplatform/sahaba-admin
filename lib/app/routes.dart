@@ -3,7 +3,6 @@ import '../features/audit/presentation/audit_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
 import '../features/discounts/presentation/discounts_page.dart';
 import '../features/food_categories/presentation/food_categories_page.dart';
-import '../features/locations/presentation/locations_page.dart';
 import '../features/menu/presentation/menu_page.dart';
 import '../features/modifiers/presentation/modifiers_page.dart';
 import '../features/orders/presentation/orders_page.dart';
@@ -12,7 +11,6 @@ import '../features/payments/presentation/payments_page.dart';
 import '../features/plans/presentation/plans_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
 import '../features/store_types/presentation/store_types_page.dart';
-import '../features/zones/presentation/zones_page.dart';
 
 /// One screen of the admin: URL path, menu title, icon and page builder.
 /// The order here is the order in the side menu.
@@ -35,8 +33,6 @@ final List<AppRoute> appRoutes = [
   AppRoute('modifiers', 'إضافات المنتج', 'المنتجات', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
   AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
-  AppRoute('zones', 'مناطق التوصيل', 'التوصيل', Icons.map_outlined, (k, _) => ZonesPage(key: k)),
-  AppRoute('locations', 'المحافظات والمناطق', 'التوصيل', Icons.location_city_outlined, (k, _) => LocationsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('payments', 'المدفوعات', 'الإدارة', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),

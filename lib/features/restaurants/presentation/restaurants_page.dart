@@ -40,7 +40,6 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           Api.i.list('subscriptions'),
           Api.i.list('plans'),
           Api.i.list('areas'),
-          Api.i.list('zones'),
           Api.i.list('items'),
           Api.i.list('food-categories').catchError((_) => <Map<String, dynamic>>[]),
           Api.i.get('restaurant-food-categories').catchError((_) => <String, dynamic>{'links': []}),
@@ -49,10 +48,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
         List<Map<String, dynamic>> l(int i) => (r[i] as List).cast<Map<String, dynamic>>();
         final data = RestaurantsData(l(1), l(2), l(3),
             ((r[0] as Map)['governorates'] as List).cast<Map<String, dynamic>>(), l(4),
-            zoneCount: RestaurantsData.countBy(l(5), activeOnly: true), itemCount: RestaurantsData.countBy(l(6)),
+            itemCount: RestaurantsData.countBy(l(5)),
             foodCats: RestaurantsData.buildFoodCats(
-                l(7), (((r[8] as Map)['links'] as List?) ?? const []).cast<Map<String, dynamic>>()),
-            storeTypes: l(9));
+                l(6), (((r[7] as Map)['links'] as List?) ?? const []).cast<Map<String, dynamic>>()),
+            storeTypes: l(8));
         _cache = data;
         return data;
       }();

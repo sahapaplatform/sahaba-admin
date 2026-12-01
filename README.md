@@ -28,7 +28,7 @@ lib/
     data/                    Feature API calls (add here when a feature outgrows core/network/api.dart).
 ```
 
-Features: overview, orders, restaurants, menu, modifiers, coupons, zones, locations, plans, payments, audit, auth, shell.
+Features: overview, orders, restaurants, menu, modifiers, coupons, plans, payments, audit, auth, shell.
 
 ## Rules for growth
 

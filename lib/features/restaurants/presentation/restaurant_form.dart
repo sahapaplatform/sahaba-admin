@@ -1,12 +1,15 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
+import '../../../core/widgets/map_pin_picker.dart';
 import '../domain/restaurants_data.dart';
 
 part 'restaurant_form_section.dart';
 part 'restaurant_form_ui.dart';
 part 'restaurant_form_logic.dart';
+part 'restaurant_form_delivery.dart';
 
 class RestaurantForm extends StatefulWidget {
   final Map<String, dynamic>? r;
@@ -26,6 +29,16 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
   late final _minOrder = TextEditingController(text: '${widget.r?['min_order'] ?? ''}');
+  // موقع المتجر وسعر التوصيل (القسم في restaurant_form_delivery.dart)
+  late LatLng? _pin = (widget.r?['lat'] is num && widget.r?['lng'] is num)
+      ? LatLng((widget.r!['lat'] as num).toDouble(), (widget.r!['lng'] as num).toDouble())
+      : null;
+  late final _feeBase = TextEditingController(text: '${widget.r?['delivery_base_fee'] ?? '10'}'.replaceAll(RegExp(r'\.0+$'), ''));
+  late final _feePerKm = TextEditingController(text: '${widget.r?['delivery_per_km'] ?? '0'}'.replaceAll(RegExp(r'\.0+$'), ''));
+  late final _maxKm = TextEditingController(text: '${widget.r?['delivery_max_km'] ?? '10'}'.replaceAll(RegExp(r'\.0+$'), ''));
+  final _mapLink = TextEditingController();
+  final _mapKey = GlobalKey<MapPinPickerState>();
+  bool _linkBusy = false;
   late final _gov = TextEditingController(text: widget.d.placeText(widget.r, 'governorate'));
   late final _area = TextEditingController(text: widget.d.placeText(widget.r, 'area'));
   late final _bAr = TextEditingController(text: widget.r?['badge_text_ar'] as String? ?? '');
@@ -230,33 +243,13 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: Text(
-                        'ملحوظة مهمة: ده مكان المتجر نفسه بس. المتجر مش هيظهر للعملاء في الرئيسية إلا بعد ما تضيف له منطقة توصيل واحدة على الأقل من شاشة مناطق التوصيل، وأصناف في صفحته.',
+                        'ملحوظة مهمة: ده عنوان المتجر المكتوب للعميل بس. ظهور المتجر في الرئيسية بيعتمد على نقطته على الخريطة ومدى التوصيل (القسم اللي بعده)، وعلى وجود أصناف في صفحته.',
                         style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
                   ),
                 ],
                     step: 3,
                     hint: 'عنوان المتجر اللي بيظهر للعميل في صفحة المتجر.'),
-                _Section('التوصيل', Icons.delivery_dining_outlined, [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                        child: _f('من (دقيقة)', _dtMin, 'أقل وقت متوقع للتوصيل.',
-                            kb: TextInputType.number, ltr: true)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: _f('إلى (دقيقة)', _dtMax, 'أكبر وقت متوقع. لازم يكون أكبر من "من".',
-                            kb: TextInputType.number, ltr: true)),
-                  ]),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
-                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
-                  ),
-                  _f('أقل مبلغ للطلب (ج.م) - اختياري', _minOrder,
-                      'أقل قيمة أصناف يقدر العميل يطلبها من المتجر ده، من غير رسوم الخدمة والتوصيل. بتظهر على الكارت وفي صفحته (زي "أقل طلب 50 ج.م")، والطلب الأقل من كده بيترفض. سيبها فاضية لو مفيش حد أدنى.',
-                      kb: TextInputType.number, ltr: true, hint: 'مثال: 50'),
-                ],
-                    step: 4,
-                    hint: 'وقت التوصيل المتوقع والحد الأدنى للطلب اللي بيظهروا على الكارت وفي صفحة المتجر. الاتنين اختياريين.'),
+                _deliverySection(),
                 _Section('الصور', Icons.image_outlined, [
                   _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المتجر. بتتضغط تلقائيا.'),
                   ImageField(

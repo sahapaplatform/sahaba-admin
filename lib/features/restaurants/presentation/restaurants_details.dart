@@ -111,8 +111,8 @@ extension on _RestaurantsPageState {
                   const SizedBox(height: 8),
                   Text(
                       [
-                        if ((d.zoneCount[r['id']] ?? 0) == 0)
-                          'المتجر مش هيظهر للعملاء في الرئيسية لحد ما تضيف له منطقة توصيل واحدة على الأقل من مناطق التوصيل.',
+                        if (r['lat'] == null || r['lng'] == null)
+                          'المتجر مش هيظهر للعملاء لحد ما تحدد نقطته على الخريطة.',
                         if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف لسه.',
                       ].join(' '),
                       style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),

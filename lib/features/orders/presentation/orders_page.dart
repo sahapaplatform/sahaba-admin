@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'blocked_phones.dart';
 
 class OrdersPage extends StatefulWidget {
@@ -224,7 +225,18 @@ class _OrderDialogState extends State<_OrderDialog> {
             if (o['restaurant_id'] is String && o['customer_phone'] is String)
               BlockPhoneButton(restaurantId: o['restaurant_id'] as String, phone: o['customer_phone'] as String),
             _row('النوع', o['order_type'] == 'delivery' ? 'توصيل' : 'استلام'),
-            _row('المنطقة', o['delivery_zone_name_snapshot']),
+            if (o['delivery_lat'] != null && o['delivery_lng'] != null)
+              _row('المسافة', '${o['delivery_distance_km'] ?? '-'} كم'),
+            if (o['delivery_lat'] != null && o['delivery_lng'] != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps?q=${o['delivery_lat']},${o['delivery_lng']}'),
+                      mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('افتح موقع العميل على الخريطة'),
+                ),
+              ),
             _row('العنوان', addr),
             _row('ملاحظات', o['customer_notes']),
             _row('الدفع', '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}'),

@@ -1,0 +1,95 @@
+part of 'restaurant_form.dart';
+
+/// قسم "الموقع والتوصيل" في فورم المتجر: نقطة المتجر على الخريطة (لصق رابط جوجل ماب أو تحريك الدبوس)
+/// وسعر التوصيل (مبلغ ثابت + سعر الكيلو) وأقصى مسافة توصيل. المسافة بتتحسب بالخط المستقيم بين
+/// نقطة المتجر ونقطة العميل في قاعدة البيانات، والعميل بيشوف سعر واحد نهائي.
+extension on _RestaurantFormState {
+  LatLng get _pinOrDefault => _pin ?? const LatLng(31.2001, 29.9187); // وسط الإسكندرية
+
+  Future<void> _resolveLink() async {
+    final text = _mapLink.text.trim();
+    if (text.isEmpty) return;
+    _setState(() => _linkBusy = true);
+    try {
+      final j = await Api.i.post('geo/resolve', {'url': text}) as Map;
+      final p = LatLng((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble());
+      _setState(() => _pin = p);
+      _mapKey.currentState?.moveTo(p);
+      if (mounted) toast(context, 'تم تحديد الموقع من الرابط');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) _setState(() => _linkBusy = false);
+    }
+  }
+
+  String _feePreview() {
+    final base = num.tryParse(_feeBase.text.trim()) ?? 0;
+    final per = num.tryParse(_feePerKm.text.trim()) ?? 0;
+    String f(num km) => '${(base + per * km).round()} ج.م لو العميل على ${km == 1 ? 'كيلو' : '$km كيلو'}';
+    return 'مثال: ${f(1)}، ${f(3)}، ${f(5)}';
+  }
+
+  Widget _deliverySection() => _Section('الموقع والتوصيل', Icons.delivery_dining_outlined, [
+        _sub('نقطة المتجر على الخريطة'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: _f('رابط الموقع من جوجل ماب', _mapLink, 'الصق رابط الموقع (أو الإحداثيات) واضغط "حدد". أو حرّك الخريطة تحت الدبوس.',
+                  ltr: true, hint: 'https://maps.app.goo.gl/...')),
+          const SizedBox(width: 8),
+          Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: FilledButton(onPressed: _busy || _linkBusy ? null : _resolveLink, child: Text(_linkBusy ? '...' : 'حدد'))),
+        ]),
+        MapPinPicker(key: _mapKey, point: _pinOrDefault, onChanged: (p) => _setState(() => _pin = p)),
+        Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 14),
+            child: Text(
+                _pin == null
+                    ? 'لسه ما حددتش موقع المتجر. من غير موقع المتجر مش هيظهر للعملاء.'
+                    : 'الموقع: ${_pin!.latitude.toStringAsFixed(5)}, ${_pin!.longitude.toStringAsFixed(5)}',
+                style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: _pin == null ? const Color(0xFFB45309) : Colors.black54))),
+        _sub('سعر ومدى التوصيل'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: _f('مبلغ ثابت (ج.م)', _feeBase, 'بيتحسب على كل طلب توصيل.',
+                  kb: TextInputType.number, ltr: true, onChanged: (_) => _setState(() {}))),
+          const SizedBox(width: 12),
+          Expanded(
+              child: _f('سعر الكيلو (ج.م)', _feePerKm, 'اختياري. 0 = سعر ثابت بس.',
+                  kb: TextInputType.number, ltr: true, onChanged: (_) => _setState(() {}))),
+        ]),
+        _f('أقصى مسافة توصيل (كم)', _maxKm,
+            'أبعد من كده المتجر مش بيظهر للعميل ومش بيقدر يطلب منه توصيل. المسافة بالخط المستقيم.',
+            kb: TextInputType.number, ltr: true),
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text('${_feePreview()}. العميل بيشوف سعر واحد نهائي عند الطلب.',
+                style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54))),
+        const Divider(),
+        const SizedBox(height: 10),
+        _sub('وقت التوصيل والحد الأدنى'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: _f('من (دقيقة)', _dtMin, 'أقل وقت متوقع للتوصيل.', kb: TextInputType.number, ltr: true)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: _f('إلى (دقيقة)', _dtMax, 'أكبر وقت متوقع. لازم يكون أكبر من "من".',
+                  kb: TextInputType.number, ltr: true)),
+        ]),
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
+              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+        ),
+        _f('أقل مبلغ للطلب (ج.م) - اختياري', _minOrder,
+            'أقل قيمة أصناف يقدر العميل يطلبها من المتجر ده، من غير رسوم الخدمة والتوصيل. بتظهر على الكارت وفي صفحته (زي "أقل طلب 50 ج.م")، والطلب الأقل من كده بيترفض. سيبها فاضية لو مفيش حد أدنى.',
+            kb: TextInputType.number, ltr: true, hint: 'مثال: 50'),
+      ],
+          step: 4,
+          hint: 'موقع المتجر ومسافة وسعر التوصيل ووقته. العميل بيتحدد موقعه تلقائي، والسعر بيتحسب من المسافة بينه وبين المتجر.');
+}

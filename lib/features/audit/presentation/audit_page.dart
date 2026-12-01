@@ -60,7 +60,6 @@ class _AuditPageState extends State<AuditPage> {
     'restaurant_food_category': 'تصنيف لمتجر',
     'coupons': 'كوبون',
     'discounts': 'خصم',
-    'delivery_zones': 'منطقة توصيل',
     'plans': 'خطة',
     'subscriptions': 'اشتراك',
     'categories': 'قسم منتجات',

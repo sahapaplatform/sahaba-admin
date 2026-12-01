@@ -43,6 +43,17 @@ extension on _RestaurantFormState {
       toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
       return;
     }
+    final base = num.tryParse(_feeBase.text.trim());
+    final per = num.tryParse(_feePerKm.text.trim().isEmpty ? '0' : _feePerKm.text.trim());
+    final maxKm = num.tryParse(_maxKm.text.trim());
+    if (base == null || base < 0 || per == null || per < 0) {
+      toast(context, 'سعر التوصيل: اكتب المبلغ الثابت وسعر الكيلو أرقام صحيحة (0 أو أكتر)', error: true);
+      return;
+    }
+    if (maxKm == null || maxKm <= 0 || maxKm > 100) {
+      toast(context, 'أقصى مسافة توصيل: اكتب رقم من 0.1 لـ 100 كيلو', error: true);
+      return;
+    }
     final minO = _minOrder.text.trim().isEmpty ? null : num.tryParse(_minOrder.text.trim());
     if (_minOrder.text.trim().isNotEmpty && (minO == null || minO < 0)) {
       toast(context, 'أقل مبلغ للطلب: اكتب رقم صحيح (بالجنيه) أو سيبها فاضية', error: true);
@@ -93,6 +104,11 @@ extension on _RestaurantFormState {
       'branch_chip_text_color': chipFg,
       'branch_chip_bg_color': finalChipBg,
       'store_type_id': _storeTypeId,
+      'lat': _pin?.latitude,
+      'lng': _pin?.longitude,
+      'delivery_base_fee': base,
+      'delivery_per_km': per,
+      'delivery_max_km': maxKm,
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
       'min_order': minO,
