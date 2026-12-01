@@ -24,7 +24,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
   late final _branch = TextEditingController(text: widget.r?['branch_name'] as String? ?? '');
-  late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
   late final _minOrder = TextEditingController(text: '${widget.r?['min_order'] ?? ''}');
@@ -258,8 +257,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
                         ],
                       ),
                     ),
-                  _f('ملاحظة عن نوع الأكل (داخلية، اختياري)', _cuisine,
-                      'ملاحظة ليك بس، مش بتظهر للعميل في أي مكان. اللي العميل بيشوفه على الكارت وفي صفحة المطعم هو تصنيفات الأكل اللي فوق.'),
                 ],
                     step: 3,
                     hint: 'اختار هنا تصنيفات الأكل (برجر، بيتزا، حلويات...). نفس التصنيفات بتظهر على الكارت وفي صفحة المطعم، وهي الدواير اللي في الرئيسية وبتفلتر المطاعم لما العميل يضغط عليها. دي حاجة مختلفة عن أقسام المنيو (مشروبات، سندوتشات...) اللي بتتظبط من شاشة المنيو. تصنيفات الأكل هي الدواير اللي بتظهر في الرئيسية عند العميل وبتفلتر المطاعم. مطعم من غير أي تصنيف بيظهر في "عرض الكل" بس. الربط بالـ id، فتغيير اسم التصنيف بعدين مش بيفصل اللينك.'),

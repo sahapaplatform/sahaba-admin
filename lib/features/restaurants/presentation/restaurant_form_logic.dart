@@ -98,7 +98,6 @@ extension on _RestaurantFormState {
       'branch_chip_text_color': chipFg,
       'branch_chip_bg_color': finalChipBg,
       'store_type_id': _storeTypeId,
-      'cuisine': nz(_cuisine),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
       'min_order': minO,
