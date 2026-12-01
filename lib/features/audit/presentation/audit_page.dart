@@ -62,6 +62,8 @@ class _AuditPageState extends State<AuditPage> {
     'discounts': 'خصم',
     'plans': 'خطة',
     'subscriptions': 'اشتراك',
+    'restaurant_subscription': 'اشتراك',
+    'billing_entry': 'حركة حساب',
     'categories': 'قسم منتجات',
     'menu_items': 'منتج',
     'orders': 'طلب',

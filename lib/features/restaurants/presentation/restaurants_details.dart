@@ -207,6 +207,7 @@ extension on _RestaurantsPageState {
       'unpublished': 'مش ظاهر',
       'not_accepting': 'مش بيستقبل طلبات',
       'no_subscription': 'الاشتراك منتهي',
+      'order_cap': 'وصل لسقف الطلبات الشهري',
       'outside_hours': 'برة ساعات العمل',
     };
     final rs = ((r['closed_reasons'] as List?) ?? const []).map((x) => names['$x'] ?? '$x').toList();

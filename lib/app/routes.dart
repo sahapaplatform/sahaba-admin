@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/audit/presentation/audit_page.dart';
+import '../features/billing/presentation/billing_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
 import '../features/discounts/presentation/discounts_page.dart';
 import '../features/food_categories/presentation/food_categories_page.dart';
@@ -34,6 +35,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
+  AppRoute('billing', 'الحسابات والمستحقات', 'الإدارة', Icons.account_balance_wallet_outlined, (k, _) => BillingPage(key: k)),
   AppRoute('payments', 'المدفوعات', 'الإدارة', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
 ];

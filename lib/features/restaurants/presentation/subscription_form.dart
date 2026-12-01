@@ -1,77 +1,94 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import '../../plans/presentation/billing_labels.dart';
 
+/// Start, change or renew a restaurant's subscription.
+/// The database closes the old subscription, starts the new one and books the fee in one step.
 class RestaurantSubForm extends StatefulWidget {
   final List<Map<String, dynamic>> plans;
   final Map<String, dynamic> r;
   final Map<String, dynamic>? cur;
-  const RestaurantSubForm(this.plans, this.r, this.cur);
+  const RestaurantSubForm(this.plans, this.r, this.cur, {super.key});
   @override
   State<RestaurantSubForm> createState() => _SubFormState();
 }
 
 class _SubFormState extends State<RestaurantSubForm> {
   String? _plan;
-  late DateTime _start;
-  late DateTime _end;
-  late String _status;
-  late final _note = TextEditingController(text: widget.cur?['payment_note'] as String? ?? '');
+  int _months = 1;
+  DateTime? _customEnd;
+  late final _note = TextEditingController();
   bool _busy = false;
+
+  Map<String, dynamic>? get _planRow {
+    for (final p in widget.plans) {
+      if (p['id'] == _plan) return p;
+    }
+    return null;
+  }
+
+  bool get _curLive {
+    final c = widget.cur;
+    if (c == null || c['status'] != 'active') return false;
+    final e = DateTime.tryParse('${c['ends_at']}');
+    return e != null && e.isAfter(DateTime.now());
+  }
 
   @override
   void initState() {
     super.initState();
+    final active = widget.plans.where((p) => p['is_active'] == true).toList();
     final c = widget.cur;
-    _plan = c?['plan_id'] as String? ?? (widget.plans.isNotEmpty ? widget.plans.first['id'] as String : null);
-    _start = DateTime.tryParse('${c?['starts_at']}')?.toLocal() ?? DateTime.now();
-    _end = DateTime.tryParse('${c?['ends_at']}')?.toLocal() ?? _addMonths(DateTime.now(), 1);
-    _status = c?['status'] as String? ?? 'active';
+    final same = active.where((p) => p['id'] == c?['plan_id']).toList();
+    final first = same.isNotEmpty ? same.first : (active.isNotEmpty ? active.first : null);
+    _plan = first?['id'] as String?;
+    _months = (numOf(first?['default_term_months'] ?? 1)).toInt().clamp(1, 60);
   }
 
-  DateTime _addMonths(DateTime d, int m) {
-    final total = d.month - 1 + m;
-    final y = d.year + total ~/ 12;
-    final mo = total % 12 + 1;
-    final lastDay = DateTime(y, mo + 1, 0).day;
-    return DateTime(y, mo, d.day > lastDay ? lastDay : d.day, d.hour, d.minute);
+  num _fee() {
+    final p = _planRow;
+    if (p == null) return 0;
+    final t = '${p['billing_type']}';
+    if (t != 'flat_monthly' && t != 'flat_plus_percent') return 0;
+    final price = numOf(p['monthly_price']);
+    if (_customEnd != null) {
+      final days = _customEnd!.difference(DateTime.now()).inHours / 24;
+      return (price * days / 30 * 100).round() / 100;
+    }
+    final disc = _months >= 12 ? numOf(p['annual_discount_percent']) : 0;
+    return (price * _months * (100 - disc) / 100 * 100).round() / 100;
   }
 
-  Future<void> _pick(bool start) async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: start ? _start : _end,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2100),
-    );
-    if (d != null) setState(() => start ? _start = d : _end = d);
-  }
-
-  Future<void> _save({required bool asNew}) async {
+  Future<void> _go(String mode) async {
     if (_plan == null) {
-      toast(context, 'اختار خطة', error: true);
+      toast(context, 'اختار باقة', error: true);
       return;
     }
-    if (!_end.isAfter(_start)) {
-      toast(context, 'تاريخ النهاية لازم يكون بعد البداية', error: true);
+    if (_customEnd != null && !_customEnd!.isAfter(DateTime.now())) {
+      toast(context, 'تاريخ النهاية لازم يكون بعد دلوقتي', error: true);
       return;
     }
-    final body = {
-      'restaurant_id': widget.r['id'],
-      'plan_id': _plan,
-      'status': _status,
-      'starts_at': _start.toUtc().toIso8601String(),
-      'ends_at': _end.toUtc().toIso8601String(),
-      'payment_note': _note.text.trim().isEmpty ? null : _note.text.trim(),
-    };
+    final label = mode == 'renew' ? 'تجديد' : 'تغيير الباقة';
+    final sure = await confirmDialog(
+        context,
+        mode == 'renew'
+            ? 'هيتمد الاشتراك الحالي بنفس شروطه وتتسجل الرسوم (${money(_fee())}) في كشف الحساب. تكمل؟'
+            : widget.cur != null && _curLive
+                ? 'الاشتراك الحالي هيتقفل دلوقتي والباقة الجديدة تبدأ فورا${_fee() > 0 ? ' وتتسجل رسوم ${money(_fee())}' : ''}. الطلبات اللي اتسلّمت قبل كده بتفضل بشروطها القديمة. تكمل؟'
+                : 'هيبدأ اشتراك جديد دلوقتي${_fee() > 0 ? ' وتتسجل رسوم ${money(_fee())}' : ''}. تكمل؟',
+        ok: label);
+    if (!sure) return;
     setState(() => _busy = true);
     try {
-      if (asNew || widget.cur == null) {
-        await Api.i.create('subscriptions', body);
-      } else {
-        body.remove('restaurant_id');
-        await Api.i.update('subscriptions', widget.cur!['id'] as String, body);
-      }
+      await Api.i.post('admin/subscriptions', {
+        'restaurant_id': widget.r['id'],
+        'plan_id': _plan,
+        'mode': mode,
+        'term_months': _customEnd == null ? _months : null,
+        'ends_at': _customEnd?.toUtc().toIso8601String(),
+        'payment_note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+      }..removeWhere((k, v) => v == null));
+      Api.i.clearCache();
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -81,81 +98,90 @@ class _SubFormState extends State<RestaurantSubForm> {
     }
   }
 
+  Future<void> _pickEnd() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _customEnd ?? DateTime.now().add(const Duration(days: 30)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _customEnd = d);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final durMins = _end.difference(_start).inMinutes;
-    final months = (durMins / (30.4 * 1440)).round();
-    final durLabel = durMins < 60
-        ? '$durMins دقيقة'
-        : durMins < 1440
-            ? 'حوالي ${(durMins / 60).round()} ساعة'
-            : durMins < 30 * 1440
-                ? 'حوالي ${(durMins / 1440).ceil()} يوم'
-                : 'حوالي $months شهر';
+    final c = widget.cur;
+    final active = widget.plans.where((p) => p['is_active'] == true || p['id'] == _plan).toList();
+    final p = _planRow;
     return AlertDialog(
       title: Text('اشتراك ${widget.r['name']}'),
       content: SizedBox(
-        width: 440,
+        width: 480,
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const HelpText('من هنا بتبدأ أو تغير أو تجدد اشتراك المتجر. القرار بيتنفذ كله مرة واحدة: بيتقفل القديم، يبدأ الجديد، وتتسجل الرسوم في كشف حساب المتجر (صفحة الحسابات). المتجر ليه اشتراك واحد شغال بس.'),
+            if (c != null) ...[
+              const SectionTitle('الاشتراك الحالي', 'اللي شغال دلوقتي على المتجر.'),
+              Text('${c['plan_name_snapshot']}  •  ${c['status'] == 'active' && _curLive ? 'شغال' : c['status'] == 'cancelled' ? 'ملغي' : 'منتهي'}',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(planTerms(c), style: const TextStyle(color: Colors.black54, fontSize: 12)),
+              Text('من ${dOnly(c['starts_at'])} إلى ${dOnly(c['ends_at'])}${numOf(c['grace_days']) > 0 ? ' (+${c['grace_days']} يوم سماح)' : ''}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12)),
+            ],
+            const SectionTitle('الباقة الجديدة', 'اختار الباقة والمدة.'),
+            const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _plan,
-              decoration: const InputDecoration(labelText: 'الخطة', border: OutlineInputBorder()),
-              items: [
-                for (final p in widget.plans)
-                  DropdownMenuItem(value: p['id'] as String, child: Text('${p['name']} - ${money(p['monthly_price'])}/شهر')),
-              ],
-              onChanged: (v) => setState(() => _plan = v),
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'الباقة', border: OutlineInputBorder()),
+              items: [for (final x in active) DropdownMenuItem(value: x['id'] as String, child: Text('${x['name']}', overflow: TextOverflow.ellipsis))],
+              onChanged: (v) => setState(() {
+                _plan = v;
+                final pr = _planRow;
+                if (pr != null) _months = numOf(pr['default_term_months']).toInt().clamp(1, 60);
+              }),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _status,
-              decoration: const InputDecoration(labelText: 'الحالة', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'active', child: Text('نشط')),
-                DropdownMenuItem(value: 'expired', child: Text('منتهي')),
-                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
-              ],
-              onChanged: (v) => setState(() => _status = v ?? 'active'),
-            ),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                  child: OutlinedButton(
-                      onPressed: () => _pick(true), child: Text('من: ${dOnly(_start.toIso8601String())}'))),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: OutlinedButton(
-                      onPressed: () => _pick(false), child: Text('إلى: ${dOnly(_end.toIso8601String())}'))),
-            ]),
-            const SizedBox(height: 8),
-            Text('المدة: $durLabel', style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 6),
+            if (p != null) HelpText('${kBillingTypes[p['billing_type']]}: ${planTerms(p)}'),
+            const SizedBox(height: 4),
+            const Text('المدة'),
             Wrap(spacing: 6, children: [
-              for (final m in [1, 3, 6, 12])
-                ActionChip(
+              for (final m in {1, 3, 6, 12, _months})
+                ChoiceChip(
                   label: Text(m == 12 ? 'سنة' : '$m شهر'),
-                  onPressed: () => setState(() => _end = _addMonths(_start, m)),
+                  selected: _customEnd == null && _months == m,
+                  onSelected: (_) => setState(() {
+                    _months = m;
+                    _customEnd = null;
+                  }),
                 ),
+              ChoiceChip(
+                label: Text(_customEnd == null ? 'تاريخ محدد' : 'لحد ${dOnly(_customEnd!.toIso8601String())}'),
+                selected: _customEnd != null,
+                onSelected: (_) => _pickEnd(),
+              ),
             ]),
-            const SizedBox(height: 12),
+            HelpText(_customEnd == null
+                ? 'الاشتراك بيبدأ دلوقتي وينتهي بعد المدة دي.${p != null && _months >= 12 && numOf(p['annual_discount_percent']) > 0 ? ' فيه خصم سنوي ${numOf(p['annual_discount_percent'])}%.' : ''}'
+                : 'تاريخ نهاية محدد بإيدك (مفيد للتجربة أو الفترات القصيرة). رسوم الاشتراك بتتحسب بالتناسب مع الأيام.'),
+            if (p != null && (p['billing_type'] == 'flat_monthly' || p['billing_type'] == 'flat_plus_percent'))
+              Text('الرسوم اللي هتتسجل دلوقتي: ${money(_fee())}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            if (p != null && p['billing_type'] != 'flat_monthly' && p['billing_type'] != 'flat_plus_percent')
+              const HelpText('الباقة دي مفيهاش رسوم اشتراك مقدمة: النسبة بتتسجل على كل طلب لما يتسلّم.'),
+            const SizedBox(height: 8),
             TextField(
               controller: _note,
               decoration: const InputDecoration(labelText: 'ملاحظة دفع', border: OutlineInputBorder()),
             ),
+            const HelpText('اختياري. مثال: استلمت 500 كاش، أو تحويل فودافون كاش. بتتسجل مع الاشتراك لتفكرك.'),
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-        if (widget.cur != null)
-          OutlinedButton(onPressed: _busy ? null : () => _save(asNew: true), child: const Text('إضافة اشتراك جديد')),
-        FilledButton(
-            onPressed: _busy ? null : () => _save(asNew: false),
-            child: Text(widget.cur != null ? 'حفظ التعديل' : 'حفظ')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('إغلاق')),
+        if (c != null && _curLive)
+          OutlinedButton(onPressed: _busy ? null : () => _go('renew'), child: const Text('تجديد الحالي')),
+        FilledButton(onPressed: _busy ? null : () => _go('change'), child: Text(c != null && _curLive ? 'تغيير الباقة' : 'بدء الاشتراك')),
       ],
     );
   }
 }
-
-
