@@ -51,7 +51,7 @@ extension on _RestaurantsPageState {
   Future<void> _hardDelete(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
-        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمطاعم اللي لسه مفيش عليها طلبات أو اشتراكات بس. '
+        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. '
         'لو عليها أي سجل مالي، الأرشفة هي الطريقة الآمنة.',
         ok: 'حذف نهائي');
     if (!yes) return;
@@ -86,7 +86,7 @@ extension on _RestaurantsPageState {
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
             const SizedBox(height: 12),
-            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته لصاحب المطعم.',
+            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته لصاحب المتجر.',
                 style: TextStyle(color: Colors.grey)),
           ]),
           actions: [

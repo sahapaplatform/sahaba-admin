@@ -4,7 +4,7 @@ import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
 
 /// المحافظات والمناطق: الأدمن بيضيف ويعدل ويحذف المنطقة،
-/// والعميل بيشوف نفس الشجرة في الموقع عشان يعرف المطاعم اللي بتوصل عنده.
+/// والعميل بيشوف نفس الشجرة في الموقع عشان يعرف المتاجر اللي بتوصل عنده.
 class LocationsPage extends StatefulWidget {
   const LocationsPage({super.key});
   @override
@@ -162,7 +162,7 @@ class _LocationsPageState extends State<LocationsPage> {
               ],
               const SizedBox(height: 6),
               const Text(
-                'العميل بيشوف المحافظة ثم المنطقة، وبعدها المطاعم اللي بتوصل للمنطقة دي.',
+                'العميل بيشوف المحافظة ثم المنطقة، وبعدها المتاجر اللي بتوصل للمنطقة دي.',
                 style: TextStyle(color: Colors.grey, fontSize: 12),
               ),
             ]);

@@ -30,11 +30,11 @@ const payStatusAr = {
 
 // Blocked phone numbers (a restaurant can stop a number from ordering).
 const blockPhoneTitle = 'حظر الرقم';
-const blockPhoneBtn = 'حظر الرقم من الطلب عند المطعم';
+const blockPhoneBtn = 'حظر الرقم من الطلب عند المتجر';
 const unblockPhoneBtn = 'فك الحظر';
 const blockedPhonesTitle = 'الأرقام المحظورة';
 const blockedPhonesEmpty = 'مفيش أرقام محظورة';
-const blockPhoneConfirm = 'الرقم ده مش هيقدر يطلب من المطعم ده تاني. تكمل؟';
+const blockPhoneConfirm = 'الرقم ده مش هيقدر يطلب من المتجر ده تاني. تكمل؟';
 const phoneBlockedDone = 'الرقم اتحظر';
 const phoneUnblockedDone = 'الحظر اتفك';
 const blockedBadge = 'محظور';

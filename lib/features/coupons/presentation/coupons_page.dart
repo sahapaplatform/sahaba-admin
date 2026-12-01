@@ -63,7 +63,7 @@ class _CouponsPageState extends State<CouponsPage> {
             m < 0 ||
             (limit.text.trim().isNotEmpty && (lim == null || lim <= 0)) ||
             rid == null;
-        return bad ? 'راجع البيانات: الكود، قيمة الخصم، المطعم' : null;
+        return bad ? 'راجع البيانات: الكود، قيمة الخصم، المتجر' : null;
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -77,7 +77,7 @@ class _CouponsPageState extends State<CouponsPage> {
                   DropdownButtonFormField<String>(
                     initialValue: rid,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'المطعم'),
+                    decoration: const InputDecoration(labelText: 'المتجر'),
                     items: [for (final r in _rs) DropdownMenuItem(value: r['id'] as String, child: Text('${r['name']}'))],
                     onChanged: (v) => rid = v,
                   ),
@@ -141,7 +141,7 @@ class _CouponsPageState extends State<CouponsPage> {
         (limit.text.trim().isNotEmpty && (lim == null || lim <= 0)) ||
         rid == null;
     if (bad) {
-      toast(context, 'راجع البيانات: الكود، قيمة الخصم، المطعم', error: true);
+      toast(context, 'راجع البيانات: الكود، قيمة الخصم، المتجر', error: true);
       return;
     }
     final body = {

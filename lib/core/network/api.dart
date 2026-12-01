@@ -331,7 +331,7 @@ class Api {
   Future<String> uploadCategoryImage(String ext, List<int> bytes) =>
       uploadPublicImage('food-categories', ext, bytes);
 
-  /// صورة عامة مش مربوطة بمطعم (تصنيفات الأكل، أنواع المتاجر).
+  /// صورة عامة مش مربوطة بمتجر (تصنيفات الأكل، أنواع المتاجر).
   Future<String> uploadPublicImage(String kind, String ext, List<int> bytes) async {
     final j = await _req('POST', 'uploads', body: {'kind': kind, 'ext': ext}) as Map;
     final r = await http.put(Uri.parse(j['upload_url'] as String),

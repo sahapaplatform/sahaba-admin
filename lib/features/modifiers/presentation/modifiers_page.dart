@@ -137,7 +137,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
       ),
       Expanded(
         child: _rid == null
-            ? emptyPage('اختار مطعم')
+            ? emptyPage('اختار متجر')
             : Loader<_ModData>(
                 future: _f,
                 onRetry: _load,

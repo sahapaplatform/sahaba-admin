@@ -115,6 +115,72 @@ class _ShellState extends State<Shell> {
 
   Widget _page() => appRoutes[_i].build(ValueKey('$_i-$_gen'), _go);
 
+  /// القايمة الجانبية مجمعة: كل شاشة قاعدة جنب الشاشات اللي ليها علاقة بيها.
+  /// labels=false بيعرض أيقونات بس (شاشة متوسطة العرض).
+  Widget _menu({required bool labels, VoidCallback? afterTap}) {
+    final items = <Widget>[];
+    String? group;
+    for (var k = 0; k < appRoutes.length; k++) {
+      final r = appRoutes[k];
+      if (r.group != group) {
+        group = r.group;
+        if (labels) {
+          items.add(Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+            child: Text(group,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.grey.shade500)),
+          ));
+        } else {
+          items.add(const Padding(
+              padding: EdgeInsets.fromLTRB(14, 8, 14, 8), child: Divider(height: 1)));
+        }
+      }
+      final sel = k == _i;
+      items.add(Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Material(
+          color: sel ? kBrandSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              if (afterTap != null) afterTap();
+              _go(k);
+            },
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: labels ? 12 : 8, vertical: 10),
+              child: labels
+                  ? Row(children: [
+                      Icon(r.icon, size: 20, color: sel ? kBrand : Colors.grey.shade600),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text(r.title,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: sel ? FontWeight.w800 : FontWeight.w500,
+                                  color: sel ? kBrand : Colors.grey.shade800))),
+                    ])
+                  : Align(
+                      alignment: Alignment.center,
+                      child: Icon(r.icon, size: 22, color: sel ? kBrand : Colors.grey.shade600)),
+            ),
+          ),
+        ),
+      ));
+    }
+    return ListView(padding: const EdgeInsets.only(bottom: 12), children: items);
+  }
+
+  Widget _brand({required bool labels}) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+        child: Center(
+          child: labels
+              ? Image.asset('assets/images/logo-horizontal.png', height: 44, semanticLabel: 'سحابة')
+              : Image.asset('assets/images/logo-icon.png', height: 32, width: 32, semanticLabel: 'سحابة'),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
@@ -129,25 +195,9 @@ class _ShellState extends State<Shell> {
         drawer: Drawer(
           child: SafeArea(
             child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Image.asset('assets/images/logo-horizontal.png', height: 52, semanticLabel: 'سحابة'),
-              ),
+              _brand(labels: true),
               const Divider(height: 1),
-              Expanded(
-                child: ListView(children: [
-                  for (var k = 0; k < appRoutes.length; k++)
-                    ListTile(
-                      leading: Icon(appRoutes[k].icon, color: k == _i ? kBrand : null),
-                      title: Text(appRoutes[k].title, style: TextStyle(fontWeight: k == _i ? FontWeight.bold : null)),
-                      selected: k == _i,
-                      onTap: () {
-                        Navigator.pop(context);
-                        _go(k);
-                      },
-                    ),
-                ]),
-              ),
+              Expanded(child: _menu(labels: true, afterTap: () => Navigator.pop(context))),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.logout), title: const Text('خروج'), onTap: widget.onLogout),
             ]),
@@ -156,45 +206,27 @@ class _ShellState extends State<Shell> {
         body: _page(),
       );
     }
-    final wide = width >= 1000;
-    final rail = NavigationRail(
-      selectedIndex: _i,
-      extended: wide,
-      labelType: wide ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-      onDestinationSelected: _go,
-      leading: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: wide
-            ? Image.asset('assets/images/logo-horizontal.png', height: 48, semanticLabel: 'سحابة')
-            : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/images/logo-icon.png', height: 32, width: 32, semanticLabel: 'سحابة')),
-      ),
-      trailing: Expanded(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: TextButton.icon(
-              onPressed: widget.onLogout,
-              icon: const Icon(Icons.logout, size: 18),
-              label: wide ? const Text('خروج') : const SizedBox.shrink(),
-            ),
-          ),
-        ),
-      ),
-      destinations: [
-        for (final it in appRoutes)
-          NavigationRailDestination(icon: Icon(it.icon), label: Text(it.title)),
-      ],
-    );
+    final labels = width >= 1000;
     return Scaffold(
       body: Row(children: [
-        LayoutBuilder(
-          builder: (context, bc) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: bc.maxHeight),
-              child: IntrinsicHeight(child: rail),
+        Container(
+          width: labels ? 250 : 84,
+          color: Colors.white,
+          child: Column(children: [
+            _brand(labels: labels),
+            const Divider(height: 1),
+            Expanded(child: _menu(labels: labels)),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: labels
+                  ? TextButton.icon(
+                      onPressed: widget.onLogout,
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text('خروج'))
+                  : IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: 'خروج'),
             ),
-          ),
+          ]),
         ),
         const VerticalDivider(width: 1),
         Expanded(child: _page()),

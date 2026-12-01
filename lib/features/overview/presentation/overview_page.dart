@@ -129,7 +129,7 @@ class _OverviewPageState extends State<OverviewPage> {
 
             return ListView(padding: pagePad(context, top: 16), children: [
               Wrap(spacing: 14, runSpacing: 14, children: [
-                _stat('مطاعم شغالة', '$active / ${rs.length}', Icons.storefront, onTap: () => widget.goTo(2)),
+                _stat('متاجر شغالة', '$active / ${rs.length}', Icons.storefront, onTap: () => widget.goTo(2)),
                 _stat('طلبات جديدة', '$newCount', Icons.notifications_active,
                     color: const Color(0xFF1971C2), onTap: () => widget.goTo(1)),
                 _stat('طلبات النهارده', '${today.length}', Icons.receipt_long,

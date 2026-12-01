@@ -45,7 +45,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
   }
 
   String _rname(dynamic id) =>
-      id == null ? 'كل المطاعم' : _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
+      id == null ? 'كل المتاجر' : _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
 
   String _when(Map<String, dynamic> d) {
     final s = d['starts_at'], e = d['ends_at'];
@@ -138,7 +138,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'يشمل'),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل المطاعم')),
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل المتاجر')),
                         for (final r in _rs) DropdownMenuItem<String?>(value: r['id'] as String, child: Text('${r['name']}')),
                       ],
                       onChanged: (v) => set(() {
@@ -164,7 +164,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                   numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 99)' : 'قيمة الخصم من سعر كل منتج (ج.م)'),
                   const SizedBox(height: 8),
                   if (rid == null)
-                    const Text('الخصم هيتطبق على كل منتجات كل المطاعم.', style: TextStyle(fontSize: 12))
+                    const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12))
                   else ...[
                     SegmentedButton<bool>(
                       segments: const [
@@ -179,7 +179,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       if (itemsFor != rid)
                         const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
                       else if (items.isEmpty)
-                        const Padding(padding: EdgeInsets.all(8), child: Text('المطعم ده مفيهوش منتجات'))
+                        const Padding(padding: EdgeInsets.all(8), child: Text('المتجر ده مفيهوش منتجات'))
                       else
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 220),
@@ -285,7 +285,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text(
-              'كل خصم مفعّل بيظهر كشارة على كارت المطعم وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنيو).',
+              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنيو).',
               style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
         ),
         Expanded(

@@ -194,7 +194,7 @@ class _ZonesPageState extends State<ZonesPage> {
       ]),
       Expanded(
         child: _rid == null
-            ? emptyPage('اختار مطعم')
+            ? emptyPage('اختار متجر')
             : Loader<_ZonesData>(
                 future: _f,
                 onRetry: _load,
@@ -205,7 +205,7 @@ class _ZonesPageState extends State<ZonesPage> {
                         onPressed: () => _add(d), icon: const Icon(Icons.add), label: const Text('منطقة')),
                   ),
                   const SizedBox(height: 8),
-                  if (d.zones.isEmpty) emptyState('مفيش مناطق توصيل للمطعم ده'),
+                  if (d.zones.isEmpty) emptyState('مفيش مناطق توصيل للمتجر ده'),
                   for (final z in d.zones)
                     Card(
                       child: ResTile(

@@ -112,21 +112,25 @@ extension on _RestaurantsPageState {
                   Text(
                       [
                         if ((d.zoneCount[r['id']] ?? 0) == 0)
-                          'المطعم مش هيظهر للعملاء في الرئيسية لحد ما تضيف له منطقة توصيل واحدة على الأقل من مناطق التوصيل.',
+                          'المتجر مش هيظهر للعملاء في الرئيسية لحد ما تضيف له منطقة توصيل واحدة على الأقل من مناطق التوصيل.',
                         if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف في المنيو لسه.',
                       ].join(' '),
                       style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),
                 ]),
               ),
-            card('معلومات المطعم', [
+            card('بيانات المتجر', [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
-              _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
-              d.catsOf(r).isEmpty
-                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المطعم)', color: Colors.orange.shade800)
-                  : _info(Icons.fastfood_outlined, 'تصنيفات الأكل: ${d.catsOf(r).join('، ')}'),
               if ('${r['branch_name'] ?? ''}'.isNotEmpty) _info(Icons.account_tree_outlined, '${r['branch_name']}'),
               if (place.isNotEmpty) _info(Icons.place_outlined, place),
               if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
+            ]),
+            card('التصنيف', [
+              _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
+              d.catsOf(r).isEmpty
+                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
+                  : _info(Icons.fastfood_outlined, 'تصنيفات الأكل: ${d.catsOf(r).join('، ')}'),
+            ]),
+            card('التشغيل', [
               _info(Icons.workspace_premium_outlined,
                   s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
                   color: expired ? Colors.red.shade800 : null),

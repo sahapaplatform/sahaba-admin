@@ -19,26 +19,27 @@ import '../features/zones/presentation/zones_page.dart';
 class AppRoute {
   final String path;
   final String title;
+  final String group;
   final IconData icon;
   final Widget Function(Key key, void Function(int) goTo) build;
-  const AppRoute(this.path, this.title, this.icon, this.build);
+  const AppRoute(this.path, this.title, this.group, this.icon, this.build);
 }
 
 final List<AppRoute> appRoutes = [
-  AppRoute('overview', 'نظرة عامة', Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
-  AppRoute('orders', 'الطلبات', Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
-  AppRoute('restaurants', 'المطاعم', Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
-  AppRoute('menu', 'المنيو', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
-  AppRoute('store-types', 'أنواع المتاجر', Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
-  AppRoute('food-categories', 'تصنيفات الأكل', Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
-  AppRoute('modifiers', 'إضافات المنيو', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
-  AppRoute('coupons', 'الكوبونات', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
-  AppRoute('discounts', 'الخصومات', Icons.percent, (k, _) => DiscountsPage(key: k)),
-  AppRoute('zones', 'مناطق التوصيل', Icons.map_outlined, (k, _) => ZonesPage(key: k)),
-  AppRoute('locations', 'المحافظات والمناطق', Icons.location_city_outlined, (k, _) => LocationsPage(key: k)),
-  AppRoute('plans', 'الخطط والاشتراكات', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
-  AppRoute('payments', 'المدفوعات', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
-  AppRoute('audit', 'سجل العمليات', Icons.history, (k, _) => AuditPage(key: k)),
+  AppRoute('overview', 'نظرة عامة', 'الرئيسية', Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
+  AppRoute('orders', 'الطلبات', 'الرئيسية', Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
+  AppRoute('restaurants', 'المتاجر', 'المتاجر', Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
+  AppRoute('store-types', 'أنواع المتاجر', 'المتاجر', Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
+  AppRoute('food-categories', 'تصنيفات الأكل', 'المتاجر', Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
+  AppRoute('menu', 'المنيو', 'المنيو', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
+  AppRoute('modifiers', 'إضافات المنيو', 'المنيو', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
+  AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
+  AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
+  AppRoute('zones', 'مناطق التوصيل', 'التوصيل', Icons.map_outlined, (k, _) => ZonesPage(key: k)),
+  AppRoute('locations', 'المحافظات والمناطق', 'التوصيل', Icons.location_city_outlined, (k, _) => LocationsPage(key: k)),
+  AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
+  AppRoute('payments', 'المدفوعات', 'الإدارة', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
+  AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
 ];
 
 /// Index of the route for a URL path segment (0 when unknown).

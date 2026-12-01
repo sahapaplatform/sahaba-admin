@@ -4,18 +4,18 @@ class RestaurantsData {
   final List<Map<String, dynamic>> restaurants, subs, plans, governorates, areas;
   final Map<String, int> zoneCount, itemCount;
 
-  /// تصنيفات الأكل المختارة لكل مطعم (id المطعم -> أسماء التصنيفات بالترتيب).
+  /// تصنيفات الأكل المختارة لكل متجر (id المتجر -> أسماء التصنيفات بالترتيب).
   final Map<String, List<String>> foodCats;
 
-  /// أنواع المتاجر (id -> اسم) لعرض نوع كل مطعم.
+  /// أنواع المتاجر (id -> اسم) لعرض نوع كل متجر.
   final List<Map<String, dynamic>> storeTypes;
   RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.areas,
       {this.zoneCount = const {}, this.itemCount = const {}, this.foodCats = const {}, this.storeTypes = const []});
 
-  /// أسماء تصنيفات الأكل المربوطة بالمطعم (فاضية لو لسه مختارش).
+  /// أسماء تصنيفات الأكل المربوطة بالمتجر (فاضية لو لسه مختارش).
   List<String> catsOf(Map<String, dynamic> r) => foodCats['${r['id']}'] ?? const [];
 
-  /// اسم نوع المتجر (زي \"مطاعم\") أو null لو مش محدد.
+  /// اسم نوع المتجر (زي \"متاجر\") أو null لو مش محدد.
   String? typeNameOf(Map<String, dynamic> r) {
     final id = '${r['store_type_id'] ?? ''}';
     if (id.isEmpty) return null;
@@ -25,7 +25,7 @@ class RestaurantsData {
     return null;
   }
 
-  /// بيبني الخريطة من قايمة التصنيفات وروابط المطاعم (restaurant-food-categories).
+  /// بيبني الخريطة من قايمة التصنيفات وروابط المتاجر (restaurant-food-categories).
   static Map<String, List<String>> buildFoodCats(
       List<Map<String, dynamic>> cats, List<Map<String, dynamic>> links) {
     final names = <String, String>{};

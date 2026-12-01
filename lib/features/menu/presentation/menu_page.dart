@@ -95,7 +95,7 @@ class _MenuPageState extends State<MenuPage> {
       ]),
       Expanded(
         child: _rid == null
-            ? emptyPage('اختار مطعم')
+            ? emptyPage('اختار متجر')
             : Loader<_MenuData>(
                 future: _f,
                 onRetry: _load,
@@ -105,7 +105,7 @@ class _MenuPageState extends State<MenuPage> {
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                          'دي أقسام المنيو جوه صفحة المطعم (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "تصنيفات الأكل" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المطاعم في الرئيسية - دي بتتظبط من "تصنيفات الأكل" في القايمة الجانبية وبتتربط بالمطعم من فورم المطعم.',
+                          'دي أقسام المنيو جوه صفحة المتجر (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "تصنيفات الأكل" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المتاجر في الرئيسية - دي بتتظبط من "تصنيفات الأكل" في القايمة الجانبية وبتتربط بالمتجر من فورم المتجر.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     ),
                     for (final cat in d.cats)

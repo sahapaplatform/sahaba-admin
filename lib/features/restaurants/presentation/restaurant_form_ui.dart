@@ -69,6 +69,19 @@ extension on _RestaurantFormState {
         ),
       );
 
+  /// عنوان فرعي جوه القسم، بيفصل الحاجات اللي ليها علاقة ببعضها جوه نفس الكارت
+  Widget _sub(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          Container(
+              width: 4,
+              height: 15,
+              decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Text(t, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+        ]),
+      );
+
   Widget _label(String t, String help) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

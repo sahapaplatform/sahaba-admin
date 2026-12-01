@@ -289,7 +289,7 @@ extension on _FoodCategoriesPageState {
 
   Future<void> _del(Map<String, dynamic> c) async {
     final n = _counts['${c['id']}'] ?? 0;
-    if (!await confirmDialog(context, 'مسح التصنيف "${c['label']}"؟${n > 0 ? ' هيتحذف من $n مطعم.' : ''}',
+    if (!await confirmDialog(context, 'مسح التصنيف "${c['label']}"؟${n > 0 ? ' هيتحذف من $n متجر.' : ''}',
         ok: 'مسح')) {
       return;
     }

@@ -191,9 +191,9 @@ class RestaurantPicker extends StatelessWidget {
       child: DropdownButtonFormField<String?>(
         initialValue: value,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'المطعم', isDense: true, border: OutlineInputBorder()),
+        decoration: const InputDecoration(labelText: 'المتجر', isDense: true, border: OutlineInputBorder()),
         items: [
-          if (allowAll) const DropdownMenuItem<String?>(value: null, child: Text('كل المطاعم')),
+          if (allowAll) const DropdownMenuItem<String?>(value: null, child: Text('كل المتاجر')),
           for (final r in restaurants)
             DropdownMenuItem<String?>(value: r['id'] as String, child: Text('${r['name']}')),
         ],

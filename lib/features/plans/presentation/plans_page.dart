@@ -99,7 +99,7 @@ class _PlansPageState extends State<PlansPage> {
       ]),
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24),
-        child: Text('اشتراك كل مطعم (المدة وتاريخ النهاية) بيتظبط من صفحة المطاعم > الاشتراك.',
+        child: Text('اشتراك كل متجر (المدة وتاريخ النهاية) بيتظبط من صفحة المتاجر > الاشتراك.',
             style: TextStyle(color: Colors.grey)),
       ),
       Expanded(

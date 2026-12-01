@@ -98,6 +98,15 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
         child: Text(t, style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700)),
       );
 
+  /// أسماء الأنواع المفعّلة دلوقتي (بترتيب الشاشة) — الشرح فوق بيتكتب من البيانات مش ثابت.
+  String _activeNames(List<Map<String, dynamic>> list) {
+    final on = [
+      for (final t in list)
+        if (t['is_active'] == true) '${t['name_ar'] ?? t['name_en'] ?? ''}'
+    ];
+    return on.isEmpty ? 'مفيش أي نوع مفعّل' : on.join('، ');
+  }
+
   Future<void> _reload() async {
     Api.i.clearCache();
     _load();
@@ -144,11 +153,12 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
             builder: (list) {
               if (list.isEmpty) return emptyPage('مفيش أنواع متاجر لسه');
               return ListView(padding: pagePad(context), children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'أنواع المتاجر هي الكروت الكبيرة اللي هتظهر في الرئيسية لما يتفعّل أكتر من نوع (مطاعم، صيدليات، سوبر ماركت...). كل متجر بيتحط تحت نوع واحد من فورم المتجر، وكل تصنيف أكل بيتبع نوع من شاشة "تصنيفات الأكل". النوع المفعّل الوحيد دلوقتي هو "مطاعم"، فمفيش أي تغيير ظاهر للعميل لحد ما تفعّل نوع تاني.',
-                      style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                      'الأنواع بتقسّم المتاجر (مطاعم، صيدليات، سوبر ماركت...). كل متجر بيتحط تحت نوع واحد من فورم المتجر، وكل تصنيف أكل بيتبع نوع واحد، فالمتجر مايختارش غير تصنيفات نوعه. '
+                      'المفعّل دلوقتي: ${_activeNames(list)}.',
+                      style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
                 for (final t in list)
                   Card(

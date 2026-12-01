@@ -22,7 +22,7 @@ extension on _RestaurantFormState {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      toast(context, 'اكتب اسم المطعم', error: true);
+      toast(context, 'اكتب اسم المتجر', error: true);
       return;
     }
     if (_gov.text.trim().isEmpty) {
@@ -121,7 +121,7 @@ extension on _RestaurantFormState {
           }
           if (up.isNotEmpty) await Api.i.update('restaurants', id, up);
         } catch (e) {
-          if (mounted) toast(context, 'المطعم اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
+          if (mounted) toast(context, 'المتجر اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
         }
         await _syncCats(id);
       } else {
@@ -148,7 +148,7 @@ extension on _RestaurantFormState {
       _catOrig = Set.of(_catSel);
       Api.i.clearCache();
     } catch (e) {
-      if (mounted) toast(context, 'اتحفظ المطعم بس ربط تصنيفات الأكل فشل. افتح تعديل وجرّب تاني', error: true);
+      if (mounted) toast(context, 'اتحفظ المتجر بس ربط تصنيفات الأكل فشل. افتح تعديل وجرّب تاني', error: true);
     }
   }
 

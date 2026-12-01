@@ -33,7 +33,7 @@ class _AuditPageState extends State<AuditPage> {
 
   static const _actor = {
     'platform_admin': 'أدمن',
-    'restaurant_app': 'تطبيق المطعم',
+    'restaurant_app': 'تطبيق المتجر',
     'system': 'النظام',
     'customer': 'العميل',
   };

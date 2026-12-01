@@ -20,6 +20,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   Future<RestaurantsData>? _f;
   RestaurantsData? _cache;
   bool _showArchived = false;
+  String? _typeFilter;
 
   @override
   void initState() {
@@ -60,21 +61,42 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المطاعم', actions: [
+      PageHeader('المتاجر', actions: [
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
         const SizedBox(width: 8),
-        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('مطعم جديد')),
+        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('متجر جديد')),
       ]),
       Expanded(
         child: Loader<RestaurantsData>(
           future: _f,
           onRetry: _load,
           builder: (d) {
-            final rows = d.restaurants
+            var rows = d.restaurants
                 .where((r) => _showArchived ? r['archived_at'] != null : r['archived_at'] == null)
                 .toList();
+            if (_typeFilter != null) {
+              rows = rows.where((r) => '${r['store_type_id'] ?? ''}' == _typeFilter).toList();
+            }
             final archivedCount = d.restaurants.where((r) => r['archived_at'] != null).length;
-            final chip = Row(mainAxisSize: MainAxisSize.min, children: [
+            final chip = Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (d.storeTypes.length > 1)
+                SizedBox(
+                  width: 200,
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: _typeFilter,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                        labelText: 'نوع المتجر', isDense: true, border: OutlineInputBorder()),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('كل الأنواع')),
+                      for (final t in d.storeTypes)
+                        DropdownMenuItem<String?>(
+                            value: '${t['id']}',
+                            child: Text('${t['name_ar'] ?? t['name_en'] ?? ''}')),
+                    ],
+                    onChanged: (v) => setState(() => _typeFilter = v),
+                  ),
+                ),
               FilterChip(
                 label: Text('المحذوفة ($archivedCount)'),
                 selected: _showArchived,
@@ -85,7 +107,11 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
               return ListView(padding: pagePad(context), children: [
                 chip,
                 const SizedBox(height: 12),
-                emptyState(_showArchived ? 'مفيش مطاعم محذوفة' : 'مفيش مطاعم'),
+                emptyState(_showArchived
+                    ? 'مفيش متاجر محذوفة'
+                    : _typeFilter != null
+                        ? 'مفيش متاجر بالنوع ده'
+                        : 'مفيش متاجر'),
               ]);
             }
             return ListView.separated(

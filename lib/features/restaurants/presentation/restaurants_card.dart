@@ -4,6 +4,7 @@ extension on _RestaurantsPageState {
   Widget _card(RestaurantsData d, Map<String, dynamic> r, Map<String, dynamic>? s, bool expired, String statusText,
       MaterialColor statusColor) {
     final custOpen = r['customer_open'] == true;
+    final typeName = d.typeNameOf(r);
     final place = d.place(r);
     final phone = '${r['phone'] ?? ''}';
     final subText = s == null
@@ -29,8 +30,10 @@ extension on _RestaurantsPageState {
               const Icon(Icons.chevron_left, color: Colors.grey),
             ]),
             const SizedBox(height: 8),
+            _info(Icons.category_outlined, typeName == null ? 'مفيش نوع متجر' : 'نوع المتجر: $typeName',
+                color: typeName == null ? Colors.orange.shade800 : null),
             d.catsOf(r).isEmpty
-                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المطعم)', color: Colors.orange.shade800)
+                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
                 : _info(Icons.fastfood_outlined, d.catsOf(r).join('  •  ')),
             if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
             if (place.isNotEmpty) _info(Icons.place_outlined, place),
