@@ -170,6 +170,26 @@ class _DiscountsPageState extends State<DiscountsPage> {
                     onSelectionChanged: (s) => set(() => type = s.first),
                   ),
                   numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 99)' : 'قيمة الخصم من سعر كل منتج (ج.م)'),
+                  TextField(
+                    controller: minOrder,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'حد أدنى للطلب (ج.م)', helperText: 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده'),
+                  ),
+                  TextField(
+                    controller: maxDisc,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'حد أقصى للخصم (ج.م)', helperText: 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: fundedBy,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'صاحب الخصم', helperText: 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم'),
+                    items: const [
+                      DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
+                      DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
+                    ],
+                    onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
+                  ),
                   const SizedBox(height: 8),
                   if (rid == null)
                     const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12))
@@ -221,26 +241,6 @@ class _DiscountsPageState extends State<DiscountsPage> {
                     bgPresets: const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
                     fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
                     onChanged: () => set(() {}),
-                  ),
-                  TextField(
-                    controller: minOrder,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'حد أدنى للطلب (ج.م)', helperText: 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده'),
-                  ),
-                  TextField(
-                    controller: maxDisc,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'حد أقصى للخصم (ج.م)', helperText: 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد'),
-                  ),
-                  DropdownButtonFormField<String>(
-                    initialValue: fundedBy,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'صاحب الخصم', helperText: 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم'),
-                    items: const [
-                      DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
-                      DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
-                    ],
-                    onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
                   ),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
