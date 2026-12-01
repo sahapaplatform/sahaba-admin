@@ -38,6 +38,47 @@ class _AuditPageState extends State<AuditPage> {
     'customer': 'العميل',
   };
 
+  static const _verbs = {
+    'created': 'إضافة',
+    'updated': 'تعديل',
+    'deleted': 'حذف',
+    'linked': 'ربط',
+    'unlinked': 'فك ربط',
+    'activated': 'تفعيل',
+    'deactivated': 'إيقاف',
+    'cancelled': 'إلغاء',
+    'canceled': 'إلغاء',
+  };
+
+  static const _things = {
+    'restaurants': 'متجر',
+    'restaurant': 'متجر',
+    'store_types': 'نوع متجر',
+    'store_type': 'نوع متجر',
+    'food_categories': 'تصنيف أكل',
+    'food_category': 'تصنيف أكل',
+    'restaurant_food_category': 'تصنيف أكل لمتجر',
+    'coupons': 'كوبون',
+    'discounts': 'خصم',
+    'delivery_zones': 'منطقة توصيل',
+    'plans': 'خطة',
+    'subscriptions': 'اشتراك',
+    'categories': 'قسم منيو',
+    'menu_items': 'صنف منيو',
+    'orders': 'طلب',
+    'modifier_groups': 'مجموعة إضافات',
+    'modifiers': 'إضافة',
+  };
+
+  /// "restaurants_created" -> "إضافة متجر". Unknown codes stay as they are.
+  String _actionText(String a) {
+    final i = a.lastIndexOf('_');
+    if (i <= 0) return a;
+    final verb = _verbs[a.substring(i + 1)];
+    final thing = _things[a.substring(0, i)];
+    return verb == null || thing == null ? a : '$verb $thing';
+  }
+
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
   /// reload it and wait for the new data.
   Future<void> _reload() async {
@@ -78,12 +119,11 @@ class _AuditPageState extends State<AuditPage> {
                     return Card(
                       child: ListTile(
                         dense: true,
-                        title: Text('${l['action']}', textDirection: TextDirection.ltr, textAlign: TextAlign.right),
+                        title: Text(_actionText('${l['action']}')),
                         subtitle: Text([
                           dt(l['created_at']),
                           _actor['${l['actor_type']}'] ?? '${l['actor_type']}',
                           _rname(l['restaurant_id'] as String?),
-                          if (l['entity_type'] != null) '${l['entity_type']}',
                         ].where((e) => e.isNotEmpty).join('  •  ')),
                       ),
                     );

@@ -82,7 +82,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                         subtitle: Text([
                           dt(p['created_at']),
                           payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
-                          if (p['failure_reason'] != null) '${p['failure_reason']}',
+                          if (p['failure_reason'] != null) ('${p['failure_reason']}' == 'customer_cancelled' ? 'العميل لغى الدفع' : '${p['failure_reason']}'),
                         ].join('  •  ')),
                         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Text(money(p['amount']), style: const TextStyle(fontWeight: FontWeight.bold)),

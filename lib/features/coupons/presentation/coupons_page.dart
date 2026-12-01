@@ -210,7 +210,7 @@ class _CouponsPageState extends State<CouponsPage> {
                     title: Text('${c['code']}   ${c['discount_type'] == 'percentage' ? '${numOf(c['discount_value'])}%' : money(c['discount_value'])}',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
-                        '${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ينتهي ${dOnly(c['expires_at'])}'),
+                        '${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? 'بدون تاريخ انتهاء' : 'ينتهي ${dOnly(c['expires_at'])}'}'),
                     actions: [
                       Switch(
                         value: c['is_active'] == true,
