@@ -69,6 +69,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
     final fgHex = TextEditingController(text: '${src?['badge_text_color'] ?? ''}');
     var type = '${src?['discount_type'] ?? 'percentage'}';
     var active = src?['is_active'] != false;
+    var fundedBy = '${src?['funded_by'] ?? 'restaurant'}';
     DateTime? starts = src?['starts_at'] == null ? null : DateTime.tryParse('${src!['starts_at']}')?.toLocal();
     DateTime? ends = src?['ends_at'] == null ? null : DateTime.tryParse('${src!['ends_at']}')?.toLocal();
     final chosen = <String>{
@@ -215,6 +216,16 @@ class _DiscountsPageState extends State<DiscountsPage> {
                     fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
                     onChanged: () => set(() {}),
                   ),
+                  DropdownButtonFormField<String>(
+                    initialValue: fundedBy,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'صاحب الخصم', helperText: 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم'),
+                    items: const [
+                      DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
+                      DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
+                    ],
+                    onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
+                  ),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
               ),
@@ -245,6 +256,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
       'starts_at': starts?.toUtc().toIso8601String(),
       'ends_at': ends?.toUtc().toIso8601String(),
       'is_active': active,
+      'funded_by': fundedBy,
     };
     final okSave = await _guard(() async {
       if (isNew) {
@@ -287,7 +299,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text(
-              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات).',
+              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات). خانة "صاحب الخصم" تحدد الشعار على كارت الخصم داخل صفحة المطعم (شعار المطعم أو شعار سحابة).',
               style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
         ),
         Expanded(
@@ -313,7 +325,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}'),
+                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? 'ممول من سحابة' : 'ممول من المطعم'}'),
                       actions: [
                         Switch(
                           value: d['is_active'] == true,
