@@ -103,7 +103,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         _limit = 20;
                       })),
               SizedBox(
-                width: 215,
+                width: 250,
                 child: DropdownButtonFormField<String>(
                   initialValue: _status,
                   isExpanded: true,
