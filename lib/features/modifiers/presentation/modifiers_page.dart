@@ -18,6 +18,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid;
   Future<_ModData>? _f;
+  String _q = '';
 
   @override
   void initState() {
@@ -119,6 +120,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('إضافات المنتج', actions: [
+        SearchBox(hint: 'ابحث باسم المجموعة أو الإضافة', onChanged: (v) => setState(() => _q = v)),
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -144,7 +146,12 @@ class _ModifiersPageState extends State<ModifiersPage> {
                 builder: (d) {
                   if (d.groups.isEmpty) return emptyPage('مفيش مجموعات إضافات');
                   return ListView(padding: pagePad(context), children: [
-                    for (final g in d.groups)
+                    for (final g in d.groups.where((g) =>
+                        _q.trim().isEmpty ||
+                        '${g['name']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
+                        d.options.any((o) =>
+                            o['modifier_group_id'] == g['id'] &&
+                            '${o['name']}'.toLowerCase().contains(_q.trim().toLowerCase()))))
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(12),

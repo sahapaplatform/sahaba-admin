@@ -23,6 +23,9 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
   List<Map<String, dynamic>> _govs = [];
   List<Map<String, dynamic>> _types = [];
   String? _typeFilter;
+  String _q = '';
+  List<Map<String, dynamic>> _rs = [];
+  List<Map<String, dynamic>> _links = [];
 
   /// اسم نوع المتجر اللي التصنيف تابع له (زي \"مطاعم\").
   String _typeName(Map<String, dynamic> c) {
@@ -45,12 +48,16 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     });
     Api.i.get('restaurant-food-categories').then((j) {
       final links = ((j as Map)['links'] as List).cast<Map<String, dynamic>>();
+      _links = links;
       final m = <String, int>{};
       for (final l in links) {
         final k = '${l['category_id']}';
         m[k] = (m[k] ?? 0) + 1;
       }
       if (mounted) setState(() => _counts = m);
+    }).catchError((_) {});
+    Api.i.list('restaurants').then((rs) {
+      if (mounted) setState(() => _rs = rs);
     }).catchError((_) {});
     Api.i.get('governorates').then((j) {
       final gs = ((j as Map)['governorates'] as List).cast<Map<String, dynamic>>();
@@ -127,6 +134,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader('التصنيفات', actions: [
+          SearchBox(hint: 'ابحث بالاسم أو برقم متجر', onChanged: (v) => setState(() => _q = v)),
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
           FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف جديد')),
         ]),
@@ -137,7 +145,16 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
             builder: (list) {
               _list = list;
               if (list.isEmpty) return emptyPage('مفيش تصنيفات لسه');
-              final shown = list.where((c) => _typeFilter == null || '${c['store_type_id'] ?? ''}' == _typeFilter).toList();
+              final qq = _q.trim().toLowerCase();
+              final storeIds = {for (final r in _rs) if (qq.isNotEmpty && storeMatches(r, _q)) '${r['id']}'};
+              final linked = {for (final l in _links) if (storeIds.contains('${l['restaurant_id']}')) '${l['category_id']}'};
+              final shown = list
+                  .where((c) => _typeFilter == null || '${c['store_type_id'] ?? ''}' == _typeFilter)
+                  .where((c) =>
+                      qq.isEmpty ||
+                      linked.contains('${c['id']}') ||
+                      '${c['label']} ${c['name_ar'] ?? ''} ${c['name_en'] ?? ''}'.toLowerCase().contains(qq))
+                  .toList();
               return ListView(padding: pagePad(context), children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),

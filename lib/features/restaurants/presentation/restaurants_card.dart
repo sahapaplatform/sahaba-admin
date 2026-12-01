@@ -20,7 +20,7 @@ extension on _RestaurantsPageState {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                  child: Text('${r['name']}',
+                  child: Text('${storeNo(r)}  ${r['name']}'.trim(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.35))),

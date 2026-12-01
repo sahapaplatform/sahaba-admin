@@ -172,7 +172,48 @@ class PullToRefresh extends StatelessWidget {
       );
 }
 
-/// Restaurant dropdown used by several pages.
+/// رقم المتجر القصير (#12) أو فاضي لو مش موجود.
+String storeNo(Map<String, dynamic>? r) {
+  final n = r?['short_no'];
+  return n == null ? '' : '#$n';
+}
+
+/// اسم المتجر مع رقمه، عشان متجرين بنفس الاسم يتفرقوا.
+String storeLabel(Map<String, dynamic> r) {
+  final n = storeNo(r);
+  return n.isEmpty ? '${r['name']}' : '$n · ${r['name']}';
+}
+
+/// هل المتجر يطابق نص البحث؟ الرقم (12 أو #12) أو جزء من الاسم أو التليفون.
+bool storeMatches(Map<String, dynamic> r, String q) {
+  final t = q.trim().toLowerCase();
+  if (t.isEmpty) return true;
+  final digits = t.startsWith('#') ? t.substring(1) : t;
+  if (RegExp(r'^\d+$').hasMatch(digits) && '${r['short_no']}' == digits) return true;
+  return '${r['name'] ?? ''}'.toLowerCase().contains(t) || '${r['phone'] ?? ''}'.contains(t);
+}
+
+/// خانة بحث موحدة فوق القوايم.
+class SearchBox extends StatelessWidget {
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final double width;
+  const SearchBox({super.key, required this.hint, required this.onChanged, this.width = 260});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        child: TextField(
+          onChanged: onChanged,
+          decoration: InputDecoration(
+              hintText: hint,
+              prefixIcon: const Icon(Icons.search, size: 20),
+              isDense: true,
+              border: const OutlineInputBorder()),
+        ),
+      );
+}
+
+/// اختيار متجر بالبحث: اكتب رقم المتجر (#12) أو جزء من اسمه أو تليفونه.
 class RestaurantPicker extends StatelessWidget {
   final List<Map<String, dynamic>> restaurants;
   final String? value;
@@ -184,20 +225,72 @@ class RestaurantPicker extends StatelessWidget {
       required this.value,
       required this.onChanged,
       this.allowAll = true});
+
+  Future<void> _open(BuildContext context) async {
+    final picked = await showDialog<({String? id})>(
+      context: context,
+      builder: (ctx) {
+        var q = '';
+        return StatefulBuilder(builder: (ctx, set) {
+          final shown = restaurants.where((r) => storeMatches(r, q)).take(50).toList();
+          return AlertDialog(
+            title: const Text('اختيار المتجر'),
+            content: SizedBox(
+              width: 420,
+              height: 420,
+              child: Column(children: [
+                TextField(
+                  autofocus: true,
+                  onChanged: (v) => set(() => q = v),
+                  decoration: const InputDecoration(
+                      hintText: 'اكتب رقم المتجر أو اسمه أو تليفونه',
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      isDense: true,
+                      border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ListView(children: [
+                    if (allowAll && q.trim().isEmpty)
+                      ListTile(
+                          dense: true,
+                          title: const Text('كل المتاجر'),
+                          onTap: () => Navigator.pop(ctx, (id: null))),
+                    for (final r in shown)
+                      ListTile(
+                          dense: true,
+                          title: Text(storeLabel(r)),
+                          selected: r['id'] == value,
+                          onTap: () => Navigator.pop(ctx, (id: r['id'] as String))),
+                    if (shown.isEmpty)
+                      const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('مفيش متجر بالرقم أو الاسم ده', style: TextStyle(color: Colors.grey))),
+                  ]),
+                ),
+              ]),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+          );
+        });
+      },
+    );
+    if (picked != null) onChanged(picked.id);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cur = restaurants.where((r) => r['id'] == value);
+    final label = cur.isEmpty ? (allowAll ? 'كل المتاجر' : 'اختار متجر') : storeLabel(cur.first);
     return SizedBox(
-      width: 240,
-      child: DropdownButtonFormField<String?>(
-        initialValue: value,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'المتجر', isDense: true, border: OutlineInputBorder()),
-        items: [
-          if (allowAll) const DropdownMenuItem<String?>(value: null, child: Text('كل المتاجر')),
-          for (final r in restaurants)
-            DropdownMenuItem<String?>(value: r['id'] as String, child: Text('${r['name']}')),
-        ],
-        onChanged: onChanged,
+      width: 260,
+      child: OutlinedButton.icon(
+        onPressed: () => _open(context),
+        icon: const Icon(Icons.search, size: 18),
+        label: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
       ),
     );
   }

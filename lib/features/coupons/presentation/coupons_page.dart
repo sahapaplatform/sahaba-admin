@@ -12,6 +12,7 @@ class CouponsPage extends StatefulWidget {
 class _CouponsPageState extends State<CouponsPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid;
+  String _q = '';
   Future<List<Map<String, dynamic>>>? _f;
 
   @override
@@ -78,7 +79,7 @@ class _CouponsPageState extends State<CouponsPage> {
                     initialValue: rid,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'المتجر'),
-                    items: [for (final r in _rs) DropdownMenuItem(value: r['id'] as String, child: Text('${r['name']}'))],
+                    items: [for (final r in _rs) DropdownMenuItem(value: r['id'] as String, child: Text(storeLabel(r)))],
                     onChanged: (v) => rid = v,
                   ),
                 TextField(controller: code, decoration: const InputDecoration(labelText: 'الكود (مثلاً SAVE10)')),
@@ -186,6 +187,7 @@ class _CouponsPageState extends State<CouponsPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('الكوبونات', actions: [
+        SearchBox(hint: 'ابحث بالكود أو رقم المتجر', onChanged: (v) => setState(() => _q = v)),
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -201,7 +203,14 @@ class _CouponsPageState extends State<CouponsPage> {
         child: Loader<List<Map<String, dynamic>>>(
           future: _f,
           onRetry: _load,
-          builder: (list) {
+          builder: (all) {
+            final list = _q.trim().isEmpty
+                ? all
+                : all.where((c) {
+                    final r = _rs.where((x) => x['id'] == c['restaurant_id']);
+                    return '${c['code']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
+                        (r.isNotEmpty && storeMatches(r.first, _q));
+                  }).toList();
             if (list.isEmpty) return emptyPage('مفيش كوبونات');
             return ListView(padding: pagePad(context), children: [
               for (final c in list)
@@ -210,7 +219,7 @@ class _CouponsPageState extends State<CouponsPage> {
                     title: Text('${c['code']}   ${c['discount_type'] == 'percentage' ? '${numOf(c['discount_value'])}%' : money(c['discount_value'])}',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
-                        '${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? 'بدون تاريخ انتهاء' : 'ينتهي ${dOnly(c['expires_at'])}'}'),
+                        '${storeNo(_rs.where((x) => x['id'] == c['restaurant_id']).firstOrNull)} ${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? 'بدون تاريخ انتهاء' : 'ينتهي ${dOnly(c['expires_at'])}'}'),
                     actions: [
                       Switch(
                         value: c['is_active'] == true,

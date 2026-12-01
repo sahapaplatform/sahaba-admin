@@ -21,6 +21,9 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   RestaurantsData? _cache;
   bool _showArchived = false;
   String? _typeFilter;
+  String _q = '';
+  String _status = 'all';
+  int _limit = 20;
 
   @override
   void initState() {
@@ -77,8 +80,46 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
             if (_typeFilter != null) {
               rows = rows.where((r) => '${r['store_type_id'] ?? ''}' == _typeFilter).toList();
             }
+            if (_q.trim().isNotEmpty) rows = rows.where((r) => storeMatches(r, _q)).toList();
+            if (_status != 'all') {
+              rows = rows.where((r) {
+                final sub = d.subOf(r['id'] as String);
+                final e = sub == null ? null : DateTime.tryParse('${sub['ends_at']}');
+                final exp = e == null || e.isBefore(DateTime.now());
+                if (_status == 'expired') return exp;
+                if (_status == 'closed') return r['customer_open'] != true;
+                return r['customer_open'] == true;
+              }).toList();
+            }
+            final total = rows.length;
+            if (rows.length > _limit) rows = rows.take(_limit).toList();
             final archivedCount = d.restaurants.where((r) => r['archived_at'] != null).length;
             final chip = Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              SearchBox(
+                  hint: 'ابحث برقم المتجر أو الاسم أو التليفون',
+                  width: 300,
+                  onChanged: (v) => setState(() {
+                        _q = v;
+                        _limit = 20;
+                      })),
+              SizedBox(
+                width: 190,
+                child: DropdownButtonFormField<String>(
+                  initialValue: _status,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'الحالة', isDense: true, border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('الكل')),
+                    DropdownMenuItem(value: 'open', child: Text('شغال عند العميل')),
+                    DropdownMenuItem(value: 'closed', child: Text('مقفول عند العميل')),
+                    DropdownMenuItem(value: 'expired', child: Text('منتهي الاشتراك')),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _status = v ?? 'all';
+                    _limit = 20;
+                  }),
+                ),
+              ),
               if (d.storeTypes.length > 1)
                 SizedBox(
                   width: 200,
@@ -109,17 +150,25 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                 const SizedBox(height: 12),
                 emptyState(_showArchived
                     ? 'مفيش متاجر محذوفة'
-                    : _typeFilter != null
-                        ? 'مفيش متاجر بالنوع ده'
+                    : (_typeFilter != null || _q.trim().isNotEmpty || _status != 'all')
+                        ? 'مفيش متاجر بالبحث ده'
                         : 'مفيش متاجر'),
               ]);
             }
             return ListView.separated(
               padding: pagePad(context),
-              itemCount: rows.length + 1,
+              itemCount: rows.length + 2,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
                 if (i == 0) return chip;
+                if (i == rows.length + 1) {
+                  return total > rows.length
+                      ? Center(
+                          child: OutlinedButton(
+                              onPressed: () => setState(() => _limit += 20),
+                              child: Text('عرض المزيد (${total - rows.length} متجر)')))
+                      : const SizedBox();
+                }
                 final r = rows[i - 1];
                 final s = d.subOf(r['id'] as String);
                 final end = s == null ? null : DateTime.tryParse('${s['ends_at']}');

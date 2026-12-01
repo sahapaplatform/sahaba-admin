@@ -22,6 +22,7 @@ class _MenuPageState extends State<MenuPage> {
   String? _rid;
   Future<_MenuData>? _f;
   _MenuData? _last;
+  String _q = '';
 
   @override
   void initState() {
@@ -81,6 +82,7 @@ class _MenuPageState extends State<MenuPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('المنتجات - أقسام المنتجات', actions: [
+        SearchBox(hint: 'ابحث باسم المنتج أو القسم', onChanged: (v) => setState(() => _q = v)),
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -108,7 +110,12 @@ class _MenuPageState extends State<MenuPage> {
                           'دي أقسام المنتجات جوه صفحة المتجر (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "التصنيفات" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المتاجر في الرئيسية - دي بتتظبط من "التصنيفات" في القايمة الجانبية وبتتربط بالمتجر من فورم المتجر.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     ),
-                    for (final cat in d.cats)
+                    for (final cat in d.cats.where((c) =>
+                        _q.trim().isEmpty ||
+                        '${c['name']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
+                        d.items.any((i) =>
+                            i['category_id'] == c['id'] &&
+                            '${i['name']}'.toLowerCase().contains(_q.trim().toLowerCase()))))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
@@ -133,7 +140,11 @@ class _MenuPageState extends State<MenuPage> {
                                     onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: 'مسح'),
                               ]),
                               const Divider(height: 8),
-                              for (final it in d.items.where((i) => i['category_id'] == cat['id']))
+                              for (final it in d.items.where((i) =>
+                                  i['category_id'] == cat['id'] &&
+                                  (_q.trim().isEmpty ||
+                                      '${cat['name']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
+                                      '${i['name']}'.toLowerCase().contains(_q.trim().toLowerCase()))))
                                 _itemRow(cat, it, d.variants.where((v) => v['menu_item_id'] == it['id']).toList()),
                               if (!d.items.any((i) => i['category_id'] == cat['id']))
                                 const Padding(

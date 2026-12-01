@@ -15,6 +15,7 @@ class DiscountsPage extends StatefulWidget {
 class _DiscountsPageState extends State<DiscountsPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid; // list filter: null = all
+  String _q = '';
   Future<List<Map<String, dynamic>>>? _f;
 
   @override
@@ -139,7 +140,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       decoration: const InputDecoration(labelText: 'يشمل'),
                       items: [
                         const DropdownMenuItem<String?>(value: null, child: Text('كل المتاجر')),
-                        for (final r in _rs) DropdownMenuItem<String?>(value: r['id'] as String, child: Text('${r['name']}')),
+                        for (final r in _rs) DropdownMenuItem<String?>(value: r['id'] as String, child: Text(storeLabel(r))),
                       ],
                       onChanged: (v) => set(() {
                         rid = v;
@@ -274,6 +275,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader('الخصومات', actions: [
+          SearchBox(hint: 'ابحث بالعنوان أو رقم المتجر', onChanged: (v) => setState(() => _q = v)),
           RestaurantPicker(
               restaurants: _rs,
               value: _rid,
@@ -294,7 +296,14 @@ class _DiscountsPageState extends State<DiscountsPage> {
             onRetry: _load,
             builder: (all) {
               // a restaurant filter also shows the discounts that cover every restaurant
-              final list = _rid == null ? all : all.where((d) => d['restaurant_id'] == null || d['restaurant_id'] == _rid).toList();
+              var list = _rid == null ? all : all.where((d) => d['restaurant_id'] == null || d['restaurant_id'] == _rid).toList();
+              if (_q.trim().isNotEmpty) {
+                list = list.where((d) {
+                  final r = _rs.where((x) => x['id'] == d['restaurant_id']);
+                  return '${d['title'] ?? ''}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
+                      (r.isNotEmpty && storeMatches(r.first, _q));
+                }).toList();
+              }
               if (list.isEmpty) return emptyPage('مفيش خصومات');
               return ListView(padding: pagePad(context), children: [
                 for (final d in list)
@@ -304,7 +313,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                          '${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}'),
+                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}'),
                       actions: [
                         Switch(
                           value: d['is_active'] == true,
