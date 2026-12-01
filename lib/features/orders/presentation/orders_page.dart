@@ -17,6 +17,8 @@ class _OrdersPageState extends State<OrdersPage> {
   String? _rid;
   String? _status;
   Timer? _t;
+  // first page only; "عرض المزيد" asks for 50 more (smaller, faster loads and 30s refreshes)
+  int _limit = 50;
 
   @override
   void initState() {
@@ -36,7 +38,7 @@ class _OrdersPageState extends State<OrdersPage> {
 
   void _load({bool silent = false}) {
     final f = Api.i.list('orders', query: {
-      'limit': '200',
+      'limit': '$_limit',
       if (_rid != null) 'restaurant_id': _rid!,
       if (_status != null) 'status': _status!,
     });
@@ -121,9 +123,18 @@ class _OrdersPageState extends State<OrdersPage> {
             if (os.isEmpty) return emptyPage('مفيش طلبات');
             return ListView.separated(
               padding: pagePad(context),
-              itemCount: os.length,
+              itemCount: os.length + (os.length >= _limit ? 1 : 0),
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
+                if (i == os.length) {
+                  return Center(
+                      child: OutlinedButton(
+                          onPressed: () {
+                            _limit += 50;
+                            _load();
+                          },
+                          child: const Text('عرض المزيد')));
+                }
                 final o = os[i];
                 return Card(
                   child: ListTile(

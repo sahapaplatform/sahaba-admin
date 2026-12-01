@@ -23,7 +23,7 @@ class _OverviewPageState extends State<OverviewPage> {
       _f = () async {
         final r = await Future.wait([
           Api.i.list('restaurants'),
-          Api.i.list('orders', query: {'limit': '200'}),
+          Api.i.list('orders', query: {'limit': '200', 'compact': '1'}),
           Api.i.list('subscriptions'),
         ]);
         return {'restaurants': r[0], 'orders': r[1], 'subs': r[2]};

@@ -34,24 +34,28 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   void _load() {
     setState(() {
       _f = () async {
-        final r = await Future.wait<dynamic>([
-          Api.i.get('governorates'),
-          Api.i.list('restaurants'),
-          Api.i.list('subscriptions'),
-          Api.i.list('plans'),
-          Api.i.list('areas'),
-          Api.i.list('items'),
-          Api.i.list('food-categories').catchError((_) => <Map<String, dynamic>>[]),
-          Api.i.get('restaurant-food-categories').catchError((_) => <String, dynamic>{'links': []}),
-          Api.i.list('store-types').catchError((_) => <Map<String, dynamic>>[]),
-        ]);
-        List<Map<String, dynamic>> l(int i) => (r[i] as List).cast<Map<String, dynamic>>();
-        final data = RestaurantsData(l(1), l(2), l(3),
-            ((r[0] as Map)['governorates'] as List).cast<Map<String, dynamic>>(), l(4),
-            itemCount: RestaurantsData.countBy(l(5)),
+        // One request for everything this screen needs (was 9 parallel calls, one of which
+        // downloaded every menu item just to count them).
+        final b = await Api.i.get('bundle', query: {
+          'names': 'governorates,restaurants,subscriptions,plans,areas,items-count,food-categories,restaurant-food-categories,store-types'
+        }) as Map;
+        List<Map<String, dynamic>> l(String k, {bool must = true}) {
+          final v = b[k];
+          if (v == null) {
+            if (must) throw ApiException('network', 0);
+            return <Map<String, dynamic>>[];
+          }
+          final m = v as Map;
+          final list = (m['items'] ?? m[k] ?? m['links'] ?? m['governorates'] ?? const []) as List;
+          return list.cast<Map<String, dynamic>>();
+        }
+        final counts = ((b['items-count'] as Map?)?['counts'] as Map?) ?? const {};
+        final data = RestaurantsData(l('restaurants'), l('subscriptions'), l('plans'),
+            l('governorates'), l('areas'),
+            itemCount: {for (final e in counts.entries) '${e.key}': (e.value as num).toInt()},
             foodCats: RestaurantsData.buildFoodCats(
-                l(6), (((r[7] as Map)['links'] as List?) ?? const []).cast<Map<String, dynamic>>()),
-            storeTypes: l(8));
+                l('food-categories', must: false), l('restaurant-food-categories', must: false)),
+            storeTypes: l('store-types', must: false));
         _cache = data;
         return data;
       }();
