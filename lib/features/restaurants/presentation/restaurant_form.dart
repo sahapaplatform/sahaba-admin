@@ -177,6 +177,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                 ],
                     step: 1,
                     hint: 'الاسم والفرع والتليفون: البيانات اللي بتظهر للعميل في كل مكان.'),
+                _deliverySection(),
                 _Section('التصنيف', Icons.category_outlined, [
                   DropdownButtonFormField<String>(
                     initialValue: _types.any((t) => '${t['id']}' == _storeTypeId) ? _storeTypeId : null,
@@ -238,7 +239,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
                       ),
                     ),
                 ],
-                    step: 2,
+                    step: 3,
+                    collapsed: !isNew,
                     hint: 'التصنيفات بتظهر على الكارت وفي صفحة المتجر، وهي الدواير اللي بتفلتر المتاجر في الرئيسية. مش هي أقسام المنتجات.'),
                 _Section('مكان المتجر', Icons.place_outlined, [
                   _f('المحافظة (مطلوب)', _gov, 'اكتب اسم المحافظة بنفسك.', hint: 'مثال: الإسكندرية', maxLength: 80),
@@ -249,13 +251,13 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: Text(
-                        'ملحوظة مهمة: ده عنوان المتجر المكتوب للعميل بس. ظهور المتجر في الرئيسية بيعتمد على نقطته على الخريطة ومدى التوصيل (القسم اللي بعده)، وعلى وجود أصناف في صفحته.',
+                        'ملحوظة مهمة: ده عنوان المتجر المكتوب للعميل بس. ظهور المتجر في الرئيسية بيعتمد على نقطته على الخريطة ومدى التوصيل (قسم "التوصيل والفلوس" اللي فوق)، وعلى وجود أصناف في صفحته.',
                         style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
                   ),
                 ],
-                    step: 3,
+                    step: 4,
+                    collapsed: !isNew,
                     hint: 'عنوان المتجر اللي بيظهر للعميل في صفحة المتجر.'),
-                _deliverySection(),
                 _Section('الصور', Icons.image_outlined, [
                   _label('الشعار (اللوجو)', 'صورة مربعة بتظهر جنب اسم المتجر. بتتضغط تلقائيا.'),
                   ImageField(
@@ -275,6 +277,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   const SizedBox(height: 10),
                 ],
                     step: 5,
+                    collapsed: !isNew,
                     hint: 'صور المتجر. بتتضغط تلقائيا قبل الرفع.'),
                 _Section('على كارت المتجر', Icons.local_offer_outlined, [
                   _sub('الشارة'),
@@ -341,6 +344,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   ),
                 ],
                     step: 6,
+                    collapsed: !isNew,
                     hint: 'الشارة والإعلان: حاجتين بيظهروا على كارت المتجر في الرئيسية وفي صفحة المتجر. الاتنين اختياريين.'),
               ]),
             ),

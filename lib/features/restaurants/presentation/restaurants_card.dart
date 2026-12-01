@@ -6,7 +6,6 @@ extension on _RestaurantsPageState {
     final custOpen = r['customer_open'] == true;
     final typeName = d.typeNameOf(r);
     final place = d.place(r);
-    final phone = '${r['phone'] ?? ''}';
     final subText = s == null
         ? 'مفيش اشتراك'
         : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}';
@@ -30,13 +29,15 @@ extension on _RestaurantsPageState {
               const Icon(Icons.chevron_left, color: Colors.grey),
             ]),
             const SizedBox(height: 8),
-            _info(Icons.category_outlined, typeName == null ? 'مفيش تصنيف رئيسي' : 'التصنيف الرئيسي: $typeName',
-                color: typeName == null ? Colors.orange.shade800 : null),
-            d.catsOf(r).isEmpty
-                ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
-                : _info(Icons.fastfood_outlined, d.catsOf(r).join('  •  ')),
-            if (phone.isNotEmpty) _info(Icons.phone_outlined, phone, ltr: true),
-            if (place.isNotEmpty) _info(Icons.place_outlined, place),
+            // سطر واحد مجمع: التصنيف الرئيسي + تنبيه لو ناقص + المكان. التليفون والتصنيفات
+            // الفرعية اتشالوا من الكارت (موجودين في صفحة التفاصيل) عشان القايمة تبقى خفيفة.
+            _info(Icons.category_outlined,
+                [
+                  if (typeName != null) typeName else 'مفيش تصنيف رئيسي',
+                  if (d.catsOf(r).isEmpty) 'مفيش تصنيف فرعي',
+                  if (place.isNotEmpty) place,
+                ].join('  •  '),
+                color: (typeName == null || d.catsOf(r).isEmpty) ? Colors.orange.shade800 : null),
             _info(Icons.workspace_premium_outlined, subText,
                 color: expired ? Colors.red.shade800 : null),
             if (r['is_partner'] == true || r['delivery_by'] == 'sahaba')
