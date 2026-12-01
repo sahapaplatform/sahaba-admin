@@ -131,6 +131,13 @@ extension on _RestaurantsPageState {
                   : _info(Icons.place_outlined, '${r['lat']}, ${r['lng']}', ltr: true),
               _info(Icons.delivery_dining_outlined,
                   'سعر ثابت ${r['delivery_base_fee'] ?? 0} ج.م + ${r['delivery_per_km'] ?? 0} ج.م للكيلو'),
+              _info(Icons.handshake_outlined,
+                  r['is_partner'] == true
+                      ? 'متجر شريك: التوصيل بواسطة سحابة، وسحابة بتقبض من العميل وبتدفع للمتجر آخر الشهر'
+                      : r['delivery_by'] == 'sahaba'
+                          ? 'التوصيل بواسطة سحابة: المندوب بيدفع للمتجر ثمن الأكل عند الاستلام ورسوم التوصيل بتاعتنا'
+                          : 'التوصيل بواسطة المتجر: بيوصّل بنفسه وبيحاسب العميل',
+                  color: r['is_partner'] == true || r['delivery_by'] == 'sahaba' ? kBrand : null),
               _info(Icons.social_distance_outlined, 'أقصى مسافة توصيل: ${r['delivery_max_km'] ?? '-'} كم'),
             ]),
             card('التصنيف', [

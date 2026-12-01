@@ -39,6 +39,10 @@ extension on _RestaurantsPageState {
             if (place.isNotEmpty) _info(Icons.place_outlined, place),
             _info(Icons.workspace_premium_outlined, subText,
                 color: expired ? Colors.red.shade800 : null),
+            if (r['is_partner'] == true || r['delivery_by'] == 'sahaba')
+              _info(Icons.handshake_outlined,
+                  r['is_partner'] == true ? 'شريك: التوصيل والتحصيل بواسطة سحابة' : 'التوصيل بواسطة سحابة',
+                  color: kBrand),
             if (r['archived_at'] == null) _warnChips(d, r),
             if (!custOpen && r['archived_at'] == null)
               _info(Icons.visibility_off_outlined, 'مقفول عند العميل', color: Colors.red.shade800),
