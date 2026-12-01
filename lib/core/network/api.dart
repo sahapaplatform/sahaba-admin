@@ -200,7 +200,7 @@ class Api {
   // GET cache: identical reads share one request and reuse the answer briefly.
   // Reference data (places, plans) lives longer; any write clears everything.
   final Map<String, ({DateTime at, Future<dynamic> f})> _cache = {};
-  static const _stable = {'governorates', 'areas', 'plans'};
+  static const _stable = {'governorates', 'areas', 'plans', 'store-types'};
 
   void clearCache() => _cache.clear();
 
@@ -328,8 +328,12 @@ class Api {
 
   /// Uploads image bytes to the menu-media bucket and returns the public URL.
   /// Uploads a category image (no restaurant): compressed client-side by the caller.
-  Future<String> uploadCategoryImage(String ext, List<int> bytes) async {
-    final j = await _req('POST', 'uploads', body: {'kind': 'food-categories', 'ext': ext}) as Map;
+  Future<String> uploadCategoryImage(String ext, List<int> bytes) =>
+      uploadPublicImage('food-categories', ext, bytes);
+
+  /// صورة عامة مش مربوطة بمطعم (تصنيفات الأكل، أنواع المتاجر).
+  Future<String> uploadPublicImage(String kind, String ext, List<int> bytes) async {
+    final j = await _req('POST', 'uploads', body: {'kind': kind, 'ext': ext}) as Map;
     final r = await http.put(Uri.parse(j['upload_url'] as String),
         headers: {'content-type': j['content_type'] as String, 'x-upsert': 'true'}, body: bytes);
     if (r.statusCode >= 300) throw ApiException('UPLOAD_FAILED', r.statusCode);

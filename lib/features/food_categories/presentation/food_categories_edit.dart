@@ -16,6 +16,16 @@ extension on _FoodCategoriesPageState {
     DateTime? ends = src?['ends_at'] == null ? null : DateTime.tryParse('${src!['ends_at']}')?.toLocal();
     String imageUrl = '${src?['image_url'] ?? ''}';
     String? parentId = src?['parent_id'] as String?;
+    // نوع المتجر اللي التصنيف تابع له. الافتراضي: \"مطاعم\" (أو أول نوع) لتصنيف جديد.
+    String? storeTypeId = src?['store_type_id'] as String?;
+    if (storeTypeId == null || !_types.any((t) => '${t['id']}' == storeTypeId)) {
+      final rest = _types.where((t) => t['slug'] == 'restaurants');
+      storeTypeId = rest.isNotEmpty
+          ? '${rest.first['id']}'
+          : _types.isNotEmpty
+              ? '${_types.first['id']}'
+              : null;
+    }
     bool uploading = false;
 
     // الـ slug بيتبع الاسم لوحده طول ما المستخدم مكتبش فيه بإيده. لو كتب فيه، بنسيبه له.
@@ -212,6 +222,19 @@ extension on _FoodCategoriesPageState {
                     onChanged: (v) => set(() => parentId = v),
                   ),
                   _FoodCategoriesPageState._h('لو التصنيف ده فرع من تصنيف أكبر، اختار الرئيسي هنا (زي "بيتزا" تابعة لـ "إيطالي"). سيبه "لا" لو ده تصنيف مستقل - وده الأغلب. التابع بيظهر في كاروسيل الرئيسية لوحده زي أي تصنيف، والربط ده للتنظيم بس.'),
+                  DropdownButtonFormField<String>(
+                    initialValue: _types.any((t) => '${t['id']}' == storeTypeId) ? storeTypeId : null,
+                    decoration: const InputDecoration(labelText: 'تابع لنوع المتجر'),
+                    items: [
+                      for (final t in _types)
+                        DropdownMenuItem(
+                            value: '${t['id']}',
+                            child: Text(
+                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}')),
+                    ],
+                    onChanged: (v) => set(() => storeTypeId = v),
+                  ),
+                  _FoodCategoriesPageState._h('التصنيف ده بيتبع نوع متجر واحد (مطاعم، صيدليات...). ميتربطش بمتاجر من نوع تاني، وبيظهر للعميل جوه صفحة النوع ده لما كروت الأنواع تتفعّل. الأنواع بتتظبط من شاشة "أنواع المتاجر".'),
                   TextField(
                       controller: slug,
                       textDirection: TextDirection.ltr,
@@ -301,6 +324,7 @@ extension on _FoodCategoriesPageState {
       'image_alt': alt.text.trim().isEmpty ? null : alt.text.trim(),
       'color': color.text.trim().isEmpty ? null : color.text.trim().toUpperCase(),
       'parent_id': parentId,
+      'store_type_id': storeTypeId,
       'sort_order': int.tryParse(sort.text.trim()) ?? 0,
       'starts_at': starts?.toUtc().toIso8601String(),
       'ends_at': ends?.toUtc().toIso8601String(),

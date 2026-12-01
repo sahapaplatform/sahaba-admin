@@ -24,7 +24,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late final _logo = TextEditingController(text: widget.r?['logo_url'] as String? ?? '');
   late final _cover = TextEditingController(text: widget.r?['cover_url'] as String? ?? '');
   late final _branch = TextEditingController(text: widget.r?['branch_name'] as String? ?? '');
-  late final _storeType = TextEditingController(text: widget.r?['store_type'] as String? ?? '');
   late final _cuisine = TextEditingController(text: widget.r?['cuisine'] as String? ?? '');
   late final _dtMin = TextEditingController(text: '${widget.r?['delivery_time_min'] ?? ''}');
   late final _dtMax = TextEditingController(text: '${widget.r?['delivery_time_max'] ?? ''}');
@@ -53,6 +52,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
   final _coverPend = PendingImage();
   bool _busy = false;
   List<Map<String, dynamic>> _cats = [];
+  List<Map<String, dynamic>> _types = [];
+  String? _storeTypeId;
   final Set<String> _catSel = {};
   Set<String> _catOrig = {};
   late bool _bOn;
@@ -81,6 +82,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
 
   Future<void> _loadCats() async {
     try {
+      final types = await Api.i.list('store-types').catchError((_) => <Map<String, dynamic>>[]);
       final cats = await Api.i.list('food-categories');
       var sel = <String>{};
       if (widget.r != null) {
@@ -89,6 +91,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
       }
       if (mounted) {
         setState(() {
+          _types = types;
+          _storeTypeId ??= widget.r?['store_type_id'] as String? ?? _defaultTypeId();
           _cats = cats;
           _catSel
             ..clear()
@@ -98,6 +102,18 @@ class _RestaurantFormState extends State<RestaurantForm> {
       }
     } catch (_) {}
   }
+
+  /// النوع الافتراضي لمطعم جديد: \"مطاعم\" لو موجود، وإلا أول نوع بالترتيب.
+  String? _defaultTypeId() {
+    if (_types.isEmpty) return null;
+    final rest = _types.where((t) => t['slug'] == 'restaurants');
+    return '${(rest.isNotEmpty ? rest.first : _types.first)['id']}';
+  }
+
+  /// تصنيفات الأكل التابعة لنوع المتجر المختار بس.
+  List<Map<String, dynamic>> get _visCats => _cats
+      .where((c) => _storeTypeId == null || '${c['store_type_id'] ?? ''}' == _storeTypeId)
+      .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -164,9 +180,28 @@ class _RestaurantFormState extends State<RestaurantForm> {
                   ),
                   _f('التليفون', _phone, 'اختياري. رقم المطعم اللي بيظهر للعميل للتواصل.',
                       ltr: true, kb: TextInputType.phone),
-                  _f('نوع المتجر (اختياري - مؤجلة)', _storeType,
-                      'اختياري، ولسه مؤجلة: الخانة دي داخلية في الأدمن ومش بتظهر للعميل في أي مكان دلوقتي، لا على كارت المطعم ولا في صفحة المطعم. اللي العميل بيشوفه هو تصنيفات الأكل في القسم اللي تحت. هنستخدم نوع المتجر لما نضيف ماركت وصيدلية، وساعتها لكل نوع هيبقى كارت لوحده في الرئيسية. سيبها فاضية عادي.',
-                      maxLength: 40, hint: 'مثال: مطعم'),
+                  DropdownButtonFormField<String>(
+                    initialValue: _types.any((t) => '${t['id']}' == _storeTypeId) ? _storeTypeId : null,
+                    decoration: const InputDecoration(labelText: 'نوع المتجر (مطلوب)'),
+                    items: [
+                      for (final t in _types)
+                        DropdownMenuItem(
+                            value: '${t['id']}',
+                            child: Text(
+                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}')),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() {
+                              _storeTypeId = v;
+                              // شيل من الاختيارات أي تصنيف مش تابع للنوع الجديد
+                              final allowed = _visCats.map((c) => '${c['id']}').toSet();
+                              _catSel.retainWhere((id) => allowed.contains(id));
+                            }),
+                  ),
+                  _h('النوع اللي المتجر ده تابع له (مطعم، صيدلية، سوبر ماركت...). بيحدد تصنيفات الأكل اللي تقدر تختارها في القسم اللي تحت، ومستقبلاً بيحدد المتجر يظهر جوه كارت أنهي نوع في الرئيسية. الأنواع نفسها بتتظبط من شاشة "أنواع المتاجر" في المنيو الجانبي.'),
+                  if ('${widget.r?['store_type'] ?? ''}'.trim().isNotEmpty)
+                    _h('ملاحظة قديمة مكتوبة بالنص: "${widget.r?['store_type']}" - مش بتظهر للعميل ومش مستخدمة، النوع الحقيقي هو اللي فوق.'),
                 ],
                     step: 1,
                     hint: 'الاسم والرابط والفرع والتليفون: البيانات اللي بتظهر للعميل في كل مكان.'),
@@ -192,6 +227,12 @@ class _RestaurantFormState extends State<RestaurantForm> {
                       child: Text('لسه مفيش تصنيفات. ضيفها من شاشة "تصنيفات الأكل" في المنيو الجانبي وبعدين ارجع اختار منها هنا.',
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     )
+                  else if (_visCats.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('مفيش تصنيفات أكل تابعة لنوع المتجر ده لسه. ضيفها من شاشة "تصنيفات الأكل" واختار لها نفس النوع.',
+                          style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                    )
                   else
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -199,7 +240,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final c in _cats)
+                          for (final c in _visCats)
                             FilterChip(
                               selected: _catSel.contains('${c['id']}'),
                               onSelected: _busy

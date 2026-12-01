@@ -123,6 +123,7 @@ extension on _RestaurantsPageState {
               ),
             card('معلومات المطعم', [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
+              _info(Icons.category_outlined, 'نوع المتجر: ${d.typeNameOf(r) ?? 'مش محدد'}'),
               d.catsOf(r).isEmpty
                   ? _info(Icons.fastfood_outlined, 'مفيش تصنيف أكل (اختاره من تعديل المطعم)', color: Colors.orange.shade800)
                   : _info(Icons.fastfood_outlined, 'تصنيفات الأكل: ${d.catsOf(r).join('، ')}'),

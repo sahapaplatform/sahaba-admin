@@ -21,6 +21,17 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
   Map<String, int> _counts = {};
   List<Map<String, dynamic>> _list = [];
   List<Map<String, dynamic>> _govs = [];
+  List<Map<String, dynamic>> _types = [];
+  String? _typeFilter;
+
+  /// اسم نوع المتجر اللي التصنيف تابع له (زي \"مطاعم\").
+  String _typeName(Map<String, dynamic> c) {
+    final id = '${c['store_type_id'] ?? ''}';
+    for (final t in _types) {
+      if ('${t['id']}' == id) return '${t['name_ar'] ?? t['name_en'] ?? ''}';
+    }
+    return '';
+  }
 
   @override
   void initState() {
@@ -44,6 +55,9 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     Api.i.get('governorates').then((j) {
       final gs = ((j as Map)['governorates'] as List).cast<Map<String, dynamic>>();
       if (mounted) setState(() => _govs = gs);
+    }).catchError((_) {});
+    Api.i.list('store-types').then((ts) {
+      if (mounted) setState(() => _types = ts);
     }).catchError((_) {});
   }
 
@@ -123,20 +137,37 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
             builder: (list) {
               _list = list;
               if (list.isEmpty) return emptyPage('مفيش تصنيفات أكل لسه');
+              final shown = list.where((c) => _typeFilter == null || '${c['store_type_id'] ?? ''}' == _typeFilter).toList();
               return ListView(padding: pagePad(context), children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'دي الدايرات اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المطاعم (زي طلبات). مش هي أقسام المنيو (مشروبات، سندوتشات...) جوه كل مطعم - دي من شاشة "المنيو" تحت "أقسام المنيو". ربط المطاعم بالتصنيفات بيتعمل من فورم المطعم.',
+                      'دي الدايرات اللي بتظهر في كاروسيل الرئيسية عند العميل وبتفلتر المطاعم (زي طلبات). مش هي أقسام المنيو (مشروبات، سندوتشات...) جوه كل مطعم - دي من شاشة "المنيو" تحت "أقسام المنيو". ربط المطاعم بالتصنيفات بيتعمل من فورم المطعم. كل تصنيف بيتبع نوع متجر واحد (مطاعم، صيدليات...) من شاشة "أنواع المتاجر".',
                       style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
-                for (final c in list)
+                if (_types.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      FilterChip(
+                          label: const Text('كل الأنواع'),
+                          selected: _typeFilter == null,
+                          onSelected: (_) => setState(() => _typeFilter = null)),
+                      for (final t in _types)
+                        FilterChip(
+                            label: Text('${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}'),
+                            selected: _typeFilter == '${t['id']}',
+                            onSelected: (_) => setState(() => _typeFilter = '${t['id']}')),
+                    ]),
+                  ),
+                for (final c in shown)
                   Card(
                     child: ResTile(
                       leading: _avatar(c),
                       title: Text('${c['label']}', style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
                         [
+                          if (_typeName(c).isNotEmpty) 'النوع: ${_typeName(c)}',
                           if ('${c['name_ar'] ?? ''}' != '${c['label']}' && '${c['name_ar'] ?? ''}'.isNotEmpty)
                             'عرض: ${c['name_ar']}',
                           if ('${c['name_en'] ?? ''}'.isNotEmpty) '${c['name_en']}',

@@ -11,6 +11,7 @@ import '../features/overview/presentation/overview_page.dart';
 import '../features/payments/presentation/payments_page.dart';
 import '../features/plans/presentation/plans_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
+import '../features/store_types/presentation/store_types_page.dart';
 import '../features/zones/presentation/zones_page.dart';
 
 /// One screen of the admin: URL path, menu title, icon and page builder.
@@ -28,6 +29,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('orders', 'الطلبات', Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
   AppRoute('restaurants', 'المطاعم', Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
   AppRoute('menu', 'المنيو', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
+  AppRoute('store-types', 'أنواع المتاجر', Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
   AppRoute('food-categories', 'تصنيفات الأكل', Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
   AppRoute('modifiers', 'إضافات المنيو', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
   AppRoute('coupons', 'الكوبونات', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),

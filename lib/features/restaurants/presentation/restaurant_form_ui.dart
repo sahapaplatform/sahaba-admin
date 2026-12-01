@@ -10,6 +10,12 @@ extension on _RestaurantFormState {
     final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
     return lum > 160 ? '#222222' : '#FFFFFF';
   }
+  /// سطر شرح صغير تحت أي حقل، بنفس ستايل باقي فورمز الأدمن
+  Widget _h(String t) => Padding(
+        padding: const EdgeInsets.only(top: 3, bottom: 12),
+        child: Text(t, style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700)),
+      );
+
   Widget _f(String l, TextEditingController c, String help,
       {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
       Padding(

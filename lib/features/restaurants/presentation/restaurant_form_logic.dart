@@ -34,6 +34,10 @@ extension on _RestaurantFormState {
       toast(context, 'اكتب المحافظة', error: true);
       return;
     }
+    if (_types.isNotEmpty && _storeTypeId == null) {
+      toast(context, 'اختار نوع المتجر', error: true);
+      return;
+    }
     final tMin = int.tryParse(_dtMin.text.trim());
     final tMax = int.tryParse(_dtMax.text.trim());
     if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
@@ -93,7 +97,7 @@ extension on _RestaurantFormState {
       'branch_chip_font_weight': _chipWeight,
       'branch_chip_text_color': chipFg,
       'branch_chip_bg_color': finalChipBg,
-      'store_type': nz(_storeType),
+      'store_type_id': _storeTypeId,
       'cuisine': nz(_cuisine),
       'delivery_time_min': tMin,
       'delivery_time_max': tMax,
