@@ -103,7 +103,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         _limit = 20;
                       })),
               SizedBox(
-                width: 190,
+                width: 215,
                 child: DropdownButtonFormField<String>(
                   initialValue: _status,
                   isExpanded: true,
@@ -112,7 +112,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                     DropdownMenuItem(value: 'all', child: Text('الكل')),
                     DropdownMenuItem(value: 'open', child: Text('شغال عند العميل')),
                     DropdownMenuItem(value: 'closed', child: Text('مقفول عند العميل')),
-                    DropdownMenuItem(value: 'expired', child: Text('منتهي الاشتراك')),
+                    DropdownMenuItem(value: 'expired', child: Text('بدون اشتراك أو منتهي')),
                   ],
                   onChanged: (v) => setState(() {
                     _status = v ?? 'all';
