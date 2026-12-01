@@ -189,7 +189,8 @@ bool storeMatches(Map<String, dynamic> r, String q) {
   final t = q.trim().toLowerCase();
   if (t.isEmpty) return true;
   final digits = t.startsWith('#') ? t.substring(1) : t;
-  if (RegExp(r'^\d+$').hasMatch(digits) && '${r['short_no']}' == digits) return true;
+  // رقم قصير (لحد 4 أرقام) = رقم متجر بالظبط، ومايتخلطش مع التليفون أو الاسم.
+  if (RegExp(r'^\d{1,4}$').hasMatch(digits)) return '${r['short_no']}' == digits;
   return '${r['name'] ?? ''}'.toLowerCase().contains(t) || '${r['phone'] ?? ''}'.contains(t);
 }
 
