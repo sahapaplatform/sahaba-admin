@@ -104,8 +104,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
   /// النوع الافتراضي لمطعم جديد: \"مطاعم\" لو موجود، وإلا أول نوع بالترتيب.
   String? _defaultTypeId() {
     if (_types.isEmpty) return null;
-    final rest = _types.where((t) => t['slug'] == 'restaurants');
-    return '${(rest.isNotEmpty ? rest.first : _types.first)['id']}';
+    return '${_types.first['id']}';
   }
 
   /// تصنيفات الأكل التابعة لنوع المتجر المختار بس.

@@ -97,9 +97,6 @@ extension on _RestaurantsPageState {
               const SizedBox(width: 8),
               _pill(statusText, statusColor),
             ]),
-            const SizedBox(height: 4),
-            Text('sahabah.vercel.app/${r['slug']}',
-                textDirection: TextDirection.ltr, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
             if (!archived && d.warnings(r).isNotEmpty)
               Container(
                 width: double.infinity,

@@ -18,12 +18,7 @@ extension on _FoodCategoriesPageState {
     // نوع المتجر اللي التصنيف تابع له. الافتراضي: \"مطاعم\" (أو أول نوع) لتصنيف جديد.
     String? storeTypeId = src?['store_type_id'] as String?;
     if (storeTypeId == null || !_types.any((t) => '${t['id']}' == storeTypeId)) {
-      final rest = _types.where((t) => t['slug'] == 'restaurants');
-      storeTypeId = rest.isNotEmpty
-          ? '${rest.first['id']}'
-          : _types.isNotEmpty
-              ? '${_types.first['id']}'
-              : null;
+      storeTypeId = _types.isNotEmpty ? '${_types.first['id']}' : null;
     }
     bool uploading = false;
 
