@@ -207,7 +207,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
               width: 460,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _DSection('الخصم', Icons.local_offer_outlined, step: 1, children: [
+                  _DSection('الخصم', Icons.local_offer_outlined, [
                     if (isNew) ...[
                       const Text('يشمل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
@@ -250,10 +250,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       ],
                       onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
                     ),
-                  ]),
-                  _DSection('المنتجات', Icons.restaurant_menu_outlined, step: 2,
-                      hint: 'اختار منتجات معينة يتطبق عليها الخصم، أو خلّيه على كل المنتجات. في الأوردر الخصم بيتحسب على الأصناف المختارة بس.',
-                      children: [
+                  ], step: 1),
+                  _DSection('المنتجات', Icons.restaurant_menu_outlined, [
                         if (rid == null)
                           const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12.5))
                         else ...[
@@ -310,10 +308,9 @@ class _DiscountsPageState extends State<DiscountsPage> {
                             ],
                           ],
                         ],
-                      ]),
-                  _DSection('الشروط', Icons.rule_outlined, collapsed: true,
-                      hint: 'شروط اختيارية: حد أدنى لإجمالي الأصناف عشان الخصم يتطبق، وحد أقصى لمبلغ الخصم في الطلب الواحد، ومواعيد بداية ونهاية.',
-                      children: [
+                      ], step: 2,
+                      hint: 'اختار منتجات معينة يتطبق عليها الخصم، أو خلّيه على كل المنتجات. في الأوردر الخصم بيتحسب على الأصناف المختارة بس.'),
+                  _DSection('الشروط', Icons.rule_outlined, [
                         TextField(
                           controller: minOrder,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -327,10 +324,9 @@ class _DiscountsPageState extends State<DiscountsPage> {
                         const SizedBox(height: 6),
                         when('يبدأ', starts, (v) => starts = v),
                         when('ينتهي', ends, (v) => ends = v),
-                      ]),
-                  _DSection('الشارة', Icons.style_outlined, collapsed: true,
-                      hint: 'نص الشارة هو اللي العميل بيقراه على كارت المتجر وصفحته. فاضي = نص تلقائي من قيمة الخصم.',
-                      children: [
+                      ], collapsed: true,
+                      hint: 'شروط اختيارية: حد أدنى لإجمالي الأصناف عشان الخصم يتطبق، وحد أقصى لمبلغ الخصم في الطلب الواحد، ومواعيد بداية ونهاية.'),
+                  _DSection('الشارة', Icons.style_outlined, [
                         TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
                         TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
                         const SizedBox(height: 10),
@@ -346,7 +342,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
                           onChanged: () => set(() {}),
                         ),
-                      ]),
+                      ], collapsed: true,
+                      hint: 'نص الشارة هو اللي العميل بيقراه على كارت المتجر وصفحته. فاضي = نص تلقائي من قيمة الخصم.'),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
               ),
