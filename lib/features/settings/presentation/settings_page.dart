@@ -1,13 +1,25 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 
-/// شاشة "رسوم العميل" (الإعدادات): رسوم الخدمة اللي بتدفعها العميلة في الـ checkout — دخل سحابة المباشر.
+/// شاشة "رسوم العميل" (الإعدادات): رسوم الخدمة اللي بيدفعها العميل في الـ checkout — دخل سحابة المباشر.
+/// افتراضي عام + صفوف تجاوز لمحافظات معينة (المحافظة بتتحدد من المتجر اللي بيتطلب منه، db/016).
 /// رسوم بوابة الدفع والضريبة بتتعيّن لكل متجر من فورمه بس (قسم التوصيل والفلوس)، مش من هنا (قرار أحمد 2026-12-02).
-/// الداتا: GET/PUT admin/settings (جدول platform_settings، db/015).
+/// الداتا: GET/PUT admin/settings (جدول platform_settings، db/015+016) + GET admin/governorates.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
   State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _GovFeeRow {
+  int? govId;
+  final pct = TextEditingController();
+  final fixed = TextEditingController();
+  void dispose() {
+    pct.dispose();
+    fixed.dispose();
+  }
 }
 
 class _SettingsPageState extends State<SettingsPage> {
@@ -15,37 +27,62 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
+  final List<_GovFeeRow> _rows = [];
+  List<Map<String, dynamic>> _govs = [];
 
   @override
   void initState() {
     super.initState();
     _load();
+    Api.i.get('governorates').then((j) {
+      if (mounted) {
+        setState(() => _govs = ((j as Map)['governorates'] as List).cast<Map<String, dynamic>>());
+      }
+    }).catchError((_) {});
   }
 
   @override
   void dispose() {
-    for (final c in [_custPct, _custFixed]) {
-      c.dispose();
+    _custPct.dispose();
+    _custFixed.dispose();
+    for (final r in _rows) {
+      r.dispose();
     }
     super.dispose();
   }
 
   void _load() => setState(() => _f = Api.i.get('settings'));
 
-  static String _v(Map<String, TextEditingController> m, String k) => m[k]!.text.trim();
+  static bool _validNum(String t) => t.isNotEmpty && num.tryParse(t) != null && num.parse(t) >= 0;
 
-  Future<void> _save(Map<String, TextEditingController> m) async {
+  Future<void> _save() async {
     if (_busy) return;
-    for (final e in m.entries) {
-      final t = e.value.text.trim();
-      if (t.isEmpty || num.tryParse(t) == null || num.parse(t) < 0) {
-        toast(context, 'راجع الأرقام: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+    if (!_validNum(_custPct.text.trim()) || !_validNum(_custFixed.text.trim())) {
+      toast(context, 'راجع الأرقام: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+      return;
+    }
+    final seen = <int>{};
+    for (final r in _rows) {
+      if (r.govId == null || !_validNum(r.pct.text.trim()) || !_validNum(r.fixed.text.trim())) {
+        toast(context, 'كمّل كل صف محافظة: المحافظة + النسبة + الثابت', error: true);
+        return;
+      }
+      if (!seen.add(r.govId!)) {
+        toast(context, 'نفس المحافظة متكررة في أكتر من صف', error: true);
         return;
       }
     }
     setState(() => _busy = true);
     try {
-      await Api.i.put('settings', {for (final e in m.entries) e.key: e.value.text.trim()});
+      final byGov = {
+        for (final r in _rows)
+          '${r.govId}': {'pct': r.pct.text.trim(), 'fixed': r.fixed.text.trim()},
+      };
+      await Api.i.put('settings', {
+        'fees.customer_pct': _custPct.text.trim(),
+        'fees.customer_fixed': _custFixed.text.trim(),
+        'fees.customer_by_gov': jsonEncode(byGov),
+      });
       if (mounted) toast(context, 'اتحفظت الإعدادات');
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -67,6 +104,41 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       );
 
+  Widget _govRow(int i) {
+    final r = _rows[i];
+    final taken = _rows.where((x) => x != r && x.govId != null).map((x) => x.govId).toSet();
+    final items = _govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        Expanded(
+          flex: 4,
+          child: DropdownButtonFormField<int>(
+            initialValue: r.govId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'المحافظة'),
+            items: [
+              for (final g in items)
+                DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}')),
+            ],
+            onChanged: (v) => setState(() => r.govId = v),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(flex: 3, child: numField(r.pct, 'النسبة %')),
+        const SizedBox(width: 10),
+        Expanded(flex: 3, child: numField(r.fixed, 'ثابت (ج.م)')),
+        IconButton(
+          onPressed: () => setState(() {
+            r.dispose();
+            _rows.removeAt(i);
+          }),
+          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -80,19 +152,24 @@ class _SettingsPageState extends State<SettingsPage> {
           builder: (j) {
             final rows = (j['settings'] as List).cast<Map>();
             final vals = {for (final r in rows) '${r['key']}': '${r['value']}'};
-            void fill(TextEditingController c, String k) {
-              if (c.text.isEmpty) c.text = (vals[k] ?? '0').replaceAll(RegExp(r'\.0+\$'), '');
+            if (_custPct.text.isEmpty) _custPct.text = vals['fees.customer_pct'] ?? '2';
+            if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
+            if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
+              try {
+                final m = jsonDecode(vals['fees.customer_by_gov']!) as Map;
+                m.forEach((k, v) {
+                  final r = _GovFeeRow()
+                    ..govId = int.tryParse('$k')
+                    ..pct.text = '${(v as Map)['pct'] ?? ''}'
+                    ..fixed.text = '${v['fixed'] ?? ''}';
+                  if (r.govId != null) _rows.add(r);
+                });
+              } catch (_) {}
             }
-
-            final m = <String, TextEditingController>{
-              'fees.customer_pct': _custPct,
-              'fees.customer_fixed': _custFixed,
-            };
-            m.forEach((k, c) => fill(c, k));
             return ListView(padding: pagePad(context, top: 16), children: [
               _card(
-                'رسوم الخدمة على العميل',
-                'بتتضاف للعميل في الـ checkout على كل طلب (أي طريقة دفع). دي دخل سحابة المباشر وملهاش أي علاقة بكشف حساب المتجر.',
+                'رسوم الخدمة على العميل (الافتراضي)',
+                'بتتضاف للعميل في الـ checkout على كل طلب (أي طريقة دفع). دي دخل سحابة المباشر وملهاش أي علاقة بكشف حساب المتجر. بتتطبق على أي محافظة ملهاش رسوم خاصة تحت.',
                 [
                   Row(children: [
                     Expanded(child: numField(_custPct, 'النسبة %')),
@@ -101,9 +178,21 @@ class _SettingsPageState extends State<SettingsPage> {
                   ]),
                 ],
               ),
+              _card(
+                'رسوم مختلفة لمحافظات معينة',
+                'لو عايز رسوم العميل تختلف من محافظة للتانية (مثلاً الإسكندرية غير القاهرة). الرسوم بتتحدد بمحافظة المتجر اللي العميل بيطلب منه، وأي محافظة مش موجودة هنا بتاخد الافتراضي اللي فوق.',
+                [
+                  for (var i = 0; i < _rows.length; i++) _govRow(i),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _rows.add(_GovFeeRow())),
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة محافظة'),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               FilledButton.icon(
-                onPressed: _busy ? null : () => _save(m),
+                onPressed: _busy ? null : _save,
                 icon: const Icon(Icons.save_outlined),
                 label: Text(_busy ? 'بيحفظ...' : 'حفظ الإعدادات'),
               ),
