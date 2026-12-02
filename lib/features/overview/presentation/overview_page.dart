@@ -42,32 +42,9 @@ class _OverviewPageState extends State<OverviewPage> {
     ]);
   }
 
-  Widget _stat(String label, String value, IconData icon, {Color? color, VoidCallback? onTap}) {
-    return SizedBox(
-      width: isNarrow(context) ? (MediaQuery.of(context).size.width - 38) / 2 : 230,
-      child: Card(
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              CircleAvatar(
-                backgroundColor: (color ?? kBrand).withValues(alpha: 0.12),
-                child: Icon(icon, color: color ?? kBrand),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
+  // الكارت المشترك في core/widgets (نفس الشكل اللي كان هنا، اتعمم عشان التقارير المالية تستخدمه)
+  Widget _stat(String label, String value, IconData icon, {Color? color, VoidCallback? onTap}) =>
+      StatCard(label: label, value: value, icon: icon, color: color, onTap: onTap);
 
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
   /// reload it and wait for the new data.

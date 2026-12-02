@@ -296,3 +296,41 @@ class RestaurantPicker extends StatelessWidget {
     );
   }
 }
+
+/// بطاقة رقم إحصائي (قيمة كبيرة + عنوان صغير + أيقونة). مشتركة بين الرئيسية والتقارير المالية -
+/// أي شاشة فيها ملخص أرقام تستخدمها بدل ما تخترع كارت جديد.
+class StatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback? onTap;
+  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color, this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: isNarrow(context) ? (MediaQuery.of(context).size.width - 38) / 2 : 230,
+      child: Card(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              CircleAvatar(
+                backgroundColor: (color ?? kBrand).withValues(alpha: 0.12),
+                child: Icon(icon, color: color ?? kBrand),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2,15 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../plans/presentation/billing_labels.dart';
 
-/// Accounts screen: what each restaurant owes, with a statement per restaurant.
+/// شاشة التقارير المالية: ملخص الشهر على مستوى المنصة (طلبات، عمولة، رسوم توصيل سحابة، مستحق للشركاء)
+/// + جدول المتاجر باتجاه واضح (ليك/عليك) وفلترة، والضغطة على متجر بتفتح كشف حسابه التفصيلي.
+/// الداتا من GET admin/billing?month=YYYY-MM (الدالة private.finance_overview، db/014).
 class BillingPage extends StatefulWidget {
   const BillingPage({super.key});
   @override
   State<BillingPage> createState() => _BillingPageState();
 }
 
+const kMonthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
 class _BillingPageState extends State<BillingPage> {
-  Future<List<Map<String, dynamic>>>? _f;
+  Future<Map<String, dynamic>>? _f;
+  late DateTime _month = () { final n = DateTime.now(); return DateTime(n.year, n.month, 1); }();
+  String _filter = 'all'; // all | due_to_us | due_to_them | partners
+
   @override
   void initState() {
     super.initState();
@@ -19,47 +26,138 @@ class _BillingPageState extends State<BillingPage> {
 
   void _load() => setState(() => _f = _fetch());
 
-  Future<List<Map<String, dynamic>>> _fetch() async {
+  Future<Map<String, dynamic>> _fetch() async {
     Api.i.clearCache();
-    final j = await Api.i.get('billing') as Map;
-    return (j['restaurants'] as List).cast<Map<String, dynamic>>();
+    final m = '${_month.year}-${'${_month.month}'.padLeft(2, '0')}-01';
+    return await Api.i.get('billing', query: {'month': m}) as Map<String, dynamic>;
   }
+
+  bool get _isCurrentMonth {
+    final n = DateTime.now();
+    return _month.year == n.year && _month.month == n.month;
+  }
+
+  void _shift(int d) => setState(() {
+        _month = DateTime(_month.year, _month.month + d, 1);
+        _load();
+      });
 
   Future<void> _open(Map<String, dynamic> r) async {
     await showDialog<void>(context: context, builder: (_) => _Statement(r));
     _load();
   }
 
+  /// اتجاه الرصيد من ناحيتك: موجب = المتجر مدين لك (ليك)، سالب = انت مدين للمتجر (عليك).
+  Widget _direction(num bal) {
+    final String t;
+    final Color c;
+    final num v;
+    if (bal > 0) {
+      t = 'ليك';
+      c = Colors.red.shade700;
+      v = bal;
+    } else if (bal < 0) {
+      t = 'عليك';
+      c = kBrand;
+      v = -bal;
+    } else {
+      t = 'متصفي';
+      c = Colors.black45;
+      v = 0;
+    }
+    return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
+      Text(money(v), style: TextStyle(fontWeight: FontWeight.bold, color: c)),
+    ]);
+  }
+
+  String _storeSubtitle(Map<String, dynamic> r) {
+    final parts = <String>[
+      '${r['plan_name'] ?? 'من غير اشتراك'}',
+      '${r['delivered_orders'] ?? 0} طلب الشهر ده',
+    ];
+    if (numOf(r['month_commission']) > 0) parts.add('عمولة ${money(r['month_commission'])}');
+    if (numOf(r['month_delivery_fees']) > 0) parts.add('توصيل سحابة ${money(r['month_delivery_fees'])}');
+    if (numOf(r['month_food_credit']) > 0) parts.add('أكل مجمع للمتجر ${money(r['month_food_credit'])}');
+    return parts.join(' • ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الحسابات والمستحقات', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24),
-        child: HelpText('كل متجر عليه رصيد: المبلغ اللي المتجر مدينه لك. بيزيد مع نسبة كل طلب يتسلّم ورسوم الاشتراك، وبينقص لما تسجل تسوية (فلوس استلمتها). المتاجر مترتبة بالأكتر مستحقات. اضغط على متجر لتشوف كشف حسابه بالتفصيل.'),
+      PageHeader('التقارير المالية', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث')]),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_right), tooltip: 'الشهر اللي فات'),
+          Expanded(
+              child: Center(
+                  child: Text('${kMonthsAr[_month.month - 1]} ${_month.year}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
+          IconButton(
+              onPressed: _isCurrentMonth ? null : () => _shift(1),
+              icon: const Icon(Icons.chevron_left),
+              tooltip: 'الشهر اللي بعده'),
+        ]),
       ),
       Expanded(
-        child: Loader<List<Map<String, dynamic>>>(
+        child: Loader<Map<String, dynamic>>(
           future: _f,
           onRetry: _load,
-          builder: (rs) => rs.isEmpty
-              ? emptyPage('مفيش متاجر')
-              : ListView(padding: pagePad(context, top: 8), children: [
-                  for (final r in rs)
-                    Card(
-                      child: ResTile(
-                        onTap: () => _open(r),
-                        leading: const Icon(Icons.receipt_long_outlined, color: kBrand),
-                        title: Text('${r['name']}${r['branch_name'] != null ? ' - ${r['branch_name']}' : ''}'),
-                        subtitle: Text('${r['plan_name'] ?? 'من غير اشتراك'} • ${kBillingTypes[r['billing_type']] ?? ''} • الشهر ده: ${money(r['month_total'])}'),
-                        actions: [
-                          Text(money(r['balance']),
-                              style: TextStyle(fontWeight: FontWeight.bold, color: numOf(r['balance']) > 0 ? Colors.red.shade700 : Colors.black54)),
-                          const Icon(Icons.chevron_left),
-                        ],
-                      ),
-                    ),
+          builder: (d) {
+            final t = (d['totals'] as Map).cast<String, dynamic>();
+            var rs = (d['restaurants'] as List).cast<Map<String, dynamic>>();
+            if (_filter == 'due_to_us') {
+              rs = rs.where((r) => numOf(r['balance']) > 0).toList();
+            } else if (_filter == 'due_to_them') {
+              rs = rs.where((r) => numOf(r['balance']) < 0).toList();
+            } else if (_filter == 'partners') {
+              rs = rs.where((r) => r['is_partner'] == true).toList();
+            }
+            return ListView(padding: pagePad(context, top: 8), children: [
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined),
+                StatCard(label: 'عمولة الطلبات (ليك)', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700),
+                StatCard(label: 'رسوم توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined),
+                StatCard(label: 'مستحق للشركاء (عليك)', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand),
+              ]),
+              if (numOf(t['subscription_fees']) > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
+                ),
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: HelpText(
+                    'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس أكل الشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Wrap(spacing: 8, children: [
+                  ChoiceChip(label: const Text('الكل'), selected: _filter == 'all', onSelected: (_) => setState(() => _filter = 'all')),
+                  ChoiceChip(label: const Text('مستحق لك'), selected: _filter == 'due_to_us', onSelected: (_) => setState(() => _filter = 'due_to_us')),
+                  ChoiceChip(label: const Text('مستحق للمتاجر'), selected: _filter == 'due_to_them', onSelected: (_) => setState(() => _filter = 'due_to_them')),
+                  ChoiceChip(label: const Text('الشركاء'), selected: _filter == 'partners', onSelected: (_) => setState(() => _filter = 'partners')),
                 ]),
+              ),
+              if (rs.isEmpty)
+                emptyPage(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
+              else
+                for (final r in rs)
+                  Card(
+                    child: ResTile(
+                      onTap: () => _open(r),
+                      leading: Icon(r['is_partner'] == true ? Icons.handshake_outlined : Icons.receipt_long_outlined, color: kBrand),
+                      title: Text('#${r['short_no']} ${r['name']}${r['branch_name'] != null ? ' - ${r['branch_name']}' : ''}'),
+                      subtitle: Text(_storeSubtitle(r)),
+                      actions: [
+                        _direction(numOf(r['balance'])),
+                        const Icon(Icons.chevron_left, color: Colors.grey),
+                      ],
+                    ),
+                  ),
+            ]);
+          },
         ),
       ),
     ]);
