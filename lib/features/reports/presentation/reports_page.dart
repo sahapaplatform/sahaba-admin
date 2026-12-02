@@ -58,7 +58,8 @@ class _ReportsPageState extends State<ReportsPage> {
   void initState() {
     super.initState();
     Api.i.list('restaurants').then((r) {
-      if (mounted) setState(() { _rs = r; _rid ??= r.isEmpty ? null : '${r.first['id']}'; });
+      // الافتراضي «كل المتاجر» — المتجر مطلوب بس لمبيعات الأصناف وبيتحدد عند فتحها.
+      if (mounted) setState(() { _rs = r; });
     }).catchError((_) {});
   }
 
@@ -71,6 +72,7 @@ class _ReportsPageState extends State<ReportsPage> {
   void _openReport(String key) => setState(() {
         _open = key;
         _f = null;
+        if (key == 'items' && _rid == null && _rs.isNotEmpty) _rid = '${_rs.first['id']}';
         if (_isApiReport) _load();
       });
 
