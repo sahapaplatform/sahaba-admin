@@ -127,7 +127,7 @@ extension on _RestaurantFormState {
             kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
-          child: Text('سيبها فاضية عشان ياخد الافتراضي العام من شاشة "الرسوم والضرائب" في الإعدادات.',
+          child: Text('سيبها فاضية = مفيش رسوم بوابة ولا ضريبة على المتجر ده.',
               style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
         ),
       ],

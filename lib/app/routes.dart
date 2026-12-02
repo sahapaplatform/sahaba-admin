@@ -44,7 +44,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('payments', 'المدفوعات', 'المالية', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
-  AppRoute('settings', 'الرسوم والضرائب', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
+  AppRoute('settings', 'رسوم العميل', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
 ];
 
 /// Index of the route for a URL path segment (0 when unknown).

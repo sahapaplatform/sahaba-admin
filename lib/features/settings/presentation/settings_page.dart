@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 
-/// شاشة "الرسوم والضرائب" (الإعدادات): كل نسب ومبالغ الرسوم والضريبة قابلة للتعديل من هنا.
-/// الافتراضي العام لكل المنصة، وأي متجر ممكن يتجاوز رسوم البوابة والضريبة من فورمه (قسم التوصيل والفلوس).
+/// شاشة "رسوم العميل" (الإعدادات): رسوم الخدمة اللي بتدفعها العميلة في الـ checkout — دخل سحابة المباشر.
+/// رسوم بوابة الدفع والضريبة بتتعيّن لكل متجر من فورمه بس (قسم التوصيل والفلوس)، مش من هنا (قرار أحمد 2026-12-02).
 /// الداتا: GET/PUT admin/settings (جدول platform_settings، db/015).
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -15,9 +15,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
-  final _gwPct = TextEditingController();
-  final _gwFixed = TextEditingController();
-  final _taxPct = TextEditingController();
 
   @override
   void initState() {
@@ -27,7 +24,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
-    for (final c in [_custPct, _custFixed, _gwPct, _gwFixed, _taxPct]) {
+    for (final c in [_custPct, _custFixed]) {
       c.dispose();
     }
     super.dispose();
@@ -73,7 +70,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الرسوم والضرائب', actions: [
+      PageHeader('رسوم العميل', actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       Expanded(
@@ -90,9 +87,6 @@ class _SettingsPageState extends State<SettingsPage> {
             final m = <String, TextEditingController>{
               'fees.customer_pct': _custPct,
               'fees.customer_fixed': _custFixed,
-              'fees.gateway_pct': _gwPct,
-              'fees.gateway_fixed': _gwFixed,
-              'tax.default_pct': _taxPct,
             };
             m.forEach((k, c) => fill(c, k));
             return ListView(padding: pagePad(context, top: 16), children: [
@@ -106,22 +100,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     Expanded(child: numField(_custFixed, 'مبلغ ثابت (ج.م)')),
                   ]),
                 ],
-              ),
-              _card(
-                'رسوم بوابة الدفع على المتجر (فيزا/محفظة)',
-                'بتتسجل على المتجر عند تسليم الطلب الإلكتروني وبتتجمع في كشف حسابه الشهري (وبتتخصم من مستحق الشريك). بتتحسب من فلوس الأكل بعد الخصم، نفس أساس العمولة. 0 + 0 = مفيش رسوم. ممكن تتجاوزها لمتجر معين من فورم المتجر.',
-                [
-                  Row(children: [
-                    Expanded(child: numField(_gwPct, 'النسبة %')),
-                    const SizedBox(width: 12),
-                    Expanded(child: numField(_gwFixed, 'مبلغ ثابت (ج.م)')),
-                  ]),
-                ],
-              ),
-              _card(
-                'الضريبة',
-                'النسبة الافتراضية للمتاجر اللي عليها ضريبة. العميل بيدفعها مع الطلب وبتروح للمتجر (للشريك بتتضاف للمستحق له). 0 = مفيش ضريبة. عيّنها لمتجر معين من فورم المتجر.',
-                [numField(_taxPct, 'النسبة الافتراضية %')],
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
