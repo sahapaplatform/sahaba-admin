@@ -70,6 +70,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
   String? _storeTypeId;
   final Set<String> _catSel = {};
   Set<String> _catOrig = {};
+  DateTime? _chipStart;
+  DateTime? _chipEnd;
+  DateTime? _planStart;
+  DateTime? _planEnd;
   late bool _bOn;
   bool _showPlan = false;
   String _deliveryBy = 'restaurant';
@@ -96,6 +100,10 @@ class _RestaurantFormState extends State<RestaurantForm> {
       _isPartner = r['is_partner'] == true;
       _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
       _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
+      _chipStart = DateTime.tryParse('${r['branch_chip_starts_at'] ?? ''}')?.toLocal();
+      _chipEnd = DateTime.tryParse('${r['branch_chip_ends_at'] ?? ''}')?.toLocal();
+      _planStart = DateTime.tryParse('${r['plan_badge_starts_at'] ?? ''}')?.toLocal();
+      _planEnd = DateTime.tryParse('${r['plan_badge_ends_at'] ?? ''}')?.toLocal();
     }
     _loadCats();
   }
@@ -298,8 +306,18 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     value: _showPlan,
                     onChanged: (v) => setState(() => _showPlan = v),
                   ),
+                  _dt('بداية شارة الباقة', _planStart,
+                      'من إمتى شارة الباقة تظهر للعميل (تاريخ ووقت). فاضية = تظهر فوراً لو المفتاح مفتوح.',
+                      (v) => _planStart = v),
+                  _dt('نهاية شارة الباقة', _planEnd,
+                      'إمتى شارة الباقة تختفي. فاضية = من غير نهاية.', (v) => _planEnd = v),
                   const SizedBox(height: 8),
                   _badgePreview(),
+                  _dt('بداية الشارة', _bStart,
+                      'من إمتى تبدأ تظهر للعميل (تاريخ ووقت). سيبها فاضية لو عايزها تظهر من دلوقتي.',
+                      (v) => _bStart = v),
+                  _dt('نهاية الشارة', _bEnd,
+                      'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
                   _f('نص الشارة بالعربي', _bAr,
                       'بيظهر جنب اسم المتجر. لو سيبته فاضي هتظهر كلمة "جديد". أقصى حاجة 20 حرف.',
                       maxLength: 20, onChanged: (_) => setState(() {}), hint: 'جديد'),
@@ -319,11 +337,6 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     bgPresets: const ['#E4570F', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
                     onChanged: () => setState(() {}),
                   ),
-                  _dt('بداية الشارة', _bStart,
-                      'من إمتى تبدأ تظهر للعميل (تاريخ ووقت). سيبها فاضية لو عايزها تظهر من دلوقتي.',
-                      (v) => _bStart = v),
-                  _dt('نهاية الشارة', _bEnd,
-                      'إمتى تختفي (تاريخ ووقت). سيبها فاضية لو مش عايزها تنتهي لوحدها.', (v) => _bEnd = v),
                   const Divider(height: 28),
                   _sub('الإعلان'),
                   BadgeStyleControls(
@@ -345,6 +358,11 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     defaultFgHex: _defaultChipFgHex,
                     onChanged: () => setState(() {}),
                   ),
+                  _dt('بداية الإعلان', _chipStart,
+                      'من إمتى الإعلان يظهر على الكارت (تاريخ ووقت). فاضية = يظهر فوراً.',
+                      (v) => _chipStart = v),
+                  _dt('نهاية الإعلان', _chipEnd,
+                      'إمتى الإعلان يختفي. فاضية = من غير نهاية.', (v) => _chipEnd = v),
                 ],
                     step: 6,
                     collapsed: !isNew,

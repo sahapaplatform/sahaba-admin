@@ -40,7 +40,7 @@ class MapPinPickerState extends State<MapPinPicker> {
             options: MapOptions(
               initialCenter: widget.point,
               initialZoom: 15,
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom),
               onPositionChanged: (cam, hasGesture) {
                 if (hasGesture) widget.onChanged(cam.center);
               },

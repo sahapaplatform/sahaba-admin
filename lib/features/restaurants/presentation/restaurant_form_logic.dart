@@ -59,9 +59,15 @@ extension on _RestaurantFormState {
       toast(context, 'أقل مبلغ للطلب: اكتب رقم صحيح (بالجنيه) أو سيبها فاضية', error: true);
       return;
     }
-    if (_bStart != null && _bEnd != null && !_bEnd!.isAfter(_bStart!)) {
-      toast(context, 'الشارة: وقت النهاية لازم يكون بعد وقت البداية', error: true);
-      return;
+    for (final p in [
+      [_bStart, _bEnd, 'الشارة'],
+      [_chipStart, _chipEnd, 'الإعلان'],
+      [_planStart, _planEnd, 'شارة الباقة'],
+    ]) {
+      if (p[0] != null && p[1] != null && !(p[1] as DateTime).isAfter(p[0] as DateTime)) {
+        toast(context, '${p[2]}: وقت النهاية لازم يكون بعد وقت البداية', error: true);
+        return;
+      }
     }
     final bcErr = BadgeStyleControls.colorError(_bColor.text, 'لون الشارة');
     if (bcErr != null) {
@@ -93,6 +99,10 @@ extension on _RestaurantFormState {
       'show_plan_badge': _showPlan,
       'badge_starts_at': _bStart?.toUtc().toIso8601String(),
       'badge_ends_at': _bEnd?.toUtc().toIso8601String(),
+      'branch_chip_starts_at': _chipStart?.toUtc().toIso8601String(),
+      'branch_chip_ends_at': _chipEnd?.toUtc().toIso8601String(),
+      'plan_badge_starts_at': _planStart?.toUtc().toIso8601String(),
+      'plan_badge_ends_at': _planEnd?.toUtc().toIso8601String(),
       'badge_text_ar': nz(_bAr),
       'badge_text_en': nz(_bEn),
       'badge_color': finalColor,
