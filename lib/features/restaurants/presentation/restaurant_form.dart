@@ -33,6 +33,9 @@ class _RestaurantFormState extends State<RestaurantForm> {
   late LatLng? _pin = (widget.r?['lat'] is num && widget.r?['lng'] is num)
       ? LatLng((widget.r!['lat'] as num).toDouble(), (widget.r!['lng'] as num).toDouble())
       : null;
+  late final _gwFeePct = TextEditingController(text: '${widget.r?['gateway_fee_pct'] ?? ''}'.replaceAll(RegExp(r'\.0+\$'), ''));
+  late final _gwFeeFixed = TextEditingController(text: '${widget.r?['gateway_fee_fixed'] ?? ''}'.replaceAll(RegExp(r'\.0+\$'), ''));
+  late final _taxPct = TextEditingController(text: '${widget.r?['tax_pct'] ?? ''}'.replaceAll(RegExp(r'\.0+\$'), ''));
   late final _feeBase = TextEditingController(text: '${widget.r?['delivery_base_fee'] ?? '10'}'.replaceAll(RegExp(r'\.0+$'), ''));
   late final _feePerKm = TextEditingController(text: '${widget.r?['delivery_per_km'] ?? '0'}'.replaceAll(RegExp(r'\.0+$'), ''));
   late final _maxKm = TextEditingController(text: '${widget.r?['delivery_max_km'] ?? '10'}'.replaceAll(RegExp(r'\.0+$'), ''));

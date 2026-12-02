@@ -112,6 +112,24 @@ extension on _RestaurantFormState {
         _f('أقل مبلغ للطلب (ج.م) - اختياري', _minOrder,
             'أقل قيمة أصناف يقدر العميل يطلبها من المتجر ده، من غير رسوم الخدمة والتوصيل. بتظهر على الكارت وفي صفحته (زي "أقل طلب 50 ج.م")، والطلب الأقل من كده بيترفض. سيبها فاضية لو مفيش حد أدنى.',
             kb: TextInputType.number, ltr: true, hint: 'مثال: 50'),
+        const Divider(),
+        _sub('رسوم الدفع الإلكتروني والضريبة - اختياري'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: _f('رسوم البوابة %', _gwFeePct, 'نسبة على الطلبات الإلكترونية (فيزا/محفظة).',
+                  kb: TextInputType.number, ltr: true)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: _f('+ مبلغ ثابت (ج.م)', _gwFeeFixed, 'بيتضاف للنسبة على كل طلب إلكتروني.',
+                  kb: TextInputType.number, ltr: true)),
+        ]),
+        _f('الضريبة %', _taxPct, 'نسبة يدفعها العميل وبتروح للمتجر. 0 = مفيش ضريبة.',
+            kb: TextInputType.number, ltr: true),
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: Text('سيبها فاضية عشان ياخد الافتراضي العام من شاشة "الرسوم والضرائب" في الإعدادات.',
+              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+        ),
       ],
           step: 2,
           collapsed: collapsed,

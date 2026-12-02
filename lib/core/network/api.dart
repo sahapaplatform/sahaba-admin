@@ -324,6 +324,7 @@ class Api {
       _req('PUT', 'restaurants/$rid/hours', body: {'hours': hours});
 
   Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
+  Future<dynamic> put(String path, Map<String, dynamic> body) => _req('PUT', path, body: body);
   Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
 
   /// Uploads image bytes to the menu-media bucket and returns the public URL.
