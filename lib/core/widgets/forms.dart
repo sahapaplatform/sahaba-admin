@@ -121,13 +121,18 @@ TextField numField(TextEditingController c, String label, {String? tip}) => Text
 
 /// أيقونة "؟" صغيرة جنب العنوان بتفتح الشرح الكامل عند الضغط (قاعدة أحمد ٢ ديسمبر:
 /// أي شرح طويل يدخل في تول تب، وعند الحقل يفضل اختصار بسيط بس عشان الـ UI مايبهدلش).
-Widget infoTip(String text) => Tooltip(
+Widget infoTip(String text) => Builder(builder: (context) => Tooltip(
       message: text,
       triggerMode: TooltipTriggerMode.tap,
       showDuration: const Duration(seconds: 8),
       padding: const EdgeInsets.all(12),
       constraints: const BoxConstraints(maxWidth: 300),
-      textStyle: const TextStyle(fontSize: 12.5, height: 1.6, color: Colors.white),
+      textStyle: TextStyle(
+          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Cairo',
+          fontFamilyFallback: const ['Cairo', 'Noto Sans Arabic'],
+          fontSize: 12.5,
+          height: 1.6,
+          color: Colors.white),
       decoration: BoxDecoration(color: const Color(0xF0333333), borderRadius: BorderRadius.circular(10)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -139,7 +144,7 @@ Widget infoTip(String text) => Tooltip(
           child: Text('؟', style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: Colors.grey.shade700)),
         ),
       ),
-    );
+    ));
 
 /// عنوان حقل مع أيقونة شرح اختيارية جنبه
 Widget fieldLabel(String label, [String? tip]) => Row(mainAxisSize: MainAxisSize.min, children: [
