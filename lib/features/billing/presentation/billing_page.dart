@@ -117,9 +117,9 @@ class _BillingPageState extends State<BillingPage> {
             return ListView(padding: pagePad(context, top: 8), children: [
               Wrap(spacing: 8, runSpacing: 8, children: [
                 StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined),
-                StatCard(label: 'عمولة الطلبات (ليك)', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700),
-                StatCard(label: 'رسوم توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined),
-                StatCard(label: 'مستحق للشركاء (عليك)', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand),
+                StatCard(label: 'عمولة الطلبات', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700),
+                StatCard(label: 'توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined),
+                StatCard(label: 'مستحق للشركاء', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand),
               ]),
               if (numOf(t['subscription_fees']) > 0)
                 Padding(
