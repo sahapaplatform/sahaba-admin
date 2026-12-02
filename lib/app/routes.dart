@@ -10,6 +10,7 @@ import '../features/overview/presentation/overview_page.dart';
 import '../features/plans/presentation/plans_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
+import '../features/settings/presentation/billing_labels_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/store_types/presentation/store_types_page.dart';
 
@@ -43,6 +44,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
   AppRoute('settings', 'رسوم العميل', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
+  AppRoute('billing-labels', 'أسماء بنود الحسابات', 'الإعدادات', Icons.edit_note, (k, _) => BillingLabelsPage(key: k)),
 ];
 
 /// Index of the route for a URL path segment (0 when unknown).
