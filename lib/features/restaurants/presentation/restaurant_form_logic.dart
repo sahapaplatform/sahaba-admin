@@ -122,6 +122,7 @@ extension on _RestaurantFormState {
       'delivery_max_km': maxKm,
       'delivery_by': _isPartner ? 'sahaba' : _deliveryBy,
       'is_partner': _isPartner,
+      'hide_accounts_card': _hideAccounts,
       'gateway_fee_pct': num.tryParse(_gwFeePct.text.trim()),
       'gateway_fee_fixed': num.tryParse(_gwFeeFixed.text.trim()),
       'tax_pct': num.tryParse(_taxPct.text.trim()),
