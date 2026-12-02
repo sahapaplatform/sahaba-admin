@@ -10,10 +10,13 @@ extension on _RestaurantFormState {
     final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
     return lum > 160 ? '#222222' : '#FFFFFF';
   }
-  /// سطر شرح صغير تحت أي حقل، بنفس ستايل باقي فورمز الأدمن
+  /// سطر "؟ توضيح" صغير: الشرح الكامل بيفتح في تول تب عند الضغط (قاعدة التول تب)
   Widget _h(String t) => Padding(
         padding: const EdgeInsets.only(top: 3, bottom: 12),
-        child: Text(t, style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          infoTip(t),
+          Text('توضيح', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        ]),
       );
 
   Widget _f(String l, TextEditingController c, String help,
@@ -27,11 +30,9 @@ extension on _RestaurantFormState {
           onChanged: onChanged,
           textDirection: ltr ? TextDirection.ltr : null,
           decoration: InputDecoration(
-              labelText: l,
+              label: fieldLabel(l, help),
               hintText: hint,
               hintStyle: TextStyle(color: Colors.grey.shade400),
-              helperText: help,
-              helperMaxLines: 5,
               counterText: '',
               filled: true,
               fillColor: Colors.white,
@@ -52,10 +53,8 @@ extension on _RestaurantFormState {
             if (n != null) _setState(() => set(n));
           },
           decoration: InputDecoration(
-              labelText: l,
+              label: fieldLabel(l, help),
               hintText: 'اضغط عشان تختار',
-              helperText: help,
-              helperMaxLines: 5,
               filled: true,
               fillColor: Colors.white,
               floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -84,10 +83,9 @@ extension on _RestaurantFormState {
 
   Widget _label(String t, String help) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-          const SizedBox(height: 2),
-          Text(help, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+          infoTip(help),
         ]),
       );
 

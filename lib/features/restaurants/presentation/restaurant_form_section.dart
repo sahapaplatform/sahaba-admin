@@ -50,15 +50,12 @@ class _SectionState extends State<_Section> {
               Icon(widget.icon, size: 20, color: cs.primary),
               const SizedBox(width: 8),
               Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              if (widget.hint != null) infoTip(widget.hint!),
               Icon(_open ? Icons.expand_less : Icons.expand_more, color: Colors.grey.shade600),
             ]),
           ),
         ),
         if (_open) ...[
-          if (widget.hint != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(widget.hint!, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700))),
           const SizedBox(height: 14),
           ...widget.children,
         ],

@@ -34,8 +34,8 @@ extension on _RestaurantFormState {
   Widget _deliverySection({bool collapsed = false}) => _Section('التوصيل والفلوس', Icons.payments_outlined, [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('متجر شريك'),
-          subtitle: const Text('سحابة بتقبض كل حاجة من العميل (الأكل + التوصيل) ومبتدفعش للمتجر حاجة وقت الطلب. فلوس الأكل بتتجمع للمتجر عندنا وآخر الشهر كشف الحساب بيطلع المستحق للمتجر: مبيعات الأكل ناقص العمولة.'),
+          title: fieldLabel('متجر شريك',
+              'سحابة بتقبض كل حاجة من العميل (الأكل + التوصيل) ومبتدفعش للمتجر حاجة وقت الطلب. فلوس الأكل بتتجمع للمتجر عندنا وآخر الشهر كشف الحساب بيطلع المستحق للمتجر: مبيعات الأكل ناقص العمولة.'),
           value: _isPartner,
           onChanged: _busy ? null : (v) => _setState(() { _isPartner = v; if (v) _deliveryBy = 'sahaba'; }),
         ),
@@ -104,11 +104,7 @@ extension on _RestaurantFormState {
               child: _f('إلى (دقيقة)', _dtMax, 'أكبر وقت متوقع. لازم يكون أكبر من "من".',
                   kb: TextInputType.number, ltr: true)),
         ]),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 10),
-          child: Text('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
-        ),
+        _h('سيب الاتنين فاضيين لو مش عايز وقت توصيل يظهر للعميل.'),
         _f('أقل مبلغ للطلب (ج.م) - اختياري', _minOrder,
             'أقل قيمة أصناف يقدر العميل يطلبها من المتجر ده، من غير رسوم الخدمة والتوصيل. بتظهر على الكارت وفي صفحته (زي "أقل طلب 50 ج.م")، والطلب الأقل من كده بيترفض. سيبها فاضية لو مفيش حد أدنى.',
             kb: const TextInputType.numberWithOptions(decimal: true), ltr: true, hint: 'مثال: 50'),
@@ -125,11 +121,7 @@ extension on _RestaurantFormState {
         ]),
         _f('الضريبة %', _taxPct, 'نسبة يدفعها العميل وبتروح للمتجر. 0 = مفيش ضريبة.',
             kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 10),
-          child: Text('سيبها فاضية = مفيش رسوم بوابة ولا ضريبة على المتجر ده.',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
-        ),
+        _h('سيبها فاضية = مفيش رسوم بوابة ولا ضريبة على المتجر ده.'),
       ],
           step: 2,
           collapsed: collapsed,

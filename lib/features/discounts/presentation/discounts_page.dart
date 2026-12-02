@@ -173,17 +173,17 @@ class _DiscountsPageState extends State<DiscountsPage> {
                   TextField(
                     controller: minOrder,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'حد أدنى للطلب (ج.م)', helperText: 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده'),
+                    decoration: InputDecoration(label: fieldLabel('حد أدنى للطلب (ج.م)', 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده')),
                   ),
                   TextField(
                     controller: maxDisc,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'حد أقصى للخصم (ج.م)', helperText: 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد'),
+                    decoration: InputDecoration(label: fieldLabel('حد أقصى للخصم (ج.م)', 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد')),
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: fundedBy,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'صاحب الخصم', helperText: 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم'),
+                    decoration: InputDecoration(label: fieldLabel('صاحب الخصم', 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم')),
                     items: const [
                       DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
                       DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),

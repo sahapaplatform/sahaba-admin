@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'forms.dart';
 
 /// Shared controls for every admin-styled chip/badge (branch chip, discount badge, ...):
 /// optional custom text (AR/EN), background color + opacity, text color, optional font
@@ -85,10 +86,9 @@ class BadgeStyleControls extends StatelessWidget {
 
   Widget _label(String t, String help) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-          const SizedBox(height: 2),
-          Text(help, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.grey.shade700)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+          infoTip(help),
         ]),
       );
 
@@ -140,11 +140,10 @@ class BadgeStyleControls extends StatelessWidget {
           onChanged: (_) => onChanged(),
           textDirection: ltr ? TextDirection.ltr : null,
           decoration: InputDecoration(
-              labelText: label,
+              label: help == null ? null : fieldLabel(label, help),
+              labelText: help == null ? label : null,
               hintText: hint,
               hintStyle: TextStyle(color: Colors.grey.shade400),
-              helperText: help,
-              helperMaxLines: 3,
               counterText: '',
               filled: true,
               fillColor: Colors.white,

@@ -113,11 +113,33 @@ class _ImageFieldState extends State<ImageField> {
   }
 }
 
-TextField numField(TextEditingController c, String label) => TextField(
+TextField numField(TextEditingController c, String label, {String? tip}) => TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(label: tip == null ? null : fieldLabel(label, tip), labelText: tip == null ? label : null),
     );
+
+/// أيقونة "؟" صغيرة جنب العنوان بتفتح الشرح الكامل عند الضغط (قاعدة أحمد ٢ ديسمبر:
+/// أي شرح طويل يدخل في تول تب، وعند الحقل يفضل اختصار بسيط بس عشان الـ UI مايبهدلش).
+Widget infoTip(String text) => Tooltip(
+      message: text,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 8),
+      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(maxWidth: 300),
+      textStyle: const TextStyle(fontSize: 12.5, height: 1.6, color: Colors.white),
+      decoration: BoxDecoration(color: const Color(0xF0333333), borderRadius: BorderRadius.circular(10)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Icon(Icons.help_outline, size: 16, color: Colors.grey.shade600),
+      ),
+    );
+
+/// عنوان حقل مع أيقونة شرح اختيارية جنبه
+Widget fieldLabel(String label, [String? tip]) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1)),
+      if (tip != null && tip.isNotEmpty) infoTip(tip),
+    ]);
 
 Future<bool> showForm(BuildContext context, String title, List<Widget> children,
     {String ok = 'حفظ', double width = 400, String? Function()? check}) async {

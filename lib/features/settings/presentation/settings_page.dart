@@ -95,9 +95,10 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-            const SizedBox(height: 4),
-            Text(help, style: const TextStyle(fontSize: 12.5, height: 1.6, color: Colors.black54)),
+            Row(children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+              infoTip(help),
+            ]),
             const SizedBox(height: 12),
             ...fields,
           ]),
