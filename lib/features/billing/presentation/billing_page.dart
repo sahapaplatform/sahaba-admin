@@ -141,7 +141,7 @@ class _BillingPageState extends State<BillingPage> {
                 ]),
               ),
               if (rs.isEmpty)
-                emptyPage(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
+                emptyState(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
               else
                 for (final r in rs)
                   Card(
