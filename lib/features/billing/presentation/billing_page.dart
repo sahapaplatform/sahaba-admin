@@ -134,8 +134,8 @@ class _BillingPageState extends State<BillingPage> {
                       tip: 'رسوم توصيل طلبات (توصيل سحابة) المتسلمة في الشهر — دي فلوس سحابة.'),
                   StatCard(label: 'رسوم بوابة الدفع', value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700,
                       tip: 'رسوم شركات الدفع الإلكتروني على المدفوعات الناجحة في الشهر.'),
-                  StatCard(label: 'مستحق للشركاء', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand,
-                      tip: 'فلوس أكل المتاجر الشريكة اللي سحابة قبضتها من العملاء ولسه ما اتسددتش لهم.'),
+                  StatCard(label: 'مستحق للمتاجر (أونلاين وشركاء)', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand,
+                      tip: 'فلوس الأكل اللي سحابة قبضتها من العملاء (طلبات أونلاين ومتاجر شريكة) في الشهر ده.'),
                 ]),
                 if (numOf(t['subscription_fees']) > 0)
                   HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
@@ -166,7 +166,7 @@ class _BillingPageState extends State<BillingPage> {
                         ],
                       ),
                     ),
-              ], hint: 'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس أكل الشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
+              ], hint: 'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس الأكل الأونلاين والشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
             ]);
           },
         ),
@@ -196,7 +196,7 @@ class _StatementState extends State<_Statement> {
       });
 
   Future<void> _entry(bool settle, num balance) async {
-    final amount = TextEditingController(text: settle && balance > 0 ? '${balance.toStringAsFixed(2)}' : '');
+    final amount = TextEditingController(text: settle && balance != 0 ? '${balance.abs().toStringAsFixed(2)}' : '');
     final note = TextEditingController();
     final ok = await showDialogChecked(
       () {
@@ -208,18 +208,18 @@ class _StatementState extends State<_Statement> {
       },
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(settle ? 'تسجيل تسوية (استلام فلوس)' : 'تعديل يدوي على الحساب'),
+        title: Text(settle ? (balance < 0 ? 'تسجيل دفع للمتجر (تحويل فلوسه)' : 'تسجيل تسوية (استلام فلوس)') : 'تعديل يدوي على الحساب'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               HelpText(settle
-                  ? 'سجل الفلوس اللي استلمتها من المتجر. المبلغ بيتخصم من المستحق، ومينفعش يكون أكبر منه.'
+                  ? (balance < 0 ? 'سجل الفلوس اللي حولتها للمتجر. المبلغ بيتخصم من المستحق له عند سحابة، ومينفعش يكون أكبر منه.' : 'سجل الفلوس اللي استلمتها من المتجر. المبلغ بيتخصم من المستحق، ومينفعش يكون أكبر منه.')
                   : 'لتصحيح أي حاجة يدويا، زي رد فلوس طلب اتلغى بعد التسليم. اكتب مبلغ موجب لو هتزود على المتجر، وسالب (-) لو هتنقص من حسابه.'),
               TextField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: InputDecoration(labelText: settle ? 'المبلغ المستلم (ج.م)' : 'المبلغ (ج.م) موجب أو سالب', border: const OutlineInputBorder())),
+                  decoration: InputDecoration(labelText: settle ? (balance < 0 ? 'المبلغ المحوّل (ج.م)' : 'المبلغ المستلم (ج.م)') : 'المبلغ (ج.م) موجب أو سالب', border: const OutlineInputBorder())),
               HelpText(settle ? 'الافتراضي هو كل المستحق. غيره لو استلمت جزء.' : 'مثال: -50 يخصم 50 جنيه من المستحق.'),
               const SizedBox(height: 8),
               TextField(controller: note, decoration: InputDecoration(labelText: settle ? 'ملاحظة (اختياري)' : 'السبب (مطلوب)', border: const OutlineInputBorder())),
