@@ -43,8 +43,8 @@ class _OverviewPageState extends State<OverviewPage> {
   }
 
   // الكارت المشترك في core/widgets (نفس الشكل اللي كان هنا، اتعمم عشان التقارير المالية تستخدمه)
-  Widget _stat(String label, String value, IconData icon, {Color? color, VoidCallback? onTap}) =>
-      StatCard(label: label, value: value, icon: icon, color: color, onTap: onTap);
+  Widget _stat(String label, String value, IconData icon, {Color? color, VoidCallback? onTap, String? tip}) =>
+      StatCard(label: label, value: value, icon: icon, color: color, onTap: onTap, tip: tip);
 
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
   /// reload it and wait for the new data.
@@ -94,7 +94,6 @@ class _OverviewPageState extends State<OverviewPage> {
                 latest[id] = s;
               }
             }
-            final names = {for (final r in rs) r['id'] as String: '${r['name']}'};
             final soon = <Map<String, dynamic>>[];
             for (final r in rs) {
               final s = latest[r['id']];
@@ -106,57 +105,48 @@ class _OverviewPageState extends State<OverviewPage> {
 
             return ListView(padding: pagePad(context, top: 16), children: [
               Wrap(spacing: 14, runSpacing: 14, children: [
-                _stat('متاجر شغالة', '$active / ${rs.length}', Icons.storefront, onTap: () => widget.goTo(2)),
+                _stat('متاجر شغالة', '$active / ${rs.length}', Icons.storefront,
+                    tip: 'المتاجر اللي حالتها شغالة دلوقتي من إجمالي المتاجر المسجلة.',
+                    onTap: () => widget.goTo(2)),
                 _stat('طلبات جديدة', '$newCount', Icons.notifications_active,
-                    color: const Color(0xFF1971C2), onTap: () => widget.goTo(1)),
+                    color: const Color(0xFF1971C2),
+                    tip: 'طلبات لسه مستنية المتجر يقبلها. دوس للذهاب لشاشة الطلبات.',
+                    onTap: () => widget.goTo(1)),
                 _stat('طلبات النهارده', '${today.length}', Icons.receipt_long,
-                    color: const Color(0xFF7048E8), onTap: () => widget.goTo(1)),
-                _stat('إيراد النهارده', money(revenue), Icons.payments, color: const Color(0xFF2F9E44)),
+                    color: const Color(0xFF7048E8),
+                    tip: 'كل طلبات النهارده بكل حالاتها. دوس للذهاب لشاشة الطلبات.',
+                    onTap: () => widget.goTo(1)),
+                _stat('إيراد النهارده', money(revenue), Icons.payments, color: const Color(0xFF2F9E44),
+                    tip: 'إجمالي طلبات النهارده (ما عدا الملغي) — رقم تشغيلي سريع. الأرقام المالية المعتمدة في شاشة التقارير المالية.'),
               ]),
               const SizedBox(height: 24),
               _cols(context, [
-                Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('آخر الطلبات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        const SizedBox(height: 8),
-                        if (os.isEmpty) const Text('مفيش طلبات'),
-                        for (final o in os.take(8))
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('#${o['order_number']}  ${o['customer_name'] ?? ''}'),
-                            subtitle: Text('${dt(o['created_at'])}  •  ${money(o['total'])}'),
-                            trailing: StatusChip('${o['status']}'),
-                          ),
-                      ]),
+                DSection('آخر الطلبات', Icons.receipt_long_outlined, [
+                  if (os.isEmpty) const Text('مفيش طلبات'),
+                  for (final o in os.take(8))
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('#${o['order_number']}  ${o['customer_name'] ?? ''}'),
+                      subtitle: Text('${dt(o['created_at'])}  •  ${money(o['total'])}'),
+                      trailing: StatusChip('${o['status']}'),
                     ),
-                  ),
-                Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('اشتراكات قربت تخلص أو منتهية',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        const SizedBox(height: 8),
-                        if (soon.isEmpty) const Text('كل الاشتراكات سليمة'),
-                        for (final s in soon)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.warning_amber, color: Color(0xFFF08C00)),
-                            title: Text('${s['name']}'),
-                            subtitle: Text(s['end'] == null
-                                ? 'مفيش اشتراك'
-                                : ((s['end'] as DateTime).isBefore(now)
-                                    ? 'انتهى ${dOnly(s['end'].toString())}'
-                                    : 'ينتهي ${dOnly(s['end'].toString())}')),
-                          ),
-                        if (names.isEmpty) const SizedBox.shrink(),
-                      ]),
+                ], hint: 'أحدث 8 طلبات على المنصة بالحالة والإجمالي. كروت الطلبات فوق بتوديك لشاشة الطلبات كاملة.'),
+                DSection('اشتراكات قربت تخلص أو منتهية', Icons.event_busy_outlined, [
+                  if (soon.isEmpty) const Text('كل الاشتراكات سليمة'),
+                  for (final s in soon)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.warning_amber, color: Color(0xFFF08C00)),
+                      title: Text('${s['name']}'),
+                      subtitle: Text(s['end'] == null
+                          ? 'مفيش اشتراك'
+                          : ((s['end'] as DateTime).isBefore(now)
+                              ? 'انتهى ${dOnly(s['end'].toString())}'
+                              : 'ينتهي ${dOnly(s['end'].toString())}')),
                     ),
-                  ),
+                ], hint: 'المتاجر اللي اشتراكها خلص أو فاضل عليه 30 يوم أو أقل — جدد قبل ما المتجر يقفل استقبال الطلبات.'),
               ]),
             ]);
           },

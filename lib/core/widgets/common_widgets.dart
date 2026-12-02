@@ -305,7 +305,8 @@ class StatCard extends StatelessWidget {
   final IconData icon;
   final Color? color;
   final VoidCallback? onTap;
-  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color, this.onTap});
+  final String? tip;
+  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color, this.onTap, this.tip});
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -324,13 +325,108 @@ class StatCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                  Row(children: [
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 13))),
+                    if (tip != null && tip!.isNotEmpty) infoTip(tip!),
+                  ]),
                 ]),
               ),
             ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// أيقونة "؟" صغيرة جنب العنوان بتفتح الشرح الكامل عند الضغط (قاعدة أحمد ٢ ديسمبر:
+/// أي شرح طويل يدخل في تول تب، وعند الحقل يفضل اختصار بسيط بس عشان الـ UI مايبهدلش).
+/// اتعممت من forms.dart عشان الكروت والأقسام (مش بس الحقول) تقدر تستخدمها.
+Widget infoTip(String text) => Builder(builder: (context) => Tooltip(
+      message: text,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 8),
+      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(maxWidth: 300),
+      textStyle: TextStyle(
+          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Cairo',
+          fontFamilyFallback: const ['Cairo', 'Noto Sans Arabic'],
+          fontSize: 12.5,
+          height: 1.6,
+          color: Colors.white),
+      decoration: BoxDecoration(color: const Color(0xF0333333), borderRadius: BorderRadius.circular(10)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Container(
+          width: 18,
+          height: 18,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.grey.shade600, width: 1.3)),
+          child: Text('؟', style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: Colors.grey.shade700)),
+        ),
+      ),
+    ));
+
+/// قسم قابل للطي (عنوان + أيقونة + تلميح تول تب + سهم طي) — لغة التصميم المشتركة للفورمز وشاشات التقارير.
+/// اتنقل من فورم الخصومات لما الشاشات التانية احتاجته. children positional.
+/// استخدم collapsed=true لو القسم طويل ومش محوري، و step لترقيم الخطوات في الفورمز.
+class DSection extends StatefulWidget {
+  final String title;
+  final IconData icon;
+  final String? hint;
+  final int? step;
+  final bool collapsed;
+  final List<Widget> children;
+  const DSection(this.title, this.icon, this.children, {super.key, this.hint, this.step, this.collapsed = false});
+  @override
+  State<DSection> createState() => _DSectionState();
+}
+
+class _DSectionState extends State<DSection> {
+  late bool _open = !widget.collapsed;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: _open ? const EdgeInsets.fromLTRB(14, 12, 14, 6) : const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F8F5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDDE7E1)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              if (widget.step != null) ...[
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                  child: Text('${widget.step}',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Icon(widget.icon, size: 20, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
+              if (widget.hint != null) infoTip(widget.hint!),
+              Icon(_open ? Icons.expand_less : Icons.expand_more, color: Colors.grey.shade600),
+            ]),
+          ),
+        ),
+        if (_open) ...[
+          const SizedBox(height: 12),
+          ...widget.children,
+        ],
+      ]),
     );
   }
 }

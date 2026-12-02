@@ -65,10 +65,14 @@ class _BillingPageState extends State<BillingPage> {
       c = Colors.black45;
       v = 0;
     }
-    return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
-      Text(money(v), style: TextStyle(fontWeight: FontWeight.bold, color: c)),
-    ]);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(10)),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
+        Text(money(v), style: TextStyle(fontWeight: FontWeight.bold, color: c)),
+      ]),
+    );
   }
 
   String _storeSubtitle(Map<String, dynamic> r) {
@@ -115,48 +119,49 @@ class _BillingPageState extends State<BillingPage> {
               rs = rs.where((r) => r['is_partner'] == true).toList();
             }
             return ListView(padding: pagePad(context, top: 8), children: [
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined),
-                StatCard(label: 'عمولة الطلبات', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700),
-                StatCard(label: 'توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined),
-                StatCard(label: 'رسوم بوابة الدفع', value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700),
-                StatCard(label: 'مستحق للشركاء', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand),
-              ]),
-              if (numOf(t['subscription_fees']) > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
-                ),
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: HelpText(
-                    'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس أكل الشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Wrap(spacing: 8, children: [
-                  ChoiceChip(label: const Text('الكل'), selected: _filter == 'all', onSelected: (_) => setState(() => _filter = 'all')),
-                  ChoiceChip(label: const Text('مستحق لك'), selected: _filter == 'due_to_us', onSelected: (_) => setState(() => _filter = 'due_to_us')),
-                  ChoiceChip(label: const Text('مستحق للمتاجر'), selected: _filter == 'due_to_them', onSelected: (_) => setState(() => _filter = 'due_to_them')),
-                  ChoiceChip(label: const Text('الشركاء'), selected: _filter == 'partners', onSelected: (_) => setState(() => _filter = 'partners')),
+              DSection('ملخص الشهر', Icons.insights_outlined, [
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined,
+                      tip: 'الطلبات اللي اتسلّمت للعميل في الشهر المعروض بس — الملغي واللسه شغال مش بيدخل في أي رقم مالي.'),
+                  StatCard(label: 'عمولة الطلبات', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700,
+                      tip: 'عمولة سحابة من طلبات الشهر المتسلمة، محسوبة على مبيعات الأكل بعد خصومات المتجر. خصومات سحابة بترجع للمتجر كاملة ومش بتنقص منه.'),
+                  StatCard(label: 'توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined,
+                      tip: 'رسوم توصيل طلبات (توصيل سحابة) المتسلمة في الشهر — دي فلوس سحابة.'),
+                  StatCard(label: 'رسوم بوابة الدفع', value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700,
+                      tip: 'رسوم شركات الدفع الإلكتروني على المدفوعات الناجحة في الشهر.'),
+                  StatCard(label: 'مستحق للشركاء', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand,
+                      tip: 'فلوس أكل المتاجر الشريكة اللي سحابة قبضتها من العملاء ولسه ما اتسددتش لهم.'),
                 ]),
-              ),
-              if (rs.isEmpty)
-                emptyState(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
-              else
-                for (final r in rs)
-                  Card(
-                    child: ResTile(
-                      onTap: () => _open(r),
-                      leading: Icon(r['is_partner'] == true ? Icons.handshake_outlined : Icons.receipt_long_outlined, color: kBrand),
-                      title: Text('#${r['short_no']} ${r['name']}${r['branch_name'] != null ? ' - ${r['branch_name']}' : ''}'),
-                      subtitle: Text(_storeSubtitle(r)),
-                      actions: [
-                        _direction(numOf(r['balance'])),
-                        const Icon(Icons.chevron_left, color: Colors.grey),
-                      ],
+                if (numOf(t['subscription_fees']) > 0)
+                  HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
+              ], hint: 'الأرقام دي للشهر المعروض فوق بس، ومحسوبة من الطلبات المتسلمة وفق قواعد الحساب المعتمدة (العمولة على المبيعات بعد الخصم، وخصومات سحابة بترجع للمتجر كاملة).'),
+              DSection('حسابات المتاجر', Icons.storefront_outlined, [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('الكل'), selected: _filter == 'all', onSelected: (_) => setState(() => _filter = 'all')),
+                    ChoiceChip(label: const Text('مستحق لك'), selected: _filter == 'due_to_us', onSelected: (_) => setState(() => _filter = 'due_to_us')),
+                    ChoiceChip(label: const Text('مستحق للمتاجر'), selected: _filter == 'due_to_them', onSelected: (_) => setState(() => _filter = 'due_to_them')),
+                    ChoiceChip(label: const Text('الشركاء'), selected: _filter == 'partners', onSelected: (_) => setState(() => _filter = 'partners')),
+                  ]),
+                ),
+                if (rs.isEmpty)
+                  emptyState(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
+                else
+                  for (final r in rs)
+                    Card(
+                      child: ResTile(
+                        onTap: () => _open(r),
+                        leading: Icon(r['is_partner'] == true ? Icons.handshake_outlined : Icons.receipt_long_outlined, color: kBrand),
+                        title: Text('#${r['short_no']} ${r['name']}${r['branch_name'] != null ? ' - ${r['branch_name']}' : ''}'),
+                        subtitle: Text(_storeSubtitle(r)),
+                        actions: [
+                          _direction(numOf(r['balance'])),
+                          const Icon(Icons.chevron_left, color: Colors.grey),
+                        ],
+                      ),
                     ),
-                  ),
+              ], hint: 'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس أكل الشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
             ]);
           },
         ),

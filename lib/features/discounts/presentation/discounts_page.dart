@@ -12,69 +12,6 @@ class DiscountsPage extends StatefulWidget {
   State<DiscountsPage> createState() => _DiscountsPageState();
 }
 
-/// قسم قابل للطي في فورم الخصم — نفس نمط أقسام فورم المتجر (عنوان + أيقونة + تلميح + سهم طي).
-/// لما يتعمم على فورمز تانية يتنقل لـ core/widgets.
-class _DSection extends StatefulWidget {
-  final String title;
-  final IconData icon;
-  final String? hint;
-  final int? step;
-  final bool collapsed;
-  final List<Widget> children;
-  const _DSection(this.title, this.icon, this.children, {this.hint, this.step, this.collapsed = false});
-  @override
-  State<_DSection> createState() => _DSectionState();
-}
-
-class _DSectionState extends State<_DSection> {
-  late bool _open = !widget.collapsed;
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: _open ? const EdgeInsets.fromLTRB(14, 12, 14, 6) : const EdgeInsets.fromLTRB(14, 8, 14, 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4F8F5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDE7E1)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(children: [
-              if (widget.step != null) ...[
-                Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
-                  child: Text('${widget.step}',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Icon(widget.icon, size: 20, color: cs.primary),
-              const SizedBox(width: 8),
-              Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
-              if (widget.hint != null) infoTip(widget.hint!),
-              Icon(_open ? Icons.expand_less : Icons.expand_more, color: Colors.grey.shade600),
-            ]),
-          ),
-        ),
-        if (_open) ...[
-          const SizedBox(height: 12),
-          ...widget.children,
-        ],
-      ]),
-    );
-  }
-}
-
 class _DiscountsPageState extends State<DiscountsPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid; // list filter: null = all
@@ -207,7 +144,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
               width: 460,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _DSection('الخصم', Icons.local_offer_outlined, [
+                  DSection('الخصم', Icons.local_offer_outlined, [
                     if (isNew) ...[
                       const Text('يشمل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
@@ -251,7 +188,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
                     ),
                   ], step: 1),
-                  _DSection('المنتجات', Icons.restaurant_menu_outlined, [
+                  DSection('المنتجات', Icons.restaurant_menu_outlined, [
                         if (rid == null)
                           const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12.5))
                         else ...[
@@ -310,7 +247,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                         ],
                       ], step: 2,
                       hint: 'اختار منتجات معينة يتطبق عليها الخصم، أو خلّيه على كل المنتجات. في الأوردر الخصم بيتحسب على الأصناف المختارة بس.'),
-                  _DSection('الشروط', Icons.rule_outlined, [
+                  DSection('الشروط', Icons.rule_outlined, [
                         TextField(
                           controller: minOrder,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -326,7 +263,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                         when('ينتهي', ends, (v) => ends = v),
                       ], collapsed: true,
                       hint: 'شروط اختيارية: حد أدنى لإجمالي الأصناف عشان الخصم يتطبق، وحد أقصى لمبلغ الخصم في الطلب الواحد، ومواعيد بداية ونهاية.'),
-                  _DSection('الشارة', Icons.style_outlined, [
+                  DSection('الشارة', Icons.style_outlined, [
                         TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
                         TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
                         const SizedBox(height: 10),

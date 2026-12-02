@@ -11,6 +11,7 @@ class PaymentsPage extends StatefulWidget {
 class _PaymentsPageState extends State<PaymentsPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid;
+  String _stFilter = 'all'; // all | paid | failed | pending | refunded
   Future<List<Map<String, dynamic>>>? _f;
 
   @override
@@ -32,6 +33,28 @@ class _PaymentsPageState extends State<PaymentsPage> {
   }
 
   static const _st = {'paid': 'ناجحة', 'failed': 'فاشلة', 'pending': 'معلّقة', 'refunded': 'مستردة'};
+
+  /// أسباب فشل الدفع الشائعة بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
+  String _failAr(String r) => const {
+        'customer_cancelled': 'العميل لغى الدفع',
+        'expired': 'انتهت مهلة الدفع (30 دقيقة)',
+        'method_switched': 'العميل غيّر وسيلة الدفع',
+      }[r] ?? r;
+
+  Widget _statusPill(String s) {
+    final col = s == 'paid'
+        ? Colors.green.shade700
+        : s == 'failed'
+            ? Colors.red.shade700
+            : s == 'refunded'
+                ? Colors.blueGrey
+                : Colors.orange.shade800;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
+      child: Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w700)),
+    );
+  }
 
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
   /// reload it and wait for the new data.
@@ -62,36 +85,40 @@ class _PaymentsPageState extends State<PaymentsPage> {
         child: Loader<List<Map<String, dynamic>>>(
           future: _f,
           onRetry: _load,
-          builder: (ps) => ps.isEmpty
-              ? emptyPage('مفيش مدفوعات إلكترونية')
-              : ListView.separated(
-                  padding: pagePad(context, top: 16),
-                  itemCount: ps.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (c, i) {
-                    final p = ps[i];
-                    final s = '${p['status']}';
-                    final col = s == 'paid'
-                        ? Colors.green.shade700
-                        : s == 'failed'
-                            ? Colors.red.shade700
-                            : Colors.orange.shade800;
-                    return Card(
+          builder: (ps) {
+            final filtered = _stFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == _stFilter).toList();
+            return ListView(padding: pagePad(context, top: 16), children: [
+              DSection('سجل المدفوعات', Icons.account_balance_wallet_outlined, [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('الكل'), selected: _stFilter == 'all', onSelected: (_) => setState(() => _stFilter = 'all')),
+                    for (final e in _st.entries)
+                      ChoiceChip(label: Text(e.value), selected: _stFilter == e.key, onSelected: (_) => setState(() => _stFilter = e.key)),
+                  ]),
+                ),
+                if (filtered.isEmpty)
+                  emptyState(_stFilter == 'all' ? 'مفيش مدفوعات إلكترونية' : 'مفيش مدفوعات بالحالة دي')
+                else
+                  for (final p in filtered)
+                    Card(
                       child: ListTile(
                         title: Text('طلب #${p['order_number_snapshot']}  •  ${_rname(p['restaurant_id'] as String?)}'),
                         subtitle: Text([
                           dt(p['created_at']),
                           payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
-                          if (p['failure_reason'] != null) ('${p['failure_reason']}' == 'customer_cancelled' ? 'العميل لغى الدفع' : '${p['failure_reason']}'),
+                          if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
                         ].join('  •  ')),
                         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Text(money(p['amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: 12)),
+                          const SizedBox(height: 4),
+                          _statusPill('${p['status']}'),
                         ]),
                       ),
-                    );
-                  },
-                ),
+                    ),
+              ], hint: 'ناجحة = الفلوس اتقبضت. فاشلة = محاولة الدفع ما تمتش والعميل مش متخصم منه. معلّقة = لسه في انتظار الدفع وبتتلغي تلقائيا بعد 30 دقيقة. مستردة = المبلغ رجع للعميل على نفس وسيلة الدفع.'),
+            ]);
+          },
         ),
       ),
     ]),
