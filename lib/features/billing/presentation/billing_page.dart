@@ -119,6 +119,7 @@ class _BillingPageState extends State<BillingPage> {
                 StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined),
                 StatCard(label: 'عمولة الطلبات', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700),
                 StatCard(label: 'توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined),
+                StatCard(label: 'رسوم بوابة الدفع', value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700),
                 StatCard(label: 'مستحق للشركاء', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand),
               ]),
               if (numOf(t['subscription_fees']) > 0)
