@@ -3,7 +3,9 @@ import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 
 class PaymentsPage extends StatefulWidget {
-  const PaymentsPage({super.key});
+  /// embedded = بتتعرض جوه صفحة التقارير الواحدة (من غير هيدر مكرر).
+  final bool embedded;
+  const PaymentsPage({super.key, this.embedded = false});
   @override
   State<PaymentsPage> createState() => _PaymentsPageState();
 }
@@ -71,16 +73,31 @@ class _PaymentsPageState extends State<PaymentsPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المدفوعات', actions: [
-        RestaurantPicker(
-            restaurants: _rs,
-            value: _rid,
-            onChanged: (v) {
-              _rid = v;
-              _load();
-            }),
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
-      ]),
+      if (widget.embedded)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          child: Row(children: [
+            RestaurantPicker(
+                restaurants: _rs,
+                value: _rid,
+                onChanged: (v) {
+                  _rid = v;
+                  _load();
+                }),
+            IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+          ]),
+        )
+      else
+        PageHeader('سجل المدفوعات', actions: [
+          RestaurantPicker(
+              restaurants: _rs,
+              value: _rid,
+              onChanged: (v) {
+                _rid = v;
+                _load();
+              }),
+          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
+        ]),
       Expanded(
         child: Loader<List<Map<String, dynamic>>>(
           future: _f,

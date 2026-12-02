@@ -1,41 +1,78 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
-import '../../billing/presentation/billing_page.dart' show kMonthsAr;
+import '../../billing/presentation/billing_page.dart' show BillingPage, kMonthsAr;
+import '../../payments/presentation/payments_page.dart';
 
-/// شاشة التقارير (٢ ديسمبر، بطلب أحمد): ٦ تقارير قراءة بس من دوال private.report_* (db/022)
-/// عبر GET admin/reports?type=... — كلها على مصادر الحساب المدققة: الأرقام المالية من
-/// الطلبات المتسلمة بس، ودخل المنصة من restaurant_billing_entries زي finance_overview بالظبط.
+/// مدخل التقارير الواحد (٢ ديسمبر، بطلب أحمد بعد ما حس إنه تايه فيهم):
+/// صفحة هبوط فيها بحث + التقارير متجمعة في ٤ مواضيع (المبيعات / الفلوس / التشغيل / التسويق)،
+/// وكل تقرير كارت بيقول بيجاوب على إيه. فتح تقرير بيعرضه جوه نفس الصفحة مع زرار رجوع.
+/// التقارير نفسها قراءة بس من private.report_* (db/022) + finance_overview المدققة.
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
   @override
   State<ReportsPage> createState() => _ReportsPageState();
 }
 
+class _Report {
+  final String key, title, desc, group;
+  final IconData icon;
+  final String hint;
+  const _Report(this.key, this.title, this.desc, this.group, this.icon, this.hint);
+}
+
+const _groups = [
+  ('المبيعات', Icons.shopping_bag_outlined),
+  ('الفلوس', Icons.account_balance_wallet_outlined),
+  ('التشغيل', Icons.bolt_outlined),
+  ('التسويق', Icons.local_offer_outlined),
+];
+
+const _reports = [
+  _Report('items', 'مبيعات الأصناف', 'أي صنف بيبيع أكتر وأقل في كل متجر — الكمية والإيراد وعدد الطلبات.', 'المبيعات', Icons.lunch_dining_outlined,
+      'مبيعات كل صنف في المتجر المختار من الطلبات المتسلمة بس (الملغي والشغال مش بيدخل) — الكمية والإيراد وعدد الطلبات، مرتبة من الأعلى للأقل.'),
+  _Report('peak', 'أوقات الذروة', 'الطلبات متوزعة إزاي على ساعات اليوم وأيام الأسبوع — لتخطيط المندوبين والعروض.', 'المبيعات', Icons.schedule_outlined,
+      'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.'),
+  _Report('platform', 'دخل المنصة', 'دخل سحابة شهر بشهر: عمولات واشتراكات ورسوم توصيل ورسوم عميل.', 'الفلوس', Icons.trending_up,
+      'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المتسلمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.'),
+  _Report('billing', 'الحسابات الشهرية', 'كشف حساب كل متجر في الشهر: مستحق لك عليه ولا ليه عندك.', 'الفلوس', Icons.receipt_long_outlined, ''),
+  _Report('payments', 'سجل المدفوعات', 'كل عمليات الدفع الإلكتروني وحالاتها وأسباب الفشل.', 'الفلوس', Icons.payments_outlined, ''),
+  _Report('cancellations', 'الإلغاءات', 'نسبة الإلغاء لكل متجر وأسبابها — مين بيلغي وليه.', 'التشغيل', Icons.cancel_outlined,
+      'نسبة الإلغاء لكل متجر في الشهر مع أسبابها: انتهاء مهلة الدفع (30 دقيقة من غير دفع)، إلغاء العميل، أو إلغاء المتجر.'),
+  _Report('idle', 'المتاجر الخاملة', 'متاجر شغالة من غير طلبات من فترة — محتاجة متابعة قبل ما تهجر.', 'التشغيل', Icons.snooze_outlined,
+      'متاجر شغالة (مش مقفولة) مفيهاش طلبات غير ملغية من المدة المختارة أو أكتر — دي اللي محتاجة متابعة قبل ما تهجر المنصة.'),
+  _Report('coupons', 'الكوبونات', 'استخدام كل كوبون وتكلفته الفعلية على سحابة.', 'التسويق', Icons.confirmation_number_outlined,
+      'استخدام كل كوبون في الشهر وتكلفته الفعلية (خصمه في الطلبات المتسلمة) مقابل إجمالي قيمة الطلبات اللي جهت بيه.'),
+];
+
 class _ReportsPageState extends State<ReportsPage> {
-  String _type = 'items'; // items | platform | cancellations | peak | coupons | idle
+  String? _open; // null = صفحة الهبوط
+  String _q = '';
   late DateTime _month = () { final n = DateTime.now(); return DateTime(n.year, n.month, 1); }();
   List<Map<String, dynamic>> _rs = [];
-  String? _rid; // مطلوب لمبيعات الأصناف، اختياري للإلغاءات والذروة
+  String? _rid;
   int _days = 7;
   Future<Map<String, dynamic>>? _f;
-
-  static const _types = [
-    ('items', 'مبيعات الأصناف'),
-    ('platform', 'دخل المنصة'),
-    ('cancellations', 'الإلغاءات'),
-    ('peak', 'أوقات الذروة'),
-    ('coupons', 'الكوبونات'),
-    ('idle', 'المتاجر الخاملة'),
-  ];
 
   @override
   void initState() {
     super.initState();
     Api.i.list('restaurants').then((r) {
-      if (mounted) setState(() { _rs = r; _rid ??= r.isEmpty ? null : '${r.first['id']}'; _load(); });
-    }).catchError((_) { _load(); });
+      if (mounted) setState(() { _rs = r; _rid ??= r.isEmpty ? null : '${r.first['id']}'; });
+    }).catchError((_) {});
   }
+
+  _Report get _rep => _reports.firstWhere((r) => r.key == _open);
+
+  bool get _isApiReport => _open != null && _open != 'billing' && _open != 'payments';
+  bool get _hasMonth => _open == 'items' || _open == 'cancellations' || _open == 'peak' || _open == 'coupons';
+  bool get _hasStore => _open == 'items' || _open == 'cancellations' || _open == 'peak';
+
+  void _openReport(String key) => setState(() {
+        _open = key;
+        _f = null;
+        if (_isApiReport) _load();
+      });
 
   void _load() => setState(() => _f = _fetch());
 
@@ -43,10 +80,10 @@ class _ReportsPageState extends State<ReportsPage> {
     Api.i.clearCache();
     final m = '${_month.year}-${'${_month.month}'.padLeft(2, '0')}-01';
     return await Api.i.get('reports', query: {
-      'type': _type,
-      if (_type == 'items' || _type == 'cancellations' || _type == 'peak' || _type == 'coupons') 'month': m,
-      if (_rid != null && _type != 'platform' && _type != 'coupons' && _type != 'idle') 'restaurant_id': _rid!,
-      if (_type == 'idle') 'days': '$_days',
+      'type': _open!,
+      if (_hasMonth) 'month': m,
+      if (_rid != null && _hasStore) 'restaurant_id': _rid!,
+      if (_open == 'idle') 'days': '$_days',
     }) as Map<String, dynamic>;
   }
 
@@ -62,8 +99,97 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<void> _reload() async {
     Api.i.clearCache();
-    _load();
+    if (_isApiReport) _load();
     try { await _f; } catch (_) {}
+  }
+
+  // ---------- صفحة الهبوط ----------
+
+  Widget _landing() {
+    final q = _q.trim();
+    bool match(_Report r) => q.isEmpty || r.title.contains(q) || r.desc.contains(q) || r.group.contains(q);
+    return ListView(padding: pagePad(context, top: 0), children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        child: TextField(
+          onChanged: (v) => setState(() => _q = v),
+          decoration: InputDecoration(
+            hintText: 'ابحث عن تقرير...',
+            prefixIcon: const Icon(Icons.search),
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+          ),
+        ),
+      ),
+      for (final g in _groups)
+        if (_reports.any((r) => r.group == g.$1 && match(r)))
+          DSection(g.$1, g.$2, [
+            for (final r in _reports.where((r) => r.group == g.$1 && match(r)))
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(backgroundColor: kBrand.withValues(alpha: 0.1), child: Icon(r.icon, color: kBrand, size: 20)),
+                  title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(r.desc, style: const TextStyle(fontSize: 12.5)),
+                  trailing: const Icon(Icons.chevron_left, color: Colors.black38),
+                  onTap: () => _openReport(r.key),
+                ),
+              ),
+          ]),
+      if (q.isNotEmpty && !_reports.any(match))
+        emptyState('مفيش تقرير بالاسم ده — جرب كلمة تانية'),
+    ]);
+  }
+
+  // ---------- شكل التقرير المفتوح ----------
+
+  Widget _openView() {
+    final r = _rep;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      PageHeader(r.title, actions: [
+        if (_hasStore)
+          RestaurantPicker(restaurants: _rs, value: _rid, onChanged: (v) { _rid = v; _load(); }),
+        if (_isApiReport)
+          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        TextButton.icon(
+          onPressed: () => setState(() { _open = null; _f = null; }),
+          icon: const Icon(Icons.arrow_forward, size: 18),
+          label: const Text('كل التقارير'),
+        ),
+      ]),
+      if (_hasMonth)
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _monthNav()),
+      if (_open == 'idle')
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(spacing: 8, children: [
+            for (final d in [7, 14, 30])
+              ChoiceChip(label: Text('آخر $d يوم'), selected: _days == d, onSelected: (_) => setState(() { _days = d; _load(); })),
+          ]),
+        ),
+      Expanded(
+        child: _open == 'billing'
+            ? const BillingPage(embedded: true)
+            : _open == 'payments'
+                ? const PaymentsPage(embedded: true)
+                : Loader<Map<String, dynamic>>(
+                    future: _f,
+                    onRetry: _load,
+                    builder: (d) => ListView(padding: pagePad(context, top: 8), children: [
+                      DSection(r.title, r.icon, [
+                        if (_open == 'items') ..._itemsReport(d),
+                        if (_open == 'platform') ..._platformReport(d),
+                        if (_open == 'cancellations') ..._cancelReport(d),
+                        if (_open == 'peak') ..._peakReport(d),
+                        if (_open == 'coupons') ..._couponReport(d),
+                        if (_open == 'idle') ..._idleReport(d),
+                      ], hint: r.hint.isEmpty ? null : r.hint),
+                    ]),
+                  ),
+      ),
+    ]);
   }
 
   Widget _monthNav() => Row(children: [
@@ -72,13 +198,10 @@ class _ReportsPageState extends State<ReportsPage> {
         IconButton(onPressed: _isCurrentMonth ? null : () => _shift(1), icon: const Icon(Icons.chevron_left), tooltip: 'الشهر اللي بعده'),
       ]);
 
-  Widget _row(String title, String value, {Color? color, String? sub}) => Padding(
+  Widget _row(String title, String value, {Color? color}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            if (sub != null) Text(sub, style: const TextStyle(fontSize: 11.5, color: Colors.black45)),
-          ])),
+          Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
           Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: color)),
         ]),
       );
@@ -297,65 +420,12 @@ class _ReportsPageState extends State<ReportsPage> {
     ];
   }
 
-  String get _hint => switch (_type) {
-        'items' => 'مبيعات كل صنف في المتجر المختار من الطلبات المتسلمة بس (الملغي والشغال مش بيدخل) — الكمية والإيراد وعدد الطلبات، مرتبة من الأعلى للأقل.',
-        'platform' => 'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المتسلمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.',
-        'cancellations' => 'نسبة الإلغاء لكل متجر في الشهر مع أسبابها: انتهاء مهلة الدفع (30 دقيقة من غير دفع)، إلغاء العميل، أو إلغاء المتجر.',
-        'peak' => 'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.',
-        'coupons' => 'استخدام كل كوبون في الشهر وتكلفته الفعلية (خصمه في الطلبات المتسلمة) مقابل إجمالي قيمة الطلبات اللي جهت بيه.',
-        'idle' => 'متاجر شغالة (مش مقفولة) مفيهاش طلبات غير ملغية من المدة المختارة أو أكتر — دي اللي محتاجة متابعة قبل ما تهجر المنصة.',
-        _ => '',
-      };
-
   @override
   Widget build(BuildContext context) {
-    final hasMonth = _type == 'items' || _type == 'cancellations' || _type == 'peak' || _type == 'coupons';
-    final hasStore = _type == 'items' || _type == 'cancellations' || _type == 'peak';
-    return PullToRefresh(
-      onRefresh: _reload,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('التقارير', actions: [
-          if (hasStore)
-            RestaurantPicker(
-                restaurants: _rs,
-                value: _rid,
-                onChanged: (v) { _rid = v; _load(); }),
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        ]),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final t in _types)
-              ChoiceChip(label: Text(t.$2), selected: _type == t.$1, onSelected: (_) => setState(() { _type = t.$1; _load(); })),
-          ]),
-        ),
-        if (hasMonth)
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _monthNav()),
-        if (_type == 'idle')
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Wrap(spacing: 8, children: [
-              for (final d in [7, 14, 30])
-                ChoiceChip(label: Text('آخر $d يوم'), selected: _days == d, onSelected: (_) => setState(() { _days = d; _load(); })),
-            ]),
-          ),
-        Expanded(
-          child: Loader<Map<String, dynamic>>(
-            future: _f,
-            onRetry: _load,
-            builder: (d) => ListView(padding: pagePad(context, top: 8), children: [
-              DSection(_types.firstWhere((t) => t.$1 == _type).$2, Icons.bar_chart_outlined, [
-                if (_type == 'items') ..._itemsReport(d),
-                if (_type == 'platform') ..._platformReport(d),
-                if (_type == 'cancellations') ..._cancelReport(d),
-                if (_type == 'peak') ..._peakReport(d),
-                if (_type == 'coupons') ..._couponReport(d),
-                if (_type == 'idle') ..._idleReport(d),
-              ], hint: _hint),
-            ]),
-          ),
-        ),
-      ]),
-    );
+    if (_open != null) return PullToRefresh(onRefresh: _reload, child: _openView());
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const PageHeader('التقارير'),
+      Expanded(child: _landing()),
+    ]);
   }
 }

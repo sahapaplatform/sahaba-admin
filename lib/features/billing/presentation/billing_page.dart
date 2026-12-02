@@ -6,7 +6,9 @@ import '../../plans/presentation/billing_labels.dart';
 /// + جدول المتاجر باتجاه واضح (ليك/عليك) وفلترة، والضغطة على متجر بتفتح كشف حسابه التفصيلي.
 /// الداتا من GET admin/billing?month=YYYY-MM (الدالة private.finance_overview، db/014).
 class BillingPage extends StatefulWidget {
-  const BillingPage({super.key});
+  /// embedded = بتتعرض جوه صفحة التقارير الواحدة (من غير هيدر مكرر).
+  final bool embedded;
+  const BillingPage({super.key, this.embedded = false});
   @override
   State<BillingPage> createState() => _BillingPageState();
 }
@@ -89,7 +91,10 @@ class _BillingPageState extends State<BillingPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('التقارير المالية', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث')]),
+      if (widget.embedded)
+        Align(alignment: AlignmentDirectional.centerStart, child: IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'))
+      else
+        PageHeader('الحسابات الشهرية', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث')]),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/audit/presentation/audit_page.dart';
-import '../features/billing/presentation/billing_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
 import '../features/discounts/presentation/discounts_page.dart';
 import '../features/food_categories/presentation/food_categories_page.dart';
@@ -8,7 +7,6 @@ import '../features/menu/presentation/menu_page.dart';
 import '../features/modifiers/presentation/modifiers_page.dart';
 import '../features/orders/presentation/orders_page.dart';
 import '../features/overview/presentation/overview_page.dart';
-import '../features/payments/presentation/payments_page.dart';
 import '../features/plans/presentation/plans_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
@@ -42,8 +40,6 @@ final List<AppRoute> appRoutes = [
   AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
   AppRoute('reports', 'التقارير', 'المالية', Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
-  AppRoute('billing', 'التقارير المالية', 'المالية', Icons.account_balance_wallet_outlined, (k, _) => BillingPage(key: k)),
-  AppRoute('payments', 'المدفوعات', 'المالية', Icons.payments_outlined, (k, _) => PaymentsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
   AppRoute('settings', 'رسوم العميل', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
