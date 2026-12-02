@@ -12,6 +12,69 @@ class DiscountsPage extends StatefulWidget {
   State<DiscountsPage> createState() => _DiscountsPageState();
 }
 
+/// قسم قابل للطي في فورم الخصم — نفس نمط أقسام فورم المتجر (عنوان + أيقونة + تلميح + سهم طي).
+/// لما يتعمم على فورمز تانية يتنقل لـ core/widgets.
+class _DSection extends StatefulWidget {
+  final String title;
+  final IconData icon;
+  final String? hint;
+  final int? step;
+  final bool collapsed;
+  final List<Widget> children;
+  const _DSection(this.title, this.icon, this.children, {this.hint, this.step, this.collapsed = false});
+  @override
+  State<_DSection> createState() => _DSectionState();
+}
+
+class _DSectionState extends State<_DSection> {
+  late bool _open = !widget.collapsed;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: _open ? const EdgeInsets.fromLTRB(14, 12, 14, 6) : const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F8F5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDDE7E1)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              if (widget.step != null) ...[
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                  child: Text('${widget.step}',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Icon(widget.icon, size: 20, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
+              if (widget.hint != null) infoTip(widget.hint!),
+              Icon(_open ? Icons.expand_less : Icons.expand_more, color: Colors.grey.shade600),
+            ]),
+          ),
+        ),
+        if (_open) ...[
+          const SizedBox(height: 12),
+          ...widget.children,
+        ],
+      ]),
+    );
+  }
+}
+
 class _DiscountsPageState extends State<DiscountsPage> {
   List<Map<String, dynamic>> _rs = [];
   String? _rid; // list filter: null = all
@@ -81,6 +144,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
     List<Map<String, dynamic>> items = [];
     String? itemsFor;
     bool loadingItems = false;
+    var itemQ = '';
 
     String? check() {
       final v = num.tryParse(value.text.trim());
@@ -118,6 +182,9 @@ class _DiscountsPageState extends State<DiscountsPage> {
               if (ctx.mounted) set(() {});
             });
           }
+          final shownItems = itemQ.trim().isEmpty
+              ? items
+              : items.where((it) => '${it['name'] ?? ''}'.toLowerCase().contains(itemQ.trim().toLowerCase())).toList();
           Widget when(String label, DateTime? v, void Function(DateTime?) put) => Row(children: [
                 Expanded(child: Text(v == null ? label : '$label: ${dOnly(v.toIso8601String())}')),
                 TextButton(
@@ -137,111 +204,149 @@ class _DiscountsPageState extends State<DiscountsPage> {
           return AlertDialog(
             title: Text(isNew ? 'خصم جديد' : 'تعديل الخصم'),
             content: SizedBox(
-              width: 440,
+              width: 460,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (isNew)
-                    DropdownButtonFormField<String?>(
-                      initialValue: rid,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'يشمل'),
-                      items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل المتاجر')),
-                        for (final r in _rs) DropdownMenuItem<String?>(value: r['id'] as String, child: Text(storeLabel(r))),
-                      ],
-                      onChanged: (v) => set(() {
-                        rid = v;
-                        if (v == null) {
-                          wholeMenu = true;
-                          chosen.clear();
-                        }
-                      }),
-                    )
-                  else
-                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('يشمل: ${_rname(rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                  TextField(controller: title, decoration: const InputDecoration(labelText: 'اسم داخلي (اختياري)')),
-                  const SizedBox(height: 8),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'percentage', label: Text('نسبة %')),
-                      ButtonSegment(value: 'fixed_amount', label: Text('مبلغ ثابت')),
-                    ],
-                    selected: {type},
-                    onSelectionChanged: (s) => set(() => type = s.first),
-                  ),
-                  numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 99)' : 'قيمة الخصم من سعر كل منتج (ج.م)'),
-                  TextField(
-                    controller: minOrder,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(label: fieldLabel('حد أدنى للطلب (ج.م)', 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده')),
-                  ),
-                  TextField(
-                    controller: maxDisc,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(label: fieldLabel('حد أقصى للخصم (ج.م)', 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد')),
-                  ),
-                  DropdownButtonFormField<String>(
-                    initialValue: fundedBy,
-                    isExpanded: true,
-                    decoration: InputDecoration(label: fieldLabel('صاحب الخصم', 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم')),
-                    items: const [
-                      DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
-                      DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
-                    ],
-                    onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
-                  ),
-                  const SizedBox(height: 8),
-                  if (rid == null)
-                    const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12))
-                  else ...[
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: true, label: Text('كل المنتجات')),
-                        ButtonSegment(value: false, label: Text('منتجات مختارة')),
-                      ],
-                      selected: {wholeMenu},
-                      onSelectionChanged: (s) => set(() => wholeMenu = s.first),
-                    ),
-                    if (!wholeMenu) ...[
+                  _DSection('الخصم', Icons.local_offer_outlined, step: 1, children: [
+                    if (isNew) ...[
+                      const Text('يشمل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      if (itemsFor != rid)
-                        const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
-                      else if (items.isEmpty)
-                        const Padding(padding: EdgeInsets.all(8), child: Text('المتجر ده مفيهوش منتجات'))
-                      else
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 220),
-                          child: ListView(shrinkWrap: true, children: [
-                            for (final it in items)
-                              CheckboxListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text('${it['name']}'),
-                                value: chosen.contains(it['id']),
-                                onChanged: (v) => set(() => v == true ? chosen.add(it['id'] as String) : chosen.remove(it['id'])),
+                      RestaurantPicker(
+                        restaurants: _rs,
+                        value: rid,
+                        onChanged: (v) => set(() {
+                          rid = v;
+                          itemQ = '';
+                          if (v == null) {
+                            wholeMenu = true;
+                            chosen.clear();
+                          }
+                        }),
+                      ),
+                    ] else
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text('يشمل: ${_rname(rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                    const SizedBox(height: 8),
+                    TextField(controller: title, decoration: const InputDecoration(labelText: 'اسم داخلي (اختياري)')),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'percentage', label: Text('نسبة %')),
+                        ButtonSegment(value: 'fixed_amount', label: Text('مبلغ ثابت')),
+                      ],
+                      selected: {type},
+                      onSelectionChanged: (s) => set(() => type = s.first),
+                    ),
+                    const SizedBox(height: 4),
+                    numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 99)' : 'قيمة الخصم من سعر كل منتج (ج.م)'),
+                    DropdownButtonFormField<String>(
+                      initialValue: fundedBy,
+                      isExpanded: true,
+                      decoration: InputDecoration(label: fieldLabel('صاحب الخصم', 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم')),
+                      items: const [
+                        DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
+                        DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
+                      ],
+                      onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
+                    ),
+                  ]),
+                  _DSection('المنتجات', Icons.restaurant_menu_outlined, step: 2,
+                      hint: 'اختار منتجات معينة يتطبق عليها الخصم، أو خلّيه على كل المنتجات. في الأوردر الخصم بيتحسب على الأصناف المختارة بس.',
+                      children: [
+                        if (rid == null)
+                          const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12.5))
+                        else ...[
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(value: true, label: Text('كل المنتجات')),
+                              ButtonSegment(value: false, label: Text('منتجات مختارة')),
+                            ],
+                            selected: {wholeMenu},
+                            onSelectionChanged: (s) => set(() => wholeMenu = s.first),
+                          ),
+                          if (!wholeMenu) ...[
+                            const SizedBox(height: 8),
+                            if (itemsFor != rid)
+                              const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
+                            else if (items.isEmpty)
+                              const Padding(padding: EdgeInsets.all(8), child: Text('المتجر ده مفيهوش منتجات'))
+                            else ...[
+                              TextField(
+                                onChanged: (v) => set(() => itemQ = v),
+                                decoration: const InputDecoration(
+                                    hintText: 'ابحث في المنتجات',
+                                    prefixIcon: Icon(Icons.search, size: 20),
+                                    isDense: true,
+                                    border: OutlineInputBorder()),
                               ),
-                          ]),
+                              const SizedBox(height: 6),
+                              Row(children: [
+                                Expanded(
+                                    child: Text('مختار ${chosen.length} من ${items.length}',
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                                TextButton(
+                                    onPressed: () => set(() => chosen.addAll(items.map((it) => it['id'] as String))),
+                                    child: const Text('اختيار الكل')),
+                                TextButton(onPressed: () => set(() => chosen.clear()), child: const Text('مسح')),
+                              ]),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 220),
+                                child: ListView(shrinkWrap: true, children: [
+                                  for (final it in shownItems)
+                                    CheckboxListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('${it['name']}'),
+                                      value: chosen.contains(it['id']),
+                                      onChanged: (v) => set(() => v == true ? chosen.add(it['id'] as String) : chosen.remove(it['id'])),
+                                    ),
+                                  if (shownItems.isEmpty)
+                                    const Padding(
+                                        padding: EdgeInsets.all(8),
+                                        child: Text('مفيش منتج بالاسم ده', style: TextStyle(color: Colors.grey))),
+                                ]),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ]),
+                  _DSection('الشروط', Icons.rule_outlined, collapsed: true,
+                      hint: 'شروط اختيارية: حد أدنى لإجمالي الأصناف عشان الخصم يتطبق، وحد أقصى لمبلغ الخصم في الطلب الواحد، ومواعيد بداية ونهاية.',
+                      children: [
+                        TextField(
+                          controller: minOrder,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(label: fieldLabel('حد أدنى', 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده (ج.م)')),
                         ),
-                    ],
-                  ],
-                  const SizedBox(height: 8),
-                  when('يبدأ', starts, (v) => starts = v),
-                  when('ينتهي', ends, (v) => ends = v),
-                  TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
-                  TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
-                  const SizedBox(height: 10),
-                  BadgeStyleControls(
-                    previewText: labelAr.text.trim().isEmpty ? 'خصم' : labelAr.text.trim(),
-                    bgColor: bgHex,
-                    bgOpacity: bgOpacity,
-                    onBgOpacity: (v) => set(() => bgOpacity = v),
-                    textColor: fgHex,
-                    defaultBgHex: '#CFFF04',
-                    defaultFgHex: '#16200A',
-                    bgPresets: const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
-                    fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
-                    onChanged: () => set(() {}),
-                  ),
+                        TextField(
+                          controller: maxDisc,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(label: fieldLabel('حد أقصى', 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد (ج.م)')),
+                        ),
+                        const SizedBox(height: 6),
+                        when('يبدأ', starts, (v) => starts = v),
+                        when('ينتهي', ends, (v) => ends = v),
+                      ]),
+                  _DSection('الشارة', Icons.style_outlined, collapsed: true,
+                      hint: 'نص الشارة هو اللي العميل بيقراه على كارت المتجر وصفحته. فاضي = نص تلقائي من قيمة الخصم.',
+                      children: [
+                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
+                        TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
+                        const SizedBox(height: 10),
+                        BadgeStyleControls(
+                          previewText: labelAr.text.trim().isEmpty ? 'خصم' : labelAr.text.trim(),
+                          bgColor: bgHex,
+                          bgOpacity: bgOpacity,
+                          onBgOpacity: (v) => set(() => bgOpacity = v),
+                          textColor: fgHex,
+                          defaultBgHex: '#CFFF04',
+                          defaultFgHex: '#16200A',
+                          bgPresets: const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
+                          fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
+                          onChanged: () => set(() {}),
+                        ),
+                      ]),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
               ),
@@ -305,6 +410,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader('الخصومات', actions: [
+          infoTip(
+              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات). خانة "صاحب الخصم" تحدد الشعار على كارت الخصم داخل صفحة المطعم (شعار المطعم أو شعار سحابة).'),
           SearchBox(hint: 'ابحث بالعنوان أو رقم المتجر', onChanged: (v) => setState(() => _q = v)),
           RestaurantPicker(
               restaurants: _rs,
@@ -314,12 +421,6 @@ class _DiscountsPageState extends State<DiscountsPage> {
           IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
           FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text('خصم')),
         ]),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(
-              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات). خانة "صاحب الخصم" تحدد الشعار على كارت الخصم داخل صفحة المطعم (شعار المطعم أو شعار سحابة).',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
-        ),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
             future: _f,
