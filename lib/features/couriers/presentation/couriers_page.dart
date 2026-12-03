@@ -152,20 +152,29 @@ class _CouriersPageState extends State<CouriersPage> {
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           if (bal.isNotEmpty) ...[const SizedBox(height: 10), BalanceBoxes(bal)],
           const SizedBox(height: 8),
-          Wrap(spacing: 4, runSpacing: 4, children: [
-            TextButton.icon(
+          const Divider(height: 20),
+          Row(children: [
+            FilledButton.tonalIcon(
                 onPressed: () async {
                   await showCourierLedger(context, k);
                   _load();
                 },
                 icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
                 label: const Text('العهدة والتسوية')),
-            TextButton.icon(onPressed: () => _edit(k), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('تعديل')),
-            TextButton.icon(onPressed: () => _newCode(k), icon: const Icon(Icons.key_outlined, size: 18), label: const Text('كود جديد')),
-            TextButton.icon(
-                onPressed: () => _toggleActive(k),
-                icon: Icon(active ? Icons.pause_circle_outline : Icons.play_circle_outline, size: 18),
-                label: Text(active ? 'إيقاف' : 'تفعيل')),
+            const Spacer(),
+            PopupMenuButton<String>(
+              tooltip: 'المزيد',
+              onSelected: (v) {
+                if (v == 'edit') _edit(k);
+                if (v == 'code') _newCode(k);
+                if (v == 'toggle') _toggleActive(k);
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+                const PopupMenuItem(value: 'code', child: Text('كود تفعيل جديد')),
+                PopupMenuItem(value: 'toggle', child: Text(active ? 'إيقاف المندوب' : 'تفعيل المندوب')),
+              ],
+            ),
           ]),
         ]),
       ),
