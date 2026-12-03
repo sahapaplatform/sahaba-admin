@@ -29,6 +29,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final _custFixed = TextEditingController();
   final _offerSecs = TextEditingController();
   final _locSecs = TextEditingController();
+  final _support = TextEditingController();
+  bool _supportLoaded = false;
   final List<_GovFeeRow> _rows = [];
   List<Map<String, dynamic>> _govs = [];
 
@@ -49,6 +51,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _custFixed.dispose();
     _offerSecs.dispose();
     _locSecs.dispose();
+    _support.dispose();
     for (final r in _rows) {
       r.dispose();
     }
@@ -75,6 +78,11 @@ class _SettingsPageState extends State<SettingsPage> {
       toast(context, 'فترة إرسال موقع المندوب لازم تكون بين 15 و 300 ثانية', error: true);
       return;
     }
+    final sup = _support.text.trim().replaceAll(RegExp(r'[\s+]'), '');
+    if (sup.isNotEmpty && !RegExp(r'^\d{10,15}$').hasMatch(sup)) {
+      toast(context, 'رقم الدعم لازم أرقام بس مع كود الدولة (مثال 201151841722)', error: true);
+      return;
+    }
     final seen = <int>{};
     for (final r in _rows) {
       if (r.govId == null || !_validNum(r.pct.text.trim()) || !_validNum(r.fixed.text.trim())) {
@@ -98,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'fees.customer_by_gov': jsonEncode(byGov),
         'courier.offer_seconds': '$secs',
         'courier.location_seconds': '$locSecs',
+        'support_whatsapp': _support.text.trim(),
       });
       if (mounted) toast(context, 'اتحفظت الإعدادات');
     } catch (e) {
@@ -173,6 +182,10 @@ class _SettingsPageState extends State<SettingsPage> {
             if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
             if (_offerSecs.text.isEmpty) _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
             if (_locSecs.text.isEmpty) _locSecs.text = vals['courier.location_seconds'] ?? '45';
+            if (!_supportLoaded) {
+              _supportLoaded = true;
+              _support.text = vals['support_whatsapp'] ?? '';
+            }
             if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
               try {
                 final m = jsonDecode(vals['fees.customer_by_gov']!) as Map;
@@ -218,6 +231,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 'موقع المندوب (للأدمن بس)',
                 'وهو معاه طلب، التطبيق بيبعت موقعه كل كام ثانية، وبيقف أول ما الطلب يتقفل. بتشوفه من «مكانه» في شاشة المناديب. مش بيظهر للعميل ولا للمتجر. كل ما قللت الرقم بطارية وداتا أكتر.',
                 [numField(_locSecs, 'كل كام ثانية (15 - 300)')],
+              ),
+              _card(
+                'رقم دعم المندوبين (واتساب)',
+                'الرقم اللي زر "تواصل مع الدعم" في تطبيق المندوب بيفتحه على واتساب. اكتبه بكود الدولة وأرقام بس. سيبه فاضي عشان تخفي الزر.',
+                [TextField(controller: _support, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'مثال: 201151841722'))],
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
