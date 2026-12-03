@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/couriers/presentation/courier_pay_page.dart';
+import '../features/couriers/presentation/refunds_page.dart';
 import '../features/couriers/presentation/courier_stuck_page.dart';
 import '../features/couriers/presentation/couriers_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
@@ -45,6 +46,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('courier-pay', 'أجر المندوب', 'التشغيل', Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
   AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
+  AppRoute('refunds', 'الاستردادات', 'المالية', Icons.undo, (k, _) => RefundsPage(key: k)),
   AppRoute('reports', 'التقارير', 'المالية', Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
