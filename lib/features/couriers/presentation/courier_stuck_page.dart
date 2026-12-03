@@ -67,7 +67,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
               initialValue: pick,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'المندوب (المتاحين بس)'),
-              items: [for (final k in list) DropdownMenuItem(value: '${k['id']}', child: Text('${k['name']}  •  ${k['phone']}'))],
+              items: [for (final k in list) DropdownMenuItem(value: '${k['id']}', child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}'))],
               onChanged: (v) => set(() => pick = v),
             ),
           ),
@@ -79,7 +79,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
       ),
     );
     if (ok != true || pick == null) return;
-    await _run(() async => Api.i.post('orders/${o['order_id']}/reassign', {'courier_id': pick}), 'اتعرض على المندوب الجديد');
+    await _run(() async => Api.i.post('orders/${o['order_id']}/reassign', {'courier_id': pick}), 'اتسند للمندوب الجديد');
   }
 
   Future<void> _close(Map<String, dynamic> o) async {

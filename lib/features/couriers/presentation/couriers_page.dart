@@ -142,6 +142,7 @@ class _CouriersPageState extends State<CouriersPage> {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('#${k['courier_number']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.grey.shade600)),
             Text('${k['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             Text('${k['phone']}', style: TextStyle(color: Colors.grey.shade700)),
             _chip(active ? 'مفعّل' : 'موقوف', active ? Colors.green : Colors.red),
@@ -200,7 +201,7 @@ class _CouriersPageState extends State<CouriersPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('المناديب', actions: [
-        SearchBox(hint: 'بحث بالاسم أو الرقم', onChanged: (v) => setState(() => _q = v.trim())),
+        SearchBox(hint: 'بحث بالاسم أو التليفون أو رقم المندوب', onChanged: (v) => setState(() => _q = v.trim())),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
         FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('مندوب جديد')),
       ]),
@@ -211,7 +212,7 @@ class _CouriersPageState extends State<CouriersPage> {
           builder: (j) {
             final all = ((j as Map)['couriers'] as List).cast<Map<String, dynamic>>();
             final enabled = j['enabled'] == true;
-            final rows = all.where((k) => _q.isEmpty || '${k['name']} ${k['phone']}'.contains(_q)).toList();
+            final rows = all.where((k) => _q.isEmpty || '${k['courier_number']} #${k['courier_number']} ${k['name']} ${k['phone']}'.contains(_q)).toList();
             return ListView(padding: pagePad(context, top: 8), children: [
               Card(
                 child: SwitchListTile(

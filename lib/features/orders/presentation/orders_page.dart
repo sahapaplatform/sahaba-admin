@@ -4,6 +4,7 @@ import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'blocked_phones.dart';
+import '../../couriers/presentation/courier_location.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -273,6 +274,7 @@ class _OrderDialogState extends State<_OrderDialog> {
             if (numOf(o['service_fee']) > 0) _row('رسوم الخدمة', money(o['service_fee'])),
             if (numOf(o['coupon_discount']) > 0) _row('الخصم', '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}'),
             _row('الإجمالي', money(o['total'])),
+            _CourierBox('${o['id']}', status),
             const SizedBox(height: 16),
             if (status != 'delivered' && status != 'cancelled') ...[
               const Text('غيّر الحالة', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -290,6 +292,123 @@ class _OrderDialogState extends State<_OrderDialog> {
         ),
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إغلاق'))],
+    );
+  }
+}
+
+/// مندوب الطلب (للتوصيل بسحابة بس): إسناد / نقل لمندوب تاني / سحب. مقفول بعد استلام الطلب من المتجر.
+class _CourierBox extends StatefulWidget {
+  final String orderId;
+  final String status;
+  const _CourierBox(this.orderId, this.status);
+  @override
+  State<_CourierBox> createState() => _CourierBoxState();
+}
+
+class _CourierBoxState extends State<_CourierBox> {
+  late Future<dynamic> _f = Api.i.get('orders/${widget.orderId}/courier-info');
+  bool _busy = false;
+
+  void _reload() => setState(() => _f = Api.i.get('orders/${widget.orderId}/courier-info'));
+
+  Future<void> _run(Future<dynamic> Function() fn, String ok) async {
+    setState(() => _busy = true);
+    try {
+      await fn();
+      Api.i.clearCache();
+      if (mounted) toast(context, ok);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      _reload();
+    }
+  }
+
+  Future<void> _assign(String? currentId) async {
+    final j = await Api.i.get('couriers') as Map;
+    final list = (j['couriers'] as List)
+        .cast<Map<String, dynamic>>()
+        .where((k) => k['is_active'] == true && k['current_order_id'] == null && k['id'] != currentId)
+        .toList();
+    if (!mounted) return;
+    if (list.isEmpty) {
+      toast(context, 'مفيش مندوب فاضي دلوقتي', error: true);
+      return;
+    }
+    String? pick;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(currentId == null ? 'إسناد الطلب لمندوب' : 'نقل الطلب لمندوب تاني'),
+          content: SizedBox(
+            width: 380,
+            child: DropdownButtonFormField<String>(
+              initialValue: pick,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المندوب (اللي مفيش معاه طلب)'),
+              items: [
+                for (final k in list)
+                  DropdownMenuItem(value: '${k['id']}', child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? 'متاح' : 'مش متاح'}'))
+              ],
+              onChanged: (v) => set(() => pick = v),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: pick == null ? null : () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || pick == null) return;
+    await _run(() => Api.i.post('orders/${widget.orderId}/assign', {'courier_id': pick}), 'اتسند وبعتنا إشعار للمندوب');
+  }
+
+  Future<void> _remove() async {
+    if (!await confirmDialog(context, 'سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.', ok: 'سحب')) return;
+    await _run(() => Api.i.post('orders/${widget.orderId}/unassign', {}), 'اتسحب من المندوب');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<dynamic>(
+      future: _f,
+      builder: (c, snap) {
+        final d = snap.data;
+        if (d is! Map || d['by_sahaba'] != true) return const SizedBox.shrink();
+        final k = d['courier'] as Map?;
+        final offer = d['offer'] as Map?;
+        final can = d['can_change'] == true;
+        final label = k != null
+            ? 'المندوب: #${k['number']}  ${k['name']}  •  ${k['phone']}'
+            : offer != null
+                ? 'معروض على: #${offer['number']}  ${offer['name']} (مستني رده)'
+                : 'مفيش مندوب لسه';
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Divider(height: 24),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (!can && (k != null)) const Padding(padding: EdgeInsets.only(top: 4), child: Text('الطلب اتسلّم من المتجر، مش بيتغير المندوب', style: TextStyle(color: Colors.grey, fontSize: 12.5))),
+          if (can || k != null) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (can)
+                OutlinedButton(onPressed: _busy ? null : () => _assign(k?['id'] as String?), child: Text(k == null ? 'إسناد لمندوب' : 'نقل لمندوب تاني')),
+              if (can && (k != null || offer != null))
+                OutlinedButton(
+                    onPressed: _busy ? null : _remove,
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                    child: const Text('سحب من المندوب')),
+              if (k != null)
+                OutlinedButton.icon(
+                    onPressed: () => showCourierLocation(context, widget.orderId),
+                    icon: const Icon(Icons.place_outlined, size: 18),
+                    label: const Text('مكان المندوب')),
+            ]),
+          ],
+        ]);
+      },
     );
   }
 }
