@@ -72,10 +72,10 @@ class _LocationDialogState extends State<_LocationDialog> {
     final pts = [?store, ?cust, ?cur, ?pick, ?deliv];
     final markers = <Marker>[
       if (store != null) _marker(store, Icons.storefront, const Color(0xFF0F6944)),
-      if (cust != null) _marker(cust, Icons.home, Colors.red.shade700),
-      if (pick != null) _marker(pick, Icons.circle, Colors.orange, size: 14),
-      if (deliv != null) _marker(deliv, Icons.circle, Colors.purple, size: 14),
-      if (cur != null) _marker(cur, Icons.two_wheeler, Colors.blue.shade800, size: 38),
+      if (cust != null) _marker(cust, Icons.home, const Color(0xFFB91C1C)),
+      if (pick != null) _marker(pick, Icons.circle, const Color(0xFFF59E0B), size: 14),
+      if (deliv != null) _marker(deliv, Icons.circle, const Color(0xFF7C3AED), size: 14),
+      if (cur != null) _marker(cur, Icons.two_wheeler, const Color(0xFF1D4ED8), size: 38),
     ];
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -92,7 +92,7 @@ class _LocationDialogState extends State<_LocationDialog> {
         courier['at'] == null
             ? 'مفيش موقع متسجل'
             : 'آخر تحديث: ${dt(courier['at'])}${stale ? '  (قديم، ممكن التطبيق مقفول أو الـGPS واقف)' : ''}',
-        style: TextStyle(fontSize: 12.5, color: stale ? Colors.orange.shade800 : Colors.grey.shade700),
+        style: TextStyle(fontSize: 12.5, color: stale ? const Color(0xFFB45309) : Colors.grey.shade700),
       ),
       if (pick != null) Text('مكانه لحظة الاستلام: ${dt(j['pickup']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
       if (deliv != null) Text('مكانه لحظة التسليم: ${dt(j['delivery']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
@@ -130,11 +130,11 @@ class _LocationDialogState extends State<_LocationDialog> {
         ),
       const SizedBox(height: 8),
       Wrap(spacing: 12, runSpacing: 4, children: [
-        _legend(Icons.two_wheeler, Colors.blue.shade800, 'المندوب'),
+        _legend(Icons.two_wheeler, const Color(0xFF1D4ED8), 'المندوب'),
         _legend(Icons.storefront, const Color(0xFF0F6944), 'المتجر'),
-        _legend(Icons.home, Colors.red.shade700, 'العميل'),
-        _legend(Icons.circle, Colors.orange, 'لحظة الاستلام'),
-        _legend(Icons.circle, Colors.purple, 'لحظة التسليم'),
+        _legend(Icons.home, const Color(0xFFB91C1C), 'العميل'),
+        _legend(Icons.circle, const Color(0xFFF59E0B), 'لحظة الاستلام'),
+        _legend(Icons.circle, const Color(0xFF7C3AED), 'لحظة التسليم'),
       ]),
     ]);
   }
