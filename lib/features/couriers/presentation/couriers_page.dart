@@ -57,6 +57,7 @@ class _CouriersPageState extends State<CouriersPage> {
     final name = TextEditingController(text: '${k?['name'] ?? ''}');
     final phone = TextEditingController(text: '${k?['phone'] ?? ''}');
     final notes = TextEditingController(text: '${k?['notes'] ?? ''}');
+    final email = TextEditingController(text: '${k?['email'] ?? ''}');
     var period = '${k?['settlement_period'] ?? 'daily'}';
     final days = TextEditingController(text: '${k?['settlement_custom_days'] ?? 7}');
     final ok = await showDialogChecked(
@@ -74,6 +75,10 @@ class _CouriersPageState extends State<CouriersPage> {
                     controller: phone,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(labelText: 'رقم التليفون (بيدخل بيه)')),
+                TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'إيميل المندوب (لإرسال كود الدخول لو نسيه)')),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: period,
@@ -102,6 +107,7 @@ class _CouriersPageState extends State<CouriersPage> {
       'name': name.text.trim(),
       'phone': phone.text.trim(),
       'notes': notes.text.trim(),
+      'email': email.text.trim(),
       'settlement_period': period,
       if (period == 'custom') 'settlement_custom_days': int.tryParse(days.text.trim()) ?? 7,
     };
