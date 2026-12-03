@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import 'courier_location.dart';
 
 /// شاشة "طلبات محتاجة تدخل": طلبات مناديب محتاجة الأدمن (متعطل، أكواد غلط، مشكلة في المتجر، مرتجع لسه متأكدش).
 /// الداتا: GET admin/courier-stuck، POST admin/orders/:id/{reassign|close|reset-attempts}.
@@ -108,6 +109,10 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 6, children: [
+            OutlinedButton.icon(
+                onPressed: () => showCourierLocation(context, '${o['order_id']}'),
+                icon: const Icon(Icons.place_outlined, size: 18),
+                label: const Text('مكان المندوب')),
             if (reason == 'code_locked')
               OutlinedButton(onPressed: _busy ? null : () => _reset(o), child: const Text('تصفير المحاولات')),
             if (reason != 'awaiting_return')

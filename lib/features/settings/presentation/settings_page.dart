@@ -28,6 +28,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
   final _offerSecs = TextEditingController();
+  final _locSecs = TextEditingController();
   final List<_GovFeeRow> _rows = [];
   List<Map<String, dynamic>> _govs = [];
 
@@ -47,6 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _custPct.dispose();
     _custFixed.dispose();
     _offerSecs.dispose();
+    _locSecs.dispose();
     for (final r in _rows) {
       r.dispose();
     }
@@ -66,6 +68,11 @@ class _SettingsPageState extends State<SettingsPage> {
     final secs = int.tryParse(_offerSecs.text.trim());
     if (secs == null || secs < 30 || secs > 900) {
       toast(context, 'مدة عرض الطلب لازم تكون بين 30 و 900 ثانية', error: true);
+      return;
+    }
+    final locSecs = int.tryParse(_locSecs.text.trim());
+    if (locSecs == null || locSecs < 15 || locSecs > 300) {
+      toast(context, 'فترة إرسال موقع المندوب لازم تكون بين 15 و 300 ثانية', error: true);
       return;
     }
     final seen = <int>{};
@@ -90,6 +97,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'fees.customer_fixed': _custFixed.text.trim(),
         'fees.customer_by_gov': jsonEncode(byGov),
         'courier.offer_seconds': '$secs',
+        'courier.location_seconds': '$locSecs',
       });
       if (mounted) toast(context, 'اتحفظت الإعدادات');
     } catch (e) {
@@ -164,6 +172,7 @@ class _SettingsPageState extends State<SettingsPage> {
             if (_custPct.text.isEmpty) _custPct.text = vals['fees.customer_pct'] ?? '2';
             if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
             if (_offerSecs.text.isEmpty) _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
+            if (_locSecs.text.isEmpty) _locSecs.text = vals['courier.location_seconds'] ?? '45';
             if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
               try {
                 final m = jsonDecode(vals['fees.customer_by_gov']!) as Map;
@@ -204,6 +213,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 'مدة عرض الطلب على المندوب',
                 'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.',
                 [numField(_offerSecs, 'المدة بالثواني (30 - 900)')],
+              ),
+              _card(
+                'موقع المندوب (للأدمن بس)',
+                'وهو معاه طلب، التطبيق بيبعت موقعه كل كام ثانية، وبيقف أول ما الطلب يتقفل. بتشوفه من «مكانه» في شاشة المناديب. مش بيظهر للعميل ولا للمتجر. كل ما قللت الرقم بطارية وداتا أكتر.',
+                [numField(_locSecs, 'كل كام ثانية (15 - 300)')],
               ),
               const SizedBox(height: 8),
               FilledButton.icon(

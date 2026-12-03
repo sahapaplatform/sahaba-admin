@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import 'courier_labels.dart';
 import 'courier_ledger.dart';
+import 'courier_location.dart';
 
 /// شاشة "المناديب": تشغيل النظام، إضافة/تعديل/إيقاف مندوب، كود التفعيل، والعهدة والتسوية.
 /// الداتا: GET/POST/PATCH admin/couriers، POST admin/couriers/:id/code، POST admin/courier-toggle.
@@ -161,6 +162,14 @@ class _CouriersPageState extends State<CouriersPage> {
                 },
                 icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
                 label: const Text('العهدة والتسوية')),
+            if (k['current_order_id'] != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: OutlinedButton.icon(
+                    onPressed: () => showCourierLocation(context, '${k['current_order_id']}'),
+                    icon: const Icon(Icons.place_outlined, size: 18),
+                    label: const Text('مكانه')),
+              ),
             const Spacer(),
             PopupMenuButton<String>(
               tooltip: 'المزيد',
