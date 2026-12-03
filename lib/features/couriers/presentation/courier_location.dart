@@ -46,6 +46,19 @@ class _LocationDialogState extends State<_LocationDialog> {
         child: Icon(icon, color: c, size: size),
       );
 
+  Marker _dot(LatLng p, Color c) => Marker(
+        point: p,
+        width: 16,
+        height: 16,
+        child: Container(decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFFFFFF), width: 2))),
+      );
+
+  Widget _legendDot(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 12, height: 12, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        const SizedBox(width: 4),
+        Text(t, style: const TextStyle(fontSize: 12)),
+      ]);
+
   Widget _legend(IconData i, Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(i, size: 16, color: c),
         const SizedBox(width: 4),
@@ -72,10 +85,10 @@ class _LocationDialogState extends State<_LocationDialog> {
     final pts = [?store, ?cust, ?cur, ?pick, ?deliv];
     final markers = <Marker>[
       if (store != null) _marker(store, Icons.storefront, const Color(0xFF0F6944)),
-      if (cust != null) _marker(cust, Icons.home, const Color(0xFFB91C1C)),
-      if (pick != null) _marker(pick, Icons.circle, const Color(0xFFF59E0B), size: 14),
-      if (deliv != null) _marker(deliv, Icons.circle, const Color(0xFF7C3AED), size: 14),
-      if (cur != null) _marker(cur, Icons.two_wheeler, const Color(0xFF1D4ED8), size: 38),
+      if (cust != null) _marker(cust, Icons.location_on, const Color(0xFFB91C1C)),
+      if (pick != null) _dot(pick, const Color(0xFFF59E0B)),
+      if (deliv != null) _dot(deliv, const Color(0xFF7C3AED)),
+      if (cur != null) _marker(cur, Icons.two_wheeler_outlined, const Color(0xFF1D4ED8), size: 38),
     ];
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -130,11 +143,11 @@ class _LocationDialogState extends State<_LocationDialog> {
         ),
       const SizedBox(height: 8),
       Wrap(spacing: 12, runSpacing: 4, children: [
-        _legend(Icons.two_wheeler, const Color(0xFF1D4ED8), 'المندوب'),
+        _legend(Icons.two_wheeler_outlined, const Color(0xFF1D4ED8), 'المندوب'),
         _legend(Icons.storefront, const Color(0xFF0F6944), 'المتجر'),
-        _legend(Icons.home, const Color(0xFFB91C1C), 'العميل'),
-        _legend(Icons.circle, const Color(0xFFF59E0B), 'لحظة الاستلام'),
-        _legend(Icons.circle, const Color(0xFF7C3AED), 'لحظة التسليم'),
+        _legend(Icons.location_on, const Color(0xFFB91C1C), 'العميل'),
+        _legendDot(const Color(0xFFF59E0B), 'لحظة الاستلام'),
+        _legendDot(const Color(0xFF7C3AED), 'لحظة التسليم'),
       ]),
     ]);
   }
