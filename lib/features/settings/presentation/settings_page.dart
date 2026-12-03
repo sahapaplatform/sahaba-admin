@@ -27,6 +27,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
+  final _offerSecs = TextEditingController();
   final List<_GovFeeRow> _rows = [];
   List<Map<String, dynamic>> _govs = [];
 
@@ -45,6 +46,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void dispose() {
     _custPct.dispose();
     _custFixed.dispose();
+    _offerSecs.dispose();
     for (final r in _rows) {
       r.dispose();
     }
@@ -59,6 +61,11 @@ class _SettingsPageState extends State<SettingsPage> {
     if (_busy) return;
     if (!_validNum(_custPct.text.trim()) || !_validNum(_custFixed.text.trim())) {
       toast(context, 'راجع الأرقام: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+      return;
+    }
+    final secs = int.tryParse(_offerSecs.text.trim());
+    if (secs == null || secs < 30 || secs > 900) {
+      toast(context, 'مدة عرض الطلب لازم تكون بين 30 و 900 ثانية', error: true);
       return;
     }
     final seen = <int>{};
@@ -82,6 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'fees.customer_pct': _custPct.text.trim(),
         'fees.customer_fixed': _custFixed.text.trim(),
         'fees.customer_by_gov': jsonEncode(byGov),
+        'courier.offer_seconds': '$secs',
       });
       if (mounted) toast(context, 'اتحفظت الإعدادات');
     } catch (e) {
@@ -155,6 +163,7 @@ class _SettingsPageState extends State<SettingsPage> {
             final vals = {for (final r in rows) '${r['key']}': '${r['value']}'};
             if (_custPct.text.isEmpty) _custPct.text = vals['fees.customer_pct'] ?? '2';
             if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
+            if (_offerSecs.text.isEmpty) _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
             if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
               try {
                 final m = jsonDecode(vals['fees.customer_by_gov']!) as Map;
@@ -190,6 +199,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     label: const Text('إضافة محافظة'),
                   ),
                 ],
+              ),
+              _card(
+                'مدة عرض الطلب على المندوب',
+                'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.',
+                [numField(_offerSecs, 'المدة بالثواني (30 - 900)')],
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
