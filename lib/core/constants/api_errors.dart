@@ -1,5 +1,8 @@
 /// Arabic messages for API error codes returned by the backend.
 const kApiErrorsAr = <String, String>{
+    'LEDGER_IMMUTABLE': 'حركات العهدة مبتتعدلش ولا بتتمسح، سجّل حركة تصحيح',
+    'INVALID_STATUS_TRANSITION': 'حالة الطلب مش بتسمح بالعملية دي',
+    'TOO_MANY_ATTEMPTS': 'اتقفل بعد محاولات كتير',
     'UNAUTHENTICATED': 'انتهت الجلسة، سجّل الدخول من جديد',
     'FORBIDDEN': 'الحساب ده مش أدمن',
     'INVALID_REQUEST': 'البيانات غير صحيحة',
