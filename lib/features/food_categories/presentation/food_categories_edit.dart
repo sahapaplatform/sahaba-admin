@@ -36,26 +36,6 @@ extension on _FoodCategoriesPageState {
       }
     }
 
-    // ظهور الرئيسية (surface = home): بدون سطر = يظهر في كل حتة افتراضياً
-    var homeVisible = true;
-    int? homeGov;
-    final homeSort = TextEditingController();
-    Map<String, dynamic>? homeRow;
-    if (!isNew) {
-      try {
-        final rows = await Api.i.list('food-category-placements', query: {'category_id': c['id'] as String});
-        homeRow = rows.cast<Map<String, dynamic>?>().firstWhere(
-              (r) => r?['surface'] == 'home',
-              orElse: () => null,
-            );
-        if (homeRow != null) {
-          homeVisible = homeRow['is_visible'] != false;
-          homeGov = homeRow['governorate_id'] as int?;
-          homeSort.text = '${homeRow['sort_order'] ?? ''}';
-        }
-      } catch (_) {}
-    }
-
     String? check() {
       if (label.text.trim().isEmpty) return 'اكتب الاسم الداخلي';
       if (nameAr.text.trim().isEmpty && nameEn.text.trim().isEmpty && imageUrl.trim().isEmpty) {
@@ -65,9 +45,6 @@ extension on _FoodCategoriesPageState {
       if (cErr != null) return cErr;
       if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
       if (int.tryParse(sort.text.trim()) == null) return 'الترتيب رقم';
-      if (homeSort.text.trim().isNotEmpty && int.tryParse(homeSort.text.trim()) == null) {
-        return 'ترتيب الرئيسية رقم';
-      }
       return null;
     }
 
@@ -208,27 +185,6 @@ extension on _FoodCategoriesPageState {
                       value: active,
                       onChanged: (v) => set(() => active = v)),
                   _FoodCategoriesPageState._h('لو مقفول، التصنيف بيختفي من الرئيسية فوراً من غير ما يتمسح ولا يفصل من المتاجر.'),
-                  const Divider(height: 20),
-                  const Text('ظهور الرئيسية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                  SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('يظهر في كاروسيل الرئيسية'),
-                      value: homeVisible,
-                      onChanged: (v) => set(() => homeVisible = v)),
-                  _FoodCategoriesPageState._h('إخفاء من الرئيسية بس من غير ما يتقفل في باقي الأماكن.'),
-                  DropdownButtonFormField<int?>(
-                    initialValue: homeGov,
-                    decoration: const InputDecoration(labelText: 'حصر بمحافظة (اختياري)'),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('كل المحافظات')),
-                      for (final g in _govs)
-                        DropdownMenuItem(value: g['id'] as int?, child: Text('${g['name_ar'] ?? g['name'] ?? g['id']}')),
-                    ],
-                    onChanged: (v) => set(() => homeGov = v),
-                  ),
-                  _FoodCategoriesPageState._h('لو اخترت محافظة، الدايرة بتظهر في الرئيسية لعملاء المحافظة دي بس.'),
-                  numField(homeSort, 'ترتيب خاص بالرئيسية (اختياري)'),
-                  _FoodCategoriesPageState._h('لو فاضي بيستخدم ترتيب التصنيف العام اللي فوق. لو التلاتة على الوضع الافتراضي (ظاهر + كل المحافظات + بدون ترتيب خاص) مش بنسجل أي إعدادات والتصنيف بيظهر عادي في كل حتة.'),
                 ]),
               ),
             ),
@@ -256,32 +212,10 @@ extension on _FoodCategoriesPageState {
       'is_active': active,
     };
     final okSave = await _guard(() async {
-      final String catId;
       if (isNew) {
-        final created = await Api.i.create('food-categories', body);
-        catId = created['id'] as String;
+        await Api.i.create('food-categories', body);
       } else {
         await Api.i.update('food-categories', c['id'] as String, body);
-        catId = c['id'] as String;
-      }
-      // سطر ظهور الرئيسية: مش بنسجله إلا لو فيه حاجة مختلفة عن الافتراضي
-      final wantRow = !homeVisible || homeGov != null || homeSort.text.trim().isNotEmpty;
-      final pBody = <String, dynamic>{
-        'category_id': catId,
-        'surface': 'home',
-        'sort_order': int.tryParse(homeSort.text.trim()) ?? (int.tryParse(sort.text.trim()) ?? 0),
-        'is_visible': homeVisible,
-        'governorate_id': homeGov,
-        'area_id': null,
-      };
-      if (wantRow) {
-        if (homeRow != null) {
-          await Api.i.update('food-category-placements', homeRow['id'] as String, pBody);
-        } else {
-          await Api.i.create('food-category-placements', pBody);
-        }
-      } else if (homeRow != null) {
-        await Api.i.remove('food-category-placements', homeRow['id'] as String);
       }
     }, done: 'اتحفظ');
     if (!okSave && mounted) _edit(c, body);

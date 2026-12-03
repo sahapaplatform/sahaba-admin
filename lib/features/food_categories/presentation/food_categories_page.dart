@@ -21,7 +21,6 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
   Future<List<Map<String, dynamic>>>? _f;
   Map<String, int> _counts = {};
   List<Map<String, dynamic>> _list = [];
-  List<Map<String, dynamic>> _govs = [];
   List<Map<String, dynamic>> _types = [];
   String? _typeFilter;
   String _q = '';
@@ -59,10 +58,6 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     }).catchError((_) {});
     Api.i.list('restaurants').then((rs) {
       if (mounted) setState(() => _rs = rs);
-    }).catchError((_) {});
-    Api.i.get('governorates').then((j) {
-      final gs = ((j as Map)['governorates'] as List).cast<Map<String, dynamic>>();
-      if (mounted) setState(() => _govs = gs);
     }).catchError((_) {});
     Api.i.list('store-types').then((ts) {
       if (mounted) setState(() => _types = ts);
