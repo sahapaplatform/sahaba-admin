@@ -4,6 +4,7 @@ import '../features/couriers/presentation/courier_pay_page.dart';
 import '../features/couriers/presentation/refunds_page.dart';
 import '../features/couriers/presentation/courier_stuck_page.dart';
 import '../features/couriers/presentation/couriers_page.dart';
+import '../features/couriers/presentation/courier_performance_page.dart';
 import '../features/coupons/presentation/coupons_page.dart';
 import '../features/discounts/presentation/discounts_page.dart';
 import '../features/food_categories/presentation/food_categories_page.dart';
@@ -42,6 +43,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('menu', 'المنتجات', 'المنتجات', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
   AppRoute('modifiers', 'إضافات المنتج', 'المنتجات', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
   AppRoute('couriers', 'المناديب', 'التشغيل', Icons.two_wheeler_outlined, (k, _) => CouriersPage(key: k)),
+  AppRoute('courier-performance', 'أداء المناديب', 'التشغيل', Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
   AppRoute('courier-stuck', 'طلبات محتاجة تدخل', 'التشغيل', Icons.report_problem_outlined, (k, _) => CourierStuckPage(key: k)),
   AppRoute('courier-pay', 'أجر المندوب', 'التشغيل', Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
   AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
