@@ -96,7 +96,7 @@ class Api {
     try {
       r = await http.post(
         Uri.parse(
-            '$supaUrl/auth/v1/recover?redirect_to=${Uri.encodeComponent('https://menue-admin.vercel.app/')}'),
+            '$supaUrl/auth/v1/recover?redirect_to=${Uri.encodeComponent('https://sahaba-admin.web.app/')}'),
         headers: {'apikey': anonKey, 'content-type': 'application/json'},
         body: jsonEncode({'email': mail.trim()}),
       );
