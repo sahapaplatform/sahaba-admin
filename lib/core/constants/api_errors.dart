@@ -3,6 +3,7 @@ const kApiErrorsAr = <String, String>{
     'LEDGER_IMMUTABLE': 'حركات العهدة مبتتعدلش ولا بتتمسح، سجّل حركة تصحيح',
     'INVALID_STATUS_TRANSITION': 'حالة الطلب مش بتسمح بالعملية دي',
     'COURIER_BUSY': 'المندوب معاه طلب شغال دلوقتي',
+    'COURIER_HAS_ORDER': 'المندوب معاه طلب شغال: اقفل الطلب الأول قبل الإيقاف',
     'TOO_MANY_ATTEMPTS': 'اتقفل بعد محاولات كتير',
     'UNAUTHENTICATED': 'انتهت الجلسة، سجّل الدخول من جديد',
     'FORBIDDEN': 'الحساب ده مش أدمن',

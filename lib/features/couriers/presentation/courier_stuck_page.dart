@@ -15,6 +15,7 @@ const _reasonAr = {
   'code_locked': 'الطلب اتقفل: ٥ أكواد غلط',
   'store_problem': 'مشكلة في المتجر (المندوب بلّغ)',
   'awaiting_return': 'طلب فاشل: مستني المتجر يأكد استلام المرتجع',
+  'no_courier': 'مفيش مندوب خد الطلب: محتاج إسناد يدوي',
 };
 
 class _CourierStuckPageState extends State<CourierStuckPage> {
@@ -101,7 +102,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('طلب #${o['order_number']}  •  ${o['courier_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+          Text('طلب #${o['order_number']}  •  ${o['courier_name'] ?? 'لسه مفيش مندوب'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           const SizedBox(height: 4),
           Text(_reasonAr[reason] ?? reason, style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.w700)),
           if (reason == 'store_problem' && '${o['detail'] ?? ''}'.isNotEmpty) Text('الملاحظة: ${o['detail']}'),
@@ -109,6 +110,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 6, children: [
+            if (o['courier_id'] != null)
             OutlinedButton.icon(
                 onPressed: () => showCourierLocation(context, '${o['order_id']}'),
                 icon: const Icon(Icons.place_outlined, size: 18),
