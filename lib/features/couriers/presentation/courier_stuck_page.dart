@@ -11,6 +11,7 @@ class CourierStuckPage extends StatefulWidget {
 }
 
 const _reasonAr = {
+  'fail_request': 'طلب فشل: المندوب بيقول العميل مبيردش أو رفض الاستلام',
   'no_arrival': 'متعطل: المندوب ملحقش يوصل المتجر',
   'code_locked': 'الطلب اتقفل: ٥ أكواد غلط',
   'store_problem': 'مشكلة في المتجر (المندوب بلّغ)',
@@ -88,6 +89,17 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
     await _run(() async => Api.i.post('orders/${o['order_id']}/close', {}), 'اتقفل');
   }
 
+  Future<void> _failDecision(Map<String, dynamic> o, bool approve) async {
+    final ok = await confirmDialog(
+        context,
+        approve
+            ? 'موافقة على فشل الطلب #${o['order_number']}؟ الطلب هيتقفل فاشل ويرجع للتاجر بكود مرتجع، وأجر المندوب هيتحسب بقواعد الفشل الحالية. المندوب هيوصله إشعار بالموافقة.'
+            : 'رفض فشل الطلب #${o['order_number']}؟ المندوب هيكمّل التوصيل وهتوصله ملاحظة بالرفض.',
+        ok: approve ? 'موافقة على الفشل' : 'رفض');
+    if (!ok) return;
+    await _run(() async => Api.i.post('orders/${o['order_id']}/fail-decision', {'approve': approve}), approve ? 'اتوافق على الفشل' : 'الفشل اترفض');
+  }
+
   Future<void> _reset(Map<String, dynamic> o) async {
     final d = '${o['detail']}';
     final purpose = d == 'delivery' ? 'delivery' : d == 'return' ? 'return' : 'pickup';
@@ -115,6 +127,13 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
                 onPressed: () => showCourierLocation(context, '${o['order_id']}'),
                 icon: const Icon(Icons.place_outlined, size: 18),
                 label: const Text('مكان المندوب')),
+            if (reason == 'fail_request')
+              FilledButton(
+                  onPressed: _busy ? null : () => _failDecision(o, true),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+                  child: const Text('موافقة على الفشل')),
+            if (reason == 'fail_request')
+              OutlinedButton(onPressed: _busy ? null : () => _failDecision(o, false), child: const Text('رفض')),
             if (reason == 'code_locked')
               OutlinedButton(onPressed: _busy ? null : () => _reset(o), child: const Text('تصفير المحاولات')),
             if (reason != 'awaiting_return')
