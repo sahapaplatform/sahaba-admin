@@ -22,6 +22,14 @@ class _LoginPageState extends State<LoginPage> {
     _err = widget.notice;
   }
 
+  @override
+  void dispose() {
+    _p.clear();
+    _e.dispose();
+    _p.dispose();
+    super.dispose();
+  }
+
   Future<void> _go() async {
     setState(() {
       _busy = true;
@@ -29,6 +37,9 @@ class _LoginPageState extends State<LoginPage> {
     });
     try {
       await Api.i.login(_e.text, _p.text);
+      // The password must not outlive the sign-in: clear the field so the
+      // value is not left in the page (and its accessibility tree) afterwards.
+      _p.clear();
       widget.onDone();
     } catch (e) {
       setState(() => _err = errText(e));
