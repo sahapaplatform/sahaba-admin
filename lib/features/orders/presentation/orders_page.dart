@@ -325,6 +325,11 @@ class _CourierBox extends StatefulWidget {
 class _CourierBoxState extends State<_CourierBox> {
   late Future<dynamic> _f = Api.i.get('orders/${widget.orderId}/courier-info');
   bool _busy = false;
+  // كل حاجة بتتعمل جوه نفس نافذة الطلب: مفيش نافذة فوق نافذة.
+  List<Map<String, dynamic>>? _picker;
+  String? _pick;
+  bool _confirmRemove = false;
+  bool _showMap = false;
 
   void _reload() => setState(() => _f = Api.i.get('orders/${widget.orderId}/courier-info'));
 
@@ -353,38 +358,25 @@ class _CourierBoxState extends State<_CourierBox> {
       toast(context, 'مفيش مندوب فاضي دلوقتي', error: true);
       return;
     }
-    String? pick;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(currentId == null ? 'إسناد الطلب لمندوب' : 'نقل الطلب لمندوب تاني'),
-          content: SizedBox(
-            width: 380,
-            child: DropdownButtonFormField<String>(
-              initialValue: pick,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المندوب (اللي مفيش معاه طلب)'),
-              items: [
-                for (final k in list)
-                  DropdownMenuItem(value: '${k['id']}', child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? 'متاح' : 'مش متاح'}'))
-              ],
-              onChanged: (v) => set(() => pick = v),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: pick == null ? null : () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true || pick == null) return;
+    setState(() {
+      _picker = list;
+      _pick = null;
+      _confirmRemove = false;
+    });
+  }
+
+  Future<void> _doAssign(String pick) async {
+    setState(() => _picker = null);
     await _run(() => Api.i.post('orders/${widget.orderId}/assign', {'courier_id': pick}), 'اتسند وبعتنا إشعار للمندوب');
   }
 
-  Future<void> _remove() async {
-    if (!await confirmDialog(context, 'سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.', ok: 'سحب')) return;
+  void _remove() => setState(() {
+        _confirmRemove = true;
+        _picker = null;
+      });
+
+  Future<void> _doRemove() async {
+    setState(() => _confirmRemove = false);
     await _run(() => Api.i.post('orders/${widget.orderId}/unassign', {}), 'اتسحب من المندوب');
   }
 
@@ -419,10 +411,56 @@ class _CourierBoxState extends State<_CourierBox> {
                     child: const Text('سحب من المندوب')),
               if (k != null)
                 OutlinedButton.icon(
-                    onPressed: () => showCourierLocation(context, widget.orderId),
+                    onPressed: () => setState(() => _showMap = !_showMap),
                     icon: const Icon(Icons.place_outlined, size: 18),
                     label: const Text('مكان المندوب')),
             ]),
+            if (_picker != null) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: _pick,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'المندوب (اللي مفيش معاه طلب)'),
+                items: [
+                  for (final k in _picker!)
+                    DropdownMenuItem(
+                        value: '${k['id']}',
+                        child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? 'متاح' : 'مش متاح'}'))
+                ],
+                onChanged: (v) => setState(() => _pick = v),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                TextButton(onPressed: () => setState(() => _picker = null), child: const Text('إلغاء')),
+                const SizedBox(width: 8),
+                FilledButton(
+                    onPressed: _pick == null || _busy ? null : () => _doAssign(_pick!),
+                    child: const Text('تأكيد')),
+              ]),
+            ],
+            if (_confirmRemove) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.'),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    TextButton(onPressed: () => setState(() => _confirmRemove = false), child: const Text('رجوع')),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                        onPressed: _busy ? null : _doRemove,
+                        style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                        child: const Text('سحب')),
+                  ]),
+                ]),
+              ),
+            ],
+            if (_showMap) ...[
+              const SizedBox(height: 10),
+              CourierLocationPanel(widget.orderId),
+            ],
           ],
         ]);
       },

@@ -9,7 +9,6 @@ import '../../../core/core.dart';
 Future<void> showCourierLocation(BuildContext context, String orderId) {
   return showDialog<void>(context: context, builder: (_) => _LocationDialog(orderId));
 }
-
 String _dist(dynamic m) {
   if (m == null) return 'مش معروفة';
   final v = numOf(m).toInt();
@@ -24,6 +23,29 @@ class _LocationDialog extends StatefulWidget {
 }
 
 class _LocationDialogState extends State<_LocationDialog> {
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('مكان المندوب'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(child: CourierLocationPanel(widget.orderId)),
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+    );
+  }
+}
+
+/// نفس محتوى «مكان المندوب» لكن من غير نافذة: بيتحط جوه شاشة الطلب نفسها،
+/// عشان مايبقاش فيه نافذة فوق نافذة.
+class CourierLocationPanel extends StatefulWidget {
+  final String orderId;
+  const CourierLocationPanel(this.orderId, {super.key});
+  @override
+  State<CourierLocationPanel> createState() => _CourierLocationPanelState();
+}
+
+class _CourierLocationPanelState extends State<CourierLocationPanel> {
   Future<dynamic>? _f;
 
   @override
@@ -154,18 +176,13 @@ class _LocationDialogState extends State<_LocationDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('مكان المندوب'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Loader<dynamic>(future: _f, onRetry: _load, builder: (j) => _body(j as Map)),
-        ),
-      ),
-      actions: [
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Text('مكان المندوب', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Spacer(),
         TextButton(onPressed: _load, child: const Text('تحديث')),
-        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
-      ],
-    );
+      ]),
+      Loader<dynamic>(future: _f, onRetry: _load, builder: (j) => _body(j as Map)),
+    ]);
   }
 }
