@@ -160,6 +160,7 @@ extension on _RestaurantsPageState {
               sw('شغال', 'is_active'),
               sw('ظاهر للعملاء', 'is_published'),
               sw('بيستقبل طلبات', 'is_accepting_orders'),
+              sw('إخفاء كارت الحسابات', 'accounts_card_hidden'),
             ]),
             card('طرق الدفع', [
               sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
