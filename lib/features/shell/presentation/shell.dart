@@ -19,6 +19,38 @@ class _ShellState extends State<Shell> {
   int _gen = 0;
   StreamSubscription<html.PopStateEvent>? _pop;
 
+  // الأقسام المقفولة في القايمة الجانبية: بتتحفظ في المتصفح فتفضل زي ما سابها
+  static const _collapsedKey = 'menue.nav.collapsed';
+  final Set<String> _collapsed = <String>{};
+
+  static Set<String> _loadCollapsed() {
+    try {
+      final raw = html.window.localStorage[_collapsedKey];
+      if (raw == null || raw.isEmpty) return <String>{};
+      return raw.split('|').where((e) => e.isNotEmpty).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  void _saveCollapsed() {
+    try {
+      html.window.localStorage[_collapsedKey] = _collapsed.join('|');
+    } catch (_) {}
+  }
+
+  void _toggleGroup(String g) {
+    setState(() {
+      if (!_collapsed.remove(g)) _collapsed.add(g);
+    });
+    _saveCollapsed();
+  }
+
+  /// القسم اللي فيه الشاشة الحالية بيفضل مفتوح دايماً، وإلا المستخدم يضيع.
+  void _openGroupOf(int k) {
+    if (_collapsed.remove(appRoutes[k].group)) _saveCollapsed();
+  }
+
   // The screen lives in the address bar and, as a backup, in this tab's
   // sessionStorage: some phone browsers reload the address the tab first
   // opened (or the root) instead of the one showing, and the app has to come
@@ -81,6 +113,8 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     _i = _startIndex();
+    _collapsed.addAll(_loadCollapsed());
+    _openGroupOf(_i);
     _writeUrl(appRoutes[_i].path);
     _storePath(appRoutes[_i].path);
     _pop = html.window.onPopState.listen((_) {
@@ -110,65 +144,99 @@ class _ShellState extends State<Shell> {
     setState(() {
       _i = k;
       _gen++;
+      _openGroupOf(k);
     });
   }
 
   Widget _page() => appRoutes[_i].build(ValueKey('$_i-$_gen'), _go);
 
-  /// القايمة الجانبية مجمعة: كل شاشة قاعدة جنب الشاشات اللي ليها علاقة بيها.
+  /// القايمة الجانبية: كل قسم عنوان بيتفتح ويقفل، وجواه شاشاته.
   /// labels=false بيعرض أيقونات بس (شاشة متوسطة العرض).
   Widget _menu({required bool labels, VoidCallback? afterTap}) {
-    final items = <Widget>[];
-    String? group;
+    // الأقسام بترتيب ظهورها في appRoutes
+    final sections = <String, List<int>>{};
     for (var k = 0; k < appRoutes.length; k++) {
-      final r = appRoutes[k];
-      if (r.group != group) {
-        group = r.group;
-        if (labels) {
-          items.add(Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
-            child: Text(group,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.grey.shade500)),
-          ));
-        } else {
-          items.add(const Padding(
-              padding: EdgeInsets.fromLTRB(14, 8, 14, 8), child: Divider(height: 1)));
-        }
-      }
-      final sel = k == _i;
-      items.add(Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        child: Material(
-          color: sel ? kBrandSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
+      sections.putIfAbsent(appRoutes[k].group, () => <int>[]).add(k);
+    }
+    final items = <Widget>[];
+    sections.forEach((group, idxs) {
+      final open = !labels || !_collapsed.contains(group);
+      if (labels) {
+        final activeInside = idxs.contains(_i);
+        items.add(Padding(
+          padding: const EdgeInsets.fromLTRB(10, 5, 10, 1),
+          child: Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            onTap: () {
-              if (afterTap != null) afterTap();
-              _go(k);
-            },
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: labels ? 12 : 8, vertical: 10),
-              child: labels
-                  ? Row(children: [
-                      Icon(r.icon, size: 20, color: sel ? kBrand : Colors.grey.shade600),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(r.title,
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: sel ? FontWeight.w800 : FontWeight.w500,
-                                  color: sel ? kBrand : Colors.grey.shade800))),
-                    ])
-                  : Align(
-                      alignment: Alignment.center,
-                      child: Icon(r.icon, size: 22, color: sel ? kBrand : Colors.grey.shade600)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _toggleGroup(group),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: Row(children: [
+                  AnimatedRotation(
+                    turns: open ? 0 : -0.25,
+                    duration: const Duration(milliseconds: 160),
+                    child: Icon(Icons.keyboard_arrow_down, size: 18, color: Colors.grey.shade500),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      child: Text(group,
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.grey.shade600,
+                              letterSpacing: .2))),
+                  if (!open && activeInside)
+                    Text(appRoutes[_i].title,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kBrand)),
+                ]),
+              ),
             ),
           ),
-        ),
-      ));
-    }
+        ));
+      } else {
+        items.add(const Padding(
+            padding: EdgeInsets.fromLTRB(14, 8, 14, 8), child: Divider(height: 1)));
+      }
+      if (!open) return; // القسم مقفول: شاشاته مخفية
+      for (final k in idxs) {
+        final r = appRoutes[k];
+        final sel = k == _i;
+        items.add(Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          child: Material(
+            color: sel ? kBrandSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () {
+                if (afterTap != null) afterTap();
+                _go(k);
+              },
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: labels ? 12 : 8, vertical: 10),
+                child: labels
+                    ? Row(children: [
+                        Icon(r.icon, size: 20, color: sel ? kBrand : Colors.grey.shade600),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(r.title,
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: sel ? FontWeight.w800 : FontWeight.w500,
+                                    color: sel ? kBrand : Colors.grey.shade800))),
+                      ])
+                    : Align(
+                        alignment: Alignment.center,
+                        child: Icon(r.icon, size: 22, color: sel ? kBrand : Colors.grey.shade600)),
+              ),
+            ),
+          ),
+        ));
+      }
+    });
     return ListView(padding: const EdgeInsets.only(bottom: 12), children: items);
   }
 
