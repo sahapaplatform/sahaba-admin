@@ -23,10 +23,13 @@ class _OverviewPageState extends State<OverviewPage> {
       _f = () async {
         final r = await Future.wait([
           Api.i.list('restaurants'),
-          Api.i.list('orders', query: {'limit': '200', 'compact': '1'}),
+          // الكارت محتاج آخر ٨ طلبات بس، والأرقام بتيجي من عدّاد السيرفر: قبل كده كنا بنسحب
+          // ٢٠٠ صف (٤٧ كيلوبايت) على كل تحميل للشاشة ونحسب في المتصفح.
+          Api.i.list('orders', query: {'limit': '8', 'compact': '1'}),
           Api.i.list('subscriptions'),
+          Api.i.get('orders/counts'),
         ]);
-        return {'restaurants': r[0], 'orders': r[1], 'subs': r[2]};
+        return {'restaurants': r[0], 'orders': r[1], 'subs': r[2], 'counts': [(r[3] as Map).cast<String, dynamic>()]};
       }();
     });
   }
@@ -72,15 +75,11 @@ class _OverviewPageState extends State<OverviewPage> {
             final rs = d['restaurants']!;
             final os = d['orders']!;
             final subs = d['subs']!;
+            final counts = d['counts']!.first;
             final now = DateTime.now();
-            final today = os.where((o) {
-              final t = DateTime.tryParse('${o['created_at']}')?.toLocal();
-              return t != null && t.year == now.year && t.month == now.month && t.day == now.day;
-            }).toList();
-            final revenue = today
-                .where((o) => o['status'] != 'cancelled')
-                .fold<num>(0, (a, o) => a + numOf(o['total']));
-            final newCount = os.where((o) => o['status'] == 'new').length;
+            final revenue = numOf(counts['today_revenue']);
+            final newCount = numOf(counts['new_count']).toInt();
+            final todayCount = numOf(counts['today_count']).toInt();
             final active = rs.where((r) => r['is_active'] == true).length;
 
             // latest active subscription per restaurant
@@ -112,7 +111,7 @@ class _OverviewPageState extends State<OverviewPage> {
                     color: const Color(0xFF1971C2),
                     tip: 'طلبات لسه مستنية المتجر يقبلها. دوس للذهاب لشاشة الطلبات.',
                     onTap: () => widget.goTo(1)),
-                _stat('طلبات النهارده', '${today.length}', Icons.receipt_long,
+                _stat('طلبات النهارده', '$todayCount', Icons.receipt_long,
                     color: const Color(0xFF7048E8),
                     tip: 'كل طلبات النهارده بكل حالاتها. دوس للذهاب لشاشة الطلبات.',
                     onTap: () => widget.goTo(1)),
