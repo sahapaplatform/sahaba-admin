@@ -87,7 +87,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
   }
 
   Future<void> _close(Map<String, dynamic> o) async {
-    if (!await confirmDialog(context, 'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب. أي فلوس معاه بتتسوّى من «العهدة والتسوية».', ok: 'قفل الطلب')) return;
+    if (!await confirmDialog(context, 'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب، ولو لسه ما استلمش بيتحسبله مشوار الاستلام في العهدة. لو المندوب استلم الطلب خلاص، اقفله من مسار الفشل مش من هنا.', ok: 'قفل الطلب')) return;
     await _run(() async => Api.i.post('orders/${o['order_id']}/close', {}), 'اتقفل');
   }
 
