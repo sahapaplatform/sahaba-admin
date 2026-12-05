@@ -60,8 +60,37 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Future<void> _open(Map<String, dynamic> o) async {
-    final changed = await showDialog<bool>(context: context, builder: (_) => _OrderDialog(o));
-    if (changed == true) _load();
+    final r = await showDialog<dynamic>(context: context, builder: (_) => _OrderDialog(o));
+    // modal واحد في المرة: الطلب بيتقفل الأول، وبعدين نسأل عن سبب الإلغاء
+    if (r == 'cancel-request') {
+      if (!mounted) return;
+      await _cancelWithReason(o);
+    } else if (r == true) {
+      _load();
+    }
+  }
+
+  Future<void> _cancelWithReason(Map<String, dynamic> o) async {
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('إلغاء الطلب'),
+        content: TextField(controller: ctl, decoration: const InputDecoration(labelText: 'سبب الإلغاء (اختياري)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إلغاء الطلب')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Api.i.setOrderStatus(o['id'] as String, 'cancelled', reason: ctl.text);
+      if (mounted) toast(context, 'اتلغى الطلب');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+    _load();
   }
 
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
@@ -175,26 +204,14 @@ class _OrderDialogState extends State<_OrderDialog> {
   bool _busy = false;
 
   Future<void> _set(String s) async {
-    String? reason;
+    // الإلغاء محتاج سبب: بنقفل الطلب ونسأل في الصفحة، مش dialog فوق dialog
     if (s == 'cancelled') {
-      final ctl = TextEditingController();
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('إلغاء الطلب'),
-          content: TextField(controller: ctl, decoration: const InputDecoration(labelText: 'سبب الإلغاء (اختياري)')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('رجوع')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إلغاء الطلب')),
-          ],
-        ),
-      );
-      if (ok != true) return;
-      reason = ctl.text;
+      Navigator.pop(context, 'cancel-request');
+      return;
     }
     setState(() => _busy = true);
     try {
-      await Api.i.setOrderStatus(widget.o['id'] as String, s, reason: reason);
+      await Api.i.setOrderStatus(widget.o['id'] as String, s);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
