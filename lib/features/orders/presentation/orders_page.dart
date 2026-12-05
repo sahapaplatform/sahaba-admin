@@ -330,6 +330,8 @@ class _CourierBoxState extends State<_CourierBox> {
   String? _pick;
   bool _confirmRemove = false;
   bool _showMap = false;
+  bool _confirmCodes = false;
+  Map<String, dynamic>? _newCodes;
 
   void _reload() => setState(() => _f = Api.i.get('orders/${widget.orderId}/courier-info'));
 
@@ -380,6 +382,21 @@ class _CourierBoxState extends State<_CourierBox> {
     await _run(() => Api.i.post('orders/${widget.orderId}/unassign', {}), 'اتسحب من المندوب');
   }
 
+  Future<void> _doReissue() async {
+    setState(() => _confirmCodes = false);
+    setState(() => _busy = true);
+    try {
+      final r = await Api.i.post('orders/${widget.orderId}/reissue-codes', {}) as Map;
+      if (mounted) setState(() => _newCodes = r.cast<String, dynamic>());
+      if (mounted) toast(context, 'اتعملت أكواد جديدة');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      _reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<dynamic>(
@@ -414,6 +431,15 @@ class _CourierBoxState extends State<_CourierBox> {
                     onPressed: () => setState(() => _showMap = !_showMap),
                     icon: const Icon(Icons.place_outlined, size: 18),
                     label: const Text('مكان المندوب')),
+              if (d['can_reissue_codes'] == true)
+                OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                              _confirmCodes = true;
+                              _newCodes = null;
+                            }),
+                    child: const Text('أكواد جديدة')),
             ]),
             if (_picker != null) ...[
               const SizedBox(height: 10),
@@ -460,6 +486,35 @@ class _CourierBoxState extends State<_CourierBox> {
             if (_showMap) ...[
               const SizedBox(height: 10),
               CourierLocationPanel(widget.orderId),
+            ],
+            if (_confirmCodes) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('تغيير أكواد الطلب؟ الكود القديم هيتوقف فورًا، والمطعم هيشوف كود استلام جديد والعميل هيشوف كود تسليم جديد. لازم توصّل الكودين الجديدين لهم.'),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    TextButton(onPressed: () => setState(() => _confirmCodes = false), child: const Text('رجوع')),
+                    const SizedBox(width: 8),
+                    FilledButton(onPressed: _busy ? null : _doReissue, child: const Text('تأكيد')),
+                  ]),
+                ]),
+              ),
+            ],
+            if (_newCodes != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(10)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('كود الاستلام للمطعم: ${_newCodes!['pickup_code']}   •   كود التسليم للعميل: ${_newCodes!['delivery_code']}',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextButton(onPressed: () => setState(() => _newCodes = null), child: const Text('تمام')),
+                ]),
+              ),
             ],
           ],
         ]);
