@@ -56,8 +56,8 @@ String planTerms(Map<String, dynamic> p) {
     // An annual plan must not read like its monthly twin: show the year total, the saving and the monthly equivalent.
     if (annual > 0 && term >= 12 && monthly > 0) {
       final year = monthly * term * (1 - annual / 100);
-      parts.add('${money(year)} / سنة (خصم $annual% بدل ${money(monthly * term)})');
-      parts.add('${money(year / term)} / شهر مكافئ');
+      parts.add('${money(year.round())} / سنة (خصم $annual% بدل ${money(monthly * term)})');
+      parts.add('${money((year / term).round())} / شهر مكافئ');
     }
   }
   if (t != 'flat_monthly' && numOf(p['commission_percent']) > 0) parts.add('${numOf(p['commission_percent'])}% من كل طلب');
