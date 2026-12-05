@@ -101,7 +101,7 @@ class _CouriersPageState extends State<CouriersPage> {
         final j = await Api.i.post('couriers', body) as Map;
         if (mounted) await _showCode(name.text.trim(), '${j['activation_code']}');
       } else {
-        await Api.i.update('couriers', '${k['id']}', body);
+        await Api.i.patch('couriers/${k['id']}', body);
       }
     }, done: k == null ? null : 'اتحفظ');
   }
@@ -117,7 +117,7 @@ class _CouriersPageState extends State<CouriersPage> {
   Future<void> _toggleActive(Map<String, dynamic> k) async {
     final on = k['is_active'] == true;
     if (on && !await confirmDialog(context, 'إيقاف ${k['name']}؟ مش هيستقبل طلبات جديدة. عهدته وتسويته تفضل زي ما هي.', ok: 'إيقاف')) return;
-    await _guard(() => Api.i.update('couriers', '${k['id']}', {'is_active': !on}), done: on ? 'اتوقف' : 'اتفعّل');
+    await _guard(() => Api.i.patch('couriers/${k['id']}', {'is_active': !on}), done: on ? 'اتوقف' : 'اتفعّل');
   }
 
   Future<void> _setEnabled(bool v) async {
