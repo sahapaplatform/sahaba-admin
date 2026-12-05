@@ -254,15 +254,20 @@ class Api {
     // request timeout or a dead keep-alive socket all look the same to the
     // caller ("مفيش اتصال بالسيرفر") while a retry almost always succeeds.
     // Writes stay single-attempt so nothing ever runs twice.
-    final attempts = method == 'GET' ? 3 : 1;
+    //
+    // المهلة 45 ثانية مش 20: أول طلب بعد نشر الدالة ممكن ياخد 20 ثانية على السحابة،
+    // ولما العميل يستسلم عند 20 بالظبط الصفحة تفضل لاففة على الفاضي وهو شغال.
+    // محاولتين بس عشان الحالة السيئة تفضل محدودة (45 + 45).
+    final attempts = method == 'GET' ? 2 : 1;
+    const getTimeout = Duration(seconds: 45);
     http.Response? r;
     for (var a = 0; a < attempts; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
-        var resp = await send().timeout(const Duration(seconds: 20));
+        var resp = await send().timeout(getTimeout);
         if (resp.statusCode == 401) {
           await _doRefresh();
-          resp = await send().timeout(const Duration(seconds: 20));
+          resp = await send().timeout(getTimeout);
         }
         if (resp.statusCode >= 500 && a + 1 < attempts) continue;
         r = resp;
