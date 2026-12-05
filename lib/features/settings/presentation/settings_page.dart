@@ -197,7 +197,9 @@ class _SettingsPageState extends State<SettingsPage> {
             if (_locSecs.text.isEmpty) _locSecs.text = vals['courier.location_seconds'] ?? '45';
             if (!_supportLoaded) {
               _supportLoaded = true;
-              _support.text = vals['support_whatsapp'] ?? '';
+              // القيمة بتتخزن نص في platform_settings؛ لو اتكتبت مرة كـ JSON string بترجع بين علامات تنصيص،
+              // والتحقق تحت بيرفضها فيبقى الحفظ كله فاشل. بنشيل كل حاجة غير الأرقام وقت التحميل.
+              _support.text = (vals['support_whatsapp'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
             }
             if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
               try {
