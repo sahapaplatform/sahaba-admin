@@ -4,7 +4,8 @@ import '../../../core/core.dart';
 
 /// شاشة "رسوم العميل" (الإعدادات): رسوم الخدمة اللي بيدفعها العميل في الـ checkout — دخل سحابة المباشر.
 /// افتراضي عام + صفوف تجاوز لمحافظات معينة (المحافظة بتتحدد من المتجر اللي بيتطلب منه، db/016).
-/// رسوم بوابة الدفع والضريبة بتتعيّن لكل متجر من فورمه بس (قسم التوصيل والفلوس)، مش من هنا (قرار أحمد 2026-12-02).
+/// رسم بوابة الدفع بقى ليه افتراضي عام هنا كمان (٥ ديسمبر ٢٠٢٦): النسبة + المبلغ الثابت اللي بيتحمّلها المتجر على الطلبات الإلكترونية،
+/// وأي متجر ليه إعداد خاص من فورمه بيغلب العام. الضريبة لسه بتتعيّن لكل متجر من فورمه بس.
 /// الداتا: GET/PUT admin/settings (جدول platform_settings، db/015+016) + GET admin/governorates.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -27,6 +28,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
+  final _gwPct = TextEditingController();
+  final _gwFixed = TextEditingController();
   final _offerSecs = TextEditingController();
   final _locSecs = TextEditingController();
   final _support = TextEditingController();
@@ -49,6 +52,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void dispose() {
     _custPct.dispose();
     _custFixed.dispose();
+    _gwPct.dispose();
+    _gwFixed.dispose();
     _offerSecs.dispose();
     _locSecs.dispose();
     _support.dispose();
@@ -66,6 +71,10 @@ class _SettingsPageState extends State<SettingsPage> {
     if (_busy) return;
     if (!_validNum(_custPct.text.trim()) || !_validNum(_custFixed.text.trim())) {
       toast(context, 'راجع الأرقام: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+      return;
+    }
+    if (!_validNum(_gwPct.text.trim()) || !_validNum(_gwFixed.text.trim())) {
+      toast(context, 'راجع أرقام رسم بوابة الدفع: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
       return;
     }
     final secs = int.tryParse(_offerSecs.text.trim());
@@ -103,6 +112,8 @@ class _SettingsPageState extends State<SettingsPage> {
       await Api.i.put('settings', {
         'fees.customer_pct': _custPct.text.trim(),
         'fees.customer_fixed': _custFixed.text.trim(),
+        'fees.gateway_pct': _gwPct.text.trim(),
+        'fees.gateway_fixed': _gwFixed.text.trim(),
         'fees.customer_by_gov': jsonEncode(byGov),
         'courier.offer_seconds': '$secs',
         'courier.location_seconds': '$locSecs',
@@ -180,6 +191,8 @@ class _SettingsPageState extends State<SettingsPage> {
             final vals = {for (final r in rows) '${r['key']}': '${r['value']}'};
             if (_custPct.text.isEmpty) _custPct.text = vals['fees.customer_pct'] ?? '2';
             if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
+            if (_gwPct.text.isEmpty) _gwPct.text = vals['fees.gateway_pct'] ?? '2.75';
+            if (_gwFixed.text.isEmpty) _gwFixed.text = vals['fees.gateway_fixed'] ?? '3';
             if (_offerSecs.text.isEmpty) _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
             if (_locSecs.text.isEmpty) _locSecs.text = vals['courier.location_seconds'] ?? '45';
             if (!_supportLoaded) {
@@ -207,6 +220,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     Expanded(child: numField(_custPct, 'النسبة %')),
                     const SizedBox(width: 12),
                     Expanded(child: numField(_custFixed, 'مبلغ ثابت (ج.م)')),
+                  ]),
+                ],
+              ),
+              _card(
+                'رسوم بوابة الدفع (على المتجر)',
+                'النسبة + المبلغ الثابت اللي بيتحملها المتجر على كل طلب إلكتروني (كارت أو محفظة) بيتسلّم، وبتتسجل على حسابه كبند «رسوم بوابة الدفع». دي مش دخل سحابة ولا بتتضاف على العميل. الافتراضي هنا بيتطبق على أي متجر ملهوش إعداد خاص في فورمه، وإعداد المتجر بيغلب. القيمة بتتطبق على الطلبات اللي بتتسلّم بعد الحفظ، مفيش تحصيل رجعي.',
+                [
+                  Row(children: [
+                    Expanded(child: numField(_gwPct, 'النسبة %')),
+                    const SizedBox(width: 12),
+                    Expanded(child: numField(_gwFixed, 'مبلغ ثابت (ج.م)')),
                   ]),
                 ],
               ),
