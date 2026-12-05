@@ -228,8 +228,13 @@ class Api {
       {Map<String, String>? query, Object? body}) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
     if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
-    final uri = Uri.parse('$apiBase/admin/$path')
-        .replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+    // تثبيت منطقة الدالة على منطقة قاعدة البيانات (eu-west-1): من غير كده سوبابيز بتشغّل الدالة عند
+    // أقرب نقطة للمستخدم، فكل مستخدم بيدفع مسافة مختلفة على كل استعلام. (query parameter مش هيدر
+    // لأن الهيدر المخصص بيحتاج preflight على الويب.)
+    final uri = Uri.parse('$apiBase/admin/$path').replace(queryParameters: {
+      ...?query,
+      'forceFunctionRegion': 'eu-west-1',
+    });
     Future<http.Response> send() {
       final h = {
         'authorization': 'Bearer $_token',
