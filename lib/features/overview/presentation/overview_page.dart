@@ -29,7 +29,13 @@ class _OverviewPageState extends State<OverviewPage> {
           Api.i.list('subscriptions'),
           Api.i.get('orders/counts'),
         ]);
-        return {'restaurants': r[0], 'orders': r[1], 'subs': r[2], 'counts': [(r[3] as Map).cast<String, dynamic>()]};
+        final counts = (r[3] as Map).cast<String, dynamic>();
+        return <String, List<Map<String, dynamic>>>{
+          'restaurants': r[0] as List<Map<String, dynamic>>,
+          'orders': r[1] as List<Map<String, dynamic>>,
+          'subs': r[2] as List<Map<String, dynamic>>,
+          'counts': [counts],
+        };
       }();
     });
   }
