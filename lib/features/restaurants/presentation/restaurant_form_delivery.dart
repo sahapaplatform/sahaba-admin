@@ -86,15 +86,11 @@ extension on _RestaurantFormState {
                     fontWeight: FontWeight.w600,
                     color: _pin == null ? const Color(0xFFB45309) : Colors.black54))),
         _sub('سعر ومدى التوصيل'),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-              child: _f('مبلغ ثابت (ج.م)', _feeBase, 'بيتحسب على كل طلب توصيل.',
-                  kb: const TextInputType.numberWithOptions(decimal: true), ltr: true, onChanged: (_) => _setState(() {}))),
-          const SizedBox(width: 12),
-          Expanded(
-              child: _f('سعر الكيلو (ج.م)', _feePerKm, 'اختياري. 0 = سعر ثابت بس.',
-                  kb: const TextInputType.numberWithOptions(decimal: true), ltr: true, onChanged: (_) => _setState(() {}))),
-        ]),
+        const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Text(
+                'سعر التوصيل بيتحدد تلقائي من محافظة المتجر (25 أو 35 أو 45 ج.م) وهو نفسه أجر المندوب للتوصيل.',
+                style: TextStyle(fontSize: 12.5, height: 1.5, fontWeight: FontWeight.w600, color: Colors.black54))),
         _f('أقصى مسافة توصيل (كم)', _maxKm,
             'أبعد من كده المتجر مش بيظهر للعميل ومش بيقدر يطلب منه توصيل. المسافة بالخط المستقيم.',
             kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),

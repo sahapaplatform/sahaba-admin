@@ -130,7 +130,7 @@ extension on _RestaurantsPageState {
                       color: Colors.orange.shade800)
                   : _info(Icons.place_outlined, '${r['lat']}, ${r['lng']}', ltr: true),
               _info(Icons.delivery_dining_outlined,
-                  'سعر ثابت ${r['delivery_base_fee'] ?? 0} ج.م + ${r['delivery_per_km'] ?? 0} ج.م للكيلو'),
+                  'سعر التوصيل حسب محافظة المتجر'),
               _info(Icons.handshake_outlined,
                   r['is_partner'] == true
                       ? 'متجر شريك: التوصيل بواسطة سحابة، وسحابة بتقبض من العميل وبتدفع للمتجر آخر الشهر'

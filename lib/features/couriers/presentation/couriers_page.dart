@@ -76,7 +76,7 @@ class _CouriersPageState extends State<CouriersPage> {
                 TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'إيميل المندوب (لإرسال كود الدخول لو نسيه)')),
+                    decoration: const InputDecoration(labelText: 'إيميل المندوب (اختياري، لإرسال كود الدخول لو نسيه)')),
                 const SizedBox(height: 8),
                 TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
               ]),
