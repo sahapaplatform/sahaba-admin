@@ -130,10 +130,10 @@ extension on _RestaurantsPageState {
                       color: Colors.orange.shade800)
                   : _info(Icons.place_outlined, '${r['lat']}, ${r['lng']}', ltr: true),
               _info(Icons.delivery_dining_outlined,
-                  r['delivery_fee_resolved'] == null
-                      ? 'سعر التوصيل حسب محافظة المتجر: مش محدد (المحافظة مش متطابقة)'
+                  (r['delivery_fee_resolved'] == null || r['gov_unresolved'] == true)
+                      ? 'سعر التوصيل حسب محافظة المتجر: مش محدد — المحافظة مش متطابقة'
                       : 'سعر التوصيل حسب محافظة المتجر: ${money(r['delivery_fee_resolved'])}',
-                  color: r['gov_unresolved'] == true ? Colors.red.shade800 : null),
+                  color: (r['delivery_fee_resolved'] == null || r['gov_unresolved'] == true) ? Colors.red.shade800 : null),
               _info(Icons.handshake_outlined,
                   r['is_partner'] == true
                       ? 'متجر شريك: التوصيل بواسطة سحابة، وسحابة بتقبض من العميل وبتدفع للمتجر آخر الشهر'
