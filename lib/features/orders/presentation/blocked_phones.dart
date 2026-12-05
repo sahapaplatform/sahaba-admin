@@ -21,6 +21,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
   String? _blockId; // id of the block row when this phone is blocked at this restaurant
   bool _loaded = false;
   bool _busy = false;
+  bool _confirm = false; // inline confirm, so nothing opens on top of the order dialog
 
   @override
   void initState() {
@@ -46,9 +47,16 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
 
   Future<void> _toggle() async {
     final blocked = _blockId != null;
-    if (!blocked && !await confirmDialog(context, blockPhoneConfirm, ok: blockPhoneTitle)) return;
+    // واحد في المرة: التأكيد بيتفتح جوه نفس السطح، مش dialog فوق اللي مفتوح.
+    if (!blocked && !_confirm) {
+      setState(() => _confirm = true);
+      return;
+    }
     if (!mounted) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _confirm = false;
+    });
     try {
       if (blocked) {
         await Api.i.remove('blocked-phones', _blockId!);
@@ -69,15 +77,39 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
     final blocked = _blockId != null;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: OutlinedButton.icon(
-          onPressed: _busy ? null : _toggle,
-          icon: Icon(blocked ? Icons.lock_open : Icons.block, size: 18),
-          label: Text(blocked ? unblockPhoneBtn : blockPhoneBtn),
-          style: OutlinedButton.styleFrom(foregroundColor: blocked ? null : Colors.red),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _toggle,
+            icon: Icon(blocked ? Icons.lock_open : Icons.block, size: 18),
+            label: Text(blocked ? unblockPhoneBtn : blockPhoneBtn),
+            style: OutlinedButton.styleFrom(foregroundColor: blocked ? null : Colors.red),
+          ),
         ),
-      ),
+        if (_confirm) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text(blockPhoneConfirm),
+              const SizedBox(height: 6),
+              Row(children: [
+                TextButton(
+                    onPressed: () => setState(() => _confirm = false),
+                    child: const Text('رجوع')),
+                const SizedBox(width: 8),
+                FilledButton(
+                    onPressed: _busy ? null : _toggle,
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    child: const Text(blockPhoneTitle)),
+              ]),
+            ]),
+          ),
+        ],
+      ]),
     );
   }
 }
