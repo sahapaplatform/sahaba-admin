@@ -29,7 +29,9 @@ class Api {
   Future<void> restore() async {
     final p = await SharedPreferences.getInstance();
     _refresh = p.getString('rt');
-    email = p.getString('em');
+    // The admin's email address is not needed to restore a session, so it is
+    // not kept on disk; purge any copy older builds left in plaintext storage.
+    await p.remove('em');
     if (_refresh != null) {
       try {
         await _doRefresh();
@@ -45,10 +47,8 @@ class Api {
     final p = await SharedPreferences.getInstance();
     if (_refresh == null) {
       await p.remove('rt');
-      await p.remove('em');
     } else {
       await p.setString('rt', _refresh!);
-      if (email != null) await p.setString('em', email!);
     }
   }
 
