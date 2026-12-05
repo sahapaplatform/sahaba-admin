@@ -17,6 +17,8 @@ const _reasonAr = {
   'store_problem': 'مشكلة في المتجر (المندوب بلّغ)',
   'awaiting_return': 'طلب فاشل: مستني المتجر يأكد استلام المرتجع',
   'no_courier': 'مفيش مندوب خد الطلب: محتاج إسناد يدوي',
+  'max_offers': 'الطلب اتعرض على المناديب ومحدش قبله: محتاج إسناد يدوي',
+  'no_eligible': 'كل المناديب المتاحين رفضوا الطلب أو معدّوا الوقت: محتاج إسناد يدوي',
 };
 
 class _CourierStuckPageState extends State<CourierStuckPage> {
@@ -118,6 +120,7 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
           const SizedBox(height: 4),
           Text(_reasonAr[reason] ?? reason, style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.w700)),
           if (reason == 'store_problem' && '${o['detail'] ?? ''}'.isNotEmpty) Text('الملاحظة: ${o['detail']}'),
+          if (reason == 'max_offers' && '${o['detail'] ?? ''}'.isNotEmpty) Text('عدد العروض: ${o['detail']}'),
           Text('بقاله $mins دقيقة   •   آخر موقع للمندوب: ${o['last_location_at'] == null ? 'مفيش' : dt(o['last_location_at'])}',
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           const SizedBox(height: 8),
