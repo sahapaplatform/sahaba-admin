@@ -187,7 +187,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         : !accepting
                             ? Colors.amber
                             : Colors.green;
-                final statusText = archived
+                final baseStatus = archived
                     ? 'محذوف (مؤرشف)'
                     : !active
                     ? 'متوقف'
@@ -196,7 +196,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                         : !accepting
                             ? 'مقفول للطلبات'
                             : 'شغال';
-                return _card(d, r, s, expired, statusText, statusColor);
+                // محافظة مش متطابقة = سعر التوصيل بيرجع أعلى قيمة (45) بصمت، فلازم تبان
+                final govBad = r['gov_unresolved'] == true;
+                final statusText = govBad ? '$baseStatus • المحافظة مش متطابقة' : baseStatus;
+                return _card(d, r, s, expired, statusText, govBad ? Colors.red : statusColor);
               },
             );
           },
