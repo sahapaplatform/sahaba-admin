@@ -141,11 +141,18 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
               OutlinedButton(onPressed: _busy ? null : () => _reset(o), child: const Text('تصفير المحاولات')),
             if (reason != 'awaiting_return')
               OutlinedButton(onPressed: _busy ? null : () => _reassign(o), child: const Text('إعادة إسناد')),
-            OutlinedButton(
-                onPressed: _busy ? null : () => _close(o),
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-                child: const Text('قفل الطلب')),
+            if (o['pickup_verified_at'] == null)
+              OutlinedButton(
+                  onPressed: _busy ? null : () => _close(o),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                  child: const Text('قفل الطلب')),
           ]),
+          if (o['pickup_verified_at'] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('المندوب استلم الطلب خلاص: مفيش إغلاق مباشر. لو الطلب فشل، «موافقة على الفشل» ثم كود الإرجاع وتأكيد المتجر.',
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
+            ),
         ]),
       ),
     );
