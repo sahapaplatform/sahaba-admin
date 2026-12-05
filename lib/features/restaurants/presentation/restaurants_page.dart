@@ -34,11 +34,16 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
   void _load() {
     setState(() {
       _f = () async {
-        // One request for everything this screen needs (was 9 parallel calls, one of which
-        // downloaded every menu item just to count them).
-        final b = await Api.i.get('bundle', query: {
-          'names': 'governorates,restaurants,subscriptions,plans,areas,items-count,food-categories,restaurant-food-categories,store-types'
-        }) as Map;
+        // الـbundle فيه اللي الشاشة محتاجاه عشان ترسم، والاشتراكات بقت طلب لوحدها (مجموعة مستقلة)
+        // عشان تتحمّل عند الحاجة بدل ما تتسحب مع كل فتحة للشاشة.
+        final res = await Future.wait([
+          Api.i.get('bundle', query: {
+            'names': 'governorates,restaurants,plans,areas,items-count,food-categories,restaurant-food-categories,store-types'
+          }),
+          Api.i.list('subscriptions'),
+        ]);
+        final b = res[0] as Map;
+        final subs = (res[1] as List).cast<Map<String, dynamic>>();
         List<Map<String, dynamic>> l(String k, {bool must = true}) {
           final v = b[k];
           if (v == null) {
@@ -50,7 +55,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
           return list.cast<Map<String, dynamic>>();
         }
         final counts = ((b['items-count'] as Map?)?['counts'] as Map?) ?? const {};
-        final data = RestaurantsData(l('restaurants'), l('subscriptions'), l('plans'),
+        final data = RestaurantsData(l('restaurants'), subs, l('plans'),
             l('governorates'), l('areas'),
             itemCount: {for (final e in counts.entries) '${e.key}': (e.value as num).toInt()},
             foodCats: RestaurantsData.buildFoodCats(
