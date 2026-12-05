@@ -48,14 +48,28 @@ const kEntryKindHelp = <String, String>{
 String planTerms(Map<String, dynamic> p) {
   final t = '${p['billing_type']}';
   final parts = <String>[];
-  if (t == 'flat_monthly' || t == 'flat_plus_percent') parts.add('${money(p['monthly_price'] ?? p['monthly_price_snapshot'])} / شهر');
+  final annual = numOf(p['annual_discount_percent']);
+  final term = numOf(p['default_term_months']);
+  final monthly = numOf(p['monthly_price'] ?? p['monthly_price_snapshot']);
+  if (t == 'flat_monthly' || t == 'flat_plus_percent') {
+    parts.add('${money(monthly)} / شهر');
+    // An annual plan must not read like its monthly twin: show the year total, the saving and the monthly equivalent.
+    if (annual > 0 && term >= 12 && monthly > 0) {
+      final year = monthly * term * (1 - annual / 100);
+      parts.add('${money(year)} / سنة (خصم $annual% بدل ${money(monthly * term)})');
+      parts.add('${money(year / term)} / شهر مكافئ');
+    }
+  }
   if (t != 'flat_monthly' && numOf(p['commission_percent']) > 0) parts.add('${numOf(p['commission_percent'])}% من كل طلب');
   if (t == 'percent_plus_fixed' && numOf(p['fixed_fee_per_order']) > 0) parts.add('+ ${money(p['fixed_fee_per_order'])} على الطلب');
   if (numOf(p['min_monthly_fee']) > 0) parts.add('حد أدنى ${money(p['min_monthly_fee'])} شهريا');
   if (p['monthly_order_cap'] != null) {
-    parts.add(p['over_cap_behavior'] == 'per_order_fee'
-        ? 'سقف ${p['monthly_order_cap']} طلب (بعدها ${money(p['over_cap_fee'])} للطلب)'
-        : 'سقف ${p['monthly_order_cap']} طلب في الشهر');
+    final fee = numOf(p['over_cap_fee']);
+    parts.add(p['over_cap_behavior'] == 'per_order_fee' && fee > 0
+        ? 'سقف ${p['monthly_order_cap']} طلب (بعدها ${money(fee)} للطلب)'
+        : p['over_cap_behavior'] == 'per_order_fee'
+            ? 'سقف ${p['monthly_order_cap']} طلب في الشهر (التجربة — بعدها تنقل لباقة مدفوعة)'
+            : 'سقف ${p['monthly_order_cap']} طلب في الشهر');
   }
   return parts.isEmpty ? 'لسه من غير أرقام' : parts.join(' • ');
 }
