@@ -15,7 +15,7 @@ class _PlanFormState extends State<PlanForm> {
   late String _type = p['billing_type'] as String? ?? 'flat_monthly';
   late String _capMode = p['over_cap_behavior'] as String? ?? 'block';
   late bool _active = p['is_active'] != false;
-  late bool _auto = p['auto_renew'] == true;
+  // التجديد التلقائي ملغي (db/088): الدستور بيقول مفيش دفع تلقائي متكرر، والداتابيز بترفض auto_renew=true.
   late bool _online = p['allow_online_payment'] != false;
   bool _busy = false;
 
@@ -103,7 +103,7 @@ class _PlanFormState extends State<PlanForm> {
       'annual_discount_percent': _hasFlat ? (_n(_annual) ?? 0) : 0,
       'default_term_months': (_n(_term) ?? 1).toInt(),
       'grace_days': (_n(_grace) ?? 0).toInt(),
-      'auto_renew': _auto,
+      'auto_renew': false,
       'badge_text_ar': s(_bAr),
       'badge_text_en': s(_bEn),
       'badge_color': s(_bColor),
@@ -197,13 +197,10 @@ class _PlanFormState extends State<PlanForm> {
             if (_hasFlat)
               _field(_annual, 'خصم الاشتراك السنوي (%)', 'بينطبق لما المدة 12 شهر أو أكتر. مثال: 10 يعني السنة بسعر 10.8 شهر. سيبه 0 لو مفيش خصم.'),
             _field(_grace, 'أيام سماح بعد النهاية', 'عدد الأيام اللي المتجر يفضل فيها شغال بعد انتهاء الاشتراك قبل ما يتقفل. الافتراضي 0 يعني يتقفل فورا.'),
-            SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('تجديد تلقائي'),
-                subtitle: const Text('لو شغّال، الاشتراك بيتجدد لوحده بنفس الشروط لما ينتهي، ورسومه بتتسجل في كشف الحساب.',
-                    style: TextStyle(fontSize: 12)),
-                value: _auto,
-                onChanged: (v) => setState(() => _auto = v)),
+            const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('التجديد التلقائي ملغي: الاشتراك بيتجدد يدوي من شاشة الاشتراكات.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey))),
             const SectionTitle('مميزات الباقة', 'اللي المتجر بياخده من الباقة دي. كلها اختيارية. بتسري على المتاجر المشتركة فورا.'),
             _field(_bAr, 'شارة الباقة (عربي)', 'نص يظهر على كارت المتجر في موقع العميل، جنب الشارة العادية. فاضي = مفيش شارة. مثال: مميز.', number: false),
             _field(_bEn, 'شارة الباقة (إنجليزي)', 'نفس الشارة للعميل اللي بيستخدم الإنجليزي.', number: false),
