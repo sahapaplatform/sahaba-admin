@@ -58,8 +58,6 @@ class _CouriersPageState extends State<CouriersPage> {
     final phone = TextEditingController(text: '${k?['phone'] ?? ''}');
     final notes = TextEditingController(text: '${k?['notes'] ?? ''}');
     final email = TextEditingController(text: '${k?['email'] ?? ''}');
-    var period = '${k?['settlement_period'] ?? 'daily'}';
-    final days = TextEditingController(text: '${k?['settlement_custom_days'] ?? 7}');
     final ok = await showDialogChecked(
       () => name.text.trim().isEmpty || phone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 8 ? 'راجع الاسم ورقم التليفون' : null,
       context: context,
@@ -80,17 +78,6 @@ class _CouriersPageState extends State<CouriersPage> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(labelText: 'إيميل المندوب (لإرسال كود الدخول لو نسيه)')),
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: period,
-                  decoration: InputDecoration(label: fieldLabel('فترة التسوية', 'كل قد إيه بتقعد معاه وتصفّي العهدة. بتظهر لك بس عشان تفتكر، التسوية نفسها بتتسجل بإيدك.')),
-                  items: const [
-                    DropdownMenuItem(value: 'daily', child: Text('يومي')),
-                    DropdownMenuItem(value: 'weekly', child: Text('أسبوعي')),
-                    DropdownMenuItem(value: 'custom', child: Text('كل عدد أيام')),
-                  ],
-                  onChanged: (v) => set(() => period = v ?? 'daily'),
-                ),
-                if (period == 'custom') numField(days, 'كل كام يوم'),
                 TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
               ]),
             ),
@@ -108,8 +95,6 @@ class _CouriersPageState extends State<CouriersPage> {
       'phone': phone.text.trim(),
       'notes': notes.text.trim(),
       'email': email.text.trim(),
-      'settlement_period': period,
-      if (period == 'custom') 'settlement_custom_days': int.tryParse(days.text.trim()) ?? 7,
     };
     await _guard(() async {
       if (k == null) {
