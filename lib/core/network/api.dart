@@ -7,10 +7,28 @@ import '../constants/api_errors.dart';
 class ApiException implements Exception {
   final String code;
   final int status;
-  ApiException(this.code, this.status);
-  String get message => kApiErrorsAr[code] ?? 'خطأ: $code';
+
+  /// Seconds the server asked us to wait before another try, when it said so.
+  final int? waitSeconds;
+  ApiException(this.code, this.status, {this.waitSeconds});
+  String get message {
+    if (code == 'RATE_LIMITED' && waitSeconds != null) return rateLimitText(waitSeconds!);
+    return kApiErrorsAr[code] ?? 'خطأ: $code';
+  }
   @override
   String toString() => message;
+}
+
+/// The "you can only request this after N seconds" wait Supabase sends with a
+/// 429, read from the body so the screen can name the exact time to wait.
+int? waitSecondsFrom(String body) {
+  try {
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    final msg = '${j['msg'] ?? j['message'] ?? ''}';
+    final m = RegExp(r'after (\d+) seconds').firstMatch(msg);
+    if (m != null) return int.parse(m.group(1)!);
+  } catch (_) {}
+  return null;
 }
 
 class Api {
@@ -103,12 +121,14 @@ class Api {
     } catch (_) {
       throw ApiException('network', 0);
     }
-    if (r.statusCode == 429) throw ApiException('RATE_LIMITED', 429);
+    if (r.statusCode == 429) {
+      throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(r.body));
+    }
     if (r.statusCode >= 400) {
       try {
         final j = jsonDecode(r.body) as Map<String, dynamic>;
         if ((j['error_code'] ?? j['error'] ?? '').toString().contains('rate_limit')) {
-          throw ApiException('RATE_LIMITED', 429);
+          throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(r.body));
         }
       } on ApiException {
         rethrow;

@@ -10,7 +10,7 @@ const kApiErrorsAr = <String, String>{
     'INVALID_REQUEST': 'البيانات غير صحيحة',
     'NOT_FOUND': 'مش موجود',
     'ORDER_NOT_FOUND': 'الطلب مش موجود',
-    'RATE_LIMITED': 'طلبات كتيرة، استنى شوية',
+    'RATE_LIMITED': 'طلبات كتيرة على إرسال الإيميلات، استنى شوية وجرّب تانى.\nممكن يكون اللينك وصلك خلاص — بص على بريدك (والسبام كمان).',
     'invalid_credentials': 'الإيميل أو كلمة السر غلط',
     'network': 'مفيش اتصال بالسيرفر',
     'UPLOAD_FAILED': 'فشل رفع الصورة',
@@ -36,3 +36,20 @@ const kApiErrorsAr = <String, String>{
     'STORE_TYPE_MISMATCH': 'التصنيف ده تابع لتصنيف رئيسي مختلف، اختار تصنيف من نفس التصنيف الرئيسي',
     'FAILURE_PATH_REQUIRED': 'المندوب استلم الطلب خلاص، فمينفعش يتقفل من هنا. لو الطلب فشل: «موافقة على الفشل» الأول، ولما المتجر يستلم المرتجع يتقفل لوحده.',
 };
+
+/// «استنى ٤٥ ثانية» / «استنى ٣ دقايق»: the exact wait the server asks for before
+/// another email can be sent, so the screen never leaves the admin guessing.
+String rateLimitText(int seconds) {
+  final s = seconds < 0 ? 0 : seconds;
+  final String wait;
+  if (s < 60) {
+    wait = s <= 1 ? 'ثانية واحدة' : '$s ثانية';
+  } else if (s < 120) {
+    wait = 'دقيقة';
+  } else if (s < 600) {
+    wait = '${(s / 60).ceil()} دقايق';
+  } else {
+    wait = '${(s / 60).ceil()} دقيقة';
+  }
+  return 'استنى $wait وجرّب تانى.\nممكن يكون اللينك وصلك خلاص — بص على بريدك (والسبام كمان).';
+}
