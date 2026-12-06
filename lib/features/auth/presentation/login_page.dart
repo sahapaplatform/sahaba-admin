@@ -60,7 +60,7 @@ class _LoginPageState extends State<LoginPage> {
       // can't be used to find out which emails have an account.
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب Updates أو Spam.')));
+              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب التحديثات أو البريد العشوائى.')));
     }
   }
 
@@ -212,7 +212,7 @@ class _ForgotDialogState extends State<_ForgotDialog> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Text(
-              'مش لاقي الإيميل في الصندوق؟ بص في تاب «Updates» وفي «Spam» — Gmail بيحط إيميلات الحساب هناك ساعات.',
+              'مش لاقي الإيميل في الصندوق؟ بص في تاب «التحديثات» وفي «البريد العشوائى» — Gmail بيحط إيميلات الحساب هناك ساعات.',
               style: TextStyle(fontSize: 13),
             ),
           ),
