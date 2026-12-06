@@ -58,9 +58,26 @@ String? _linkErrorFromUrl() {
   return null;
 }
 
+/// A link pasted into a tab where the app is already open changes only the
+/// fragment, and a fragment-only change does not reload the page — so the
+/// startup code above would never see the token. Reload on such a change and
+/// let the normal startup path handle it.
+void _reloadOnIncomingRecoveryFragment() {
+  // ignore: deprecated_member_use
+  html.window.onHashChange.listen((_) {
+    final q = Uri.splitQueryString(Uri.base.fragment);
+    final isToken = (q['t'] ?? '').isNotEmpty;
+    final isSession = q['type'] == 'recovery' && (q['access_token'] ?? '').isNotEmpty;
+    if (!isToken && !isSession) return;
+    // ignore: deprecated_member_use
+    html.window.location.reload();
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_handOffRecoveryToken()) return;
+  _reloadOnIncomingRecoveryFragment();
   final recovery = _recoveryFromUrl();
   final linkNotice = recovery == null ? _linkErrorFromUrl() : null;
   await Api.i.restore();
