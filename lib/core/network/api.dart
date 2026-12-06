@@ -315,6 +315,9 @@ class Api {
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _req('GET', path, query: query);
+
+  /// POST لمسار بيرجع شكل مخصص (مش item)، زى مسارات قسم الإعلانات.
+  Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
   Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body) async =>
       ((await _req('POST', res, body: body)) as Map)['item'] as Map<String, dynamic>;
   Future<Map<String, dynamic>> update(String res, String id, Map<String, dynamic> body) async =>

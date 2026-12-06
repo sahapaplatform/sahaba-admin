@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../features/ads/presentation/ads_page.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/couriers/presentation/courier_pay_page.dart';
 import '../features/couriers/presentation/refunds_page.dart';
@@ -52,6 +53,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('reports', 'التقارير', 'المالية', Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
   AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
+  AppRoute('ads', 'الإعلانات', 'الإعلانات', Icons.campaign_outlined, (k, _) => AdsPage(key: k)),
   AppRoute('settings', 'رسوم العميل', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
 ];
 
