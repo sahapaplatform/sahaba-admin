@@ -1,4 +1,4 @@
-# هيكل الكود - لوحة التحكم (sahaba-admin)
+# هيكل الكود - لوحة التحكم (menue-admin)
 
 لوحة تحكم Flutter Web (menue-admin.vercel.app). أي كنترول متكرر يتعمل مرة واحدة في `core/` وكل الشاشات تناديه.
 
