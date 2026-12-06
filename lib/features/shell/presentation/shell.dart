@@ -4,6 +4,7 @@ import 'dart:html' as html;
 import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/core.dart';
+import '../../auth/presentation/mfa_enroll_page.dart';
 
 class Shell extends StatefulWidget {
   final VoidCallback onLogout;
@@ -252,6 +253,11 @@ class _ShellState extends State<Shell> {
         ),
       );
 
+  Future<void> _openMfa() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const MfaEnrollPage()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
@@ -270,6 +276,13 @@ class _ShellState extends State<Shell> {
               const Divider(height: 1),
               Expanded(child: _menu(labels: true, afterTap: () => Navigator.pop(context))),
               const Divider(height: 1),
+              ListTile(
+                  leading: const Icon(Icons.security),
+                  title: const Text('التحقق بخطوتين'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _openMfa();
+                  }),
               ListTile(leading: const Icon(Icons.logout), title: const Text('خروج'), onTap: widget.onLogout),
             ]),
           ),
@@ -288,6 +301,18 @@ class _ShellState extends State<Shell> {
             const Divider(height: 1),
             Expanded(child: _menu(labels: labels)),
             const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: labels
+                  ? TextButton.icon(
+                      onPressed: _openMfa,
+                      icon: const Icon(Icons.security, size: 18),
+                      label: const Text('التحقق بخطوتين'))
+                  : IconButton(
+                      onPressed: _openMfa,
+                      icon: const Icon(Icons.security),
+                      tooltip: 'التحقق بخطوتين'),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: labels

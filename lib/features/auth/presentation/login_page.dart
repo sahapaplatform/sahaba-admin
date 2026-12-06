@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import 'mfa_code_page.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback onDone;
@@ -42,7 +43,21 @@ class _LoginPageState extends State<LoginPage> {
       // The password must not outlive the sign-in: clear the field so the
       // value is not left in the page (and its accessibility tree) afterwards.
       _p.clear();
-      widget.onDone();
+      // With a verified second factor the password alone only gets an aal1
+      // session, which the admin API refuses. The code is what makes it usable.
+      final factor = await Api.i.pendingMfaFactor();
+      if (factor != null) {
+        if (!mounted) return;
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => MfaCodePage(factorId: factor)),
+        );
+        if (ok != true) {
+          await Api.i.logout();
+          if (mounted) setState(() => _err = 'لازم كود التحقق عشان تكمّل');
+          return;
+        }
+      }
+      if (mounted) widget.onDone();
     } catch (e) {
       setState(() => _err = errText(e));
     } finally {
