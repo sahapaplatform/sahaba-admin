@@ -346,7 +346,6 @@ class Api {
   Future<void> putHours(String rid, List<Map<String, dynamic>> hours) =>
       _req('PUT', 'restaurants/$rid/hours', body: {'hours': hours});
 
-  Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
 
   /// PATCH a resource whose answer is not the generic {item: ...} envelope
   /// (admin/couriers/:id answers {courier: ...}); update() would cast null and throw.
