@@ -53,25 +53,26 @@ class _MfaCodePageState extends State<MfaCodePage> {
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: Card(
               child: Padding(
-                padding: const EdgeInsets.all(28),
+                padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text('خطوة التحقق',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                    const SizedBox(height: 10),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+                    const SizedBox(height: 14),
                     const Text(
                       'افتح تطبيق المصادقة على موبايلك (Google Authenticator) واكتب الـ٦ أرقام اللي ظاهرين دلوقتي.',
                       textAlign: TextAlign.center,
+                      style: TextStyle(height: 1.7),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 24),
                     TextField(
                       controller: _c,
                       keyboardType: TextInputType.number,
@@ -83,6 +84,7 @@ class _MfaCodePageState extends State<MfaCodePage> {
                       decoration: const InputDecoration(
                         hintText: '000000',
                         counterText: '',
+                        contentPadding: EdgeInsets.symmetric(vertical: 16),
                         border: OutlineInputBorder(),
                       ),
                       onSubmitted: (_) => _submit(),
@@ -92,8 +94,9 @@ class _MfaCodePageState extends State<MfaCodePage> {
                       Text(_err!, textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.red.shade700)),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 22),
                     FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                       onPressed: _busy ? null : _submit,
                       child: _busy
                           ? const SizedBox(height: 16, width: 16,
