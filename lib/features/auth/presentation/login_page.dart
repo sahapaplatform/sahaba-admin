@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
@@ -58,7 +60,7 @@ class _LoginPageState extends State<LoginPage> {
       // can't be used to find out which emails have an account.
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. بص على السبام كمان.')));
+              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب Updates أو Spam.')));
     }
   }
 
@@ -129,8 +131,36 @@ class _ForgotDialogState extends State<_ForgotDialog> {
   late final TextEditingController _e = TextEditingController(text: widget.initial);
   bool _busy = false;
   String? _err;
+  bool _sent = false;
+  String _sentTo = '';
+  int _left = 0;
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _e.dispose();
+    super.dispose();
+  }
+
+  /// Supabase silently drops repeat requests for the same address, so the
+  /// screen holds the button for a minute instead of letting the user fire
+  /// again into a void.
+  void _startCooldown() {
+    _t?.cancel();
+    setState(() => _left = 60);
+    _t = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      setState(() => _left = _left > 0 ? _left - 1 : 0);
+      if (_left == 0) t.cancel();
+    });
+  }
 
   Future<void> _send() async {
+    if (_left > 0) return;
     final mail = _e.text.trim();
     if (!mail.contains('@') || !mail.contains('.')) {
       setState(() => _err = 'اكتب الإيميل صح');
@@ -142,7 +172,12 @@ class _ForgotDialogState extends State<_ForgotDialog> {
     });
     try {
       await Api.i.requestPasswordReset(mail);
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      setState(() {
+        _sent = true;
+        _sentTo = mail;
+      });
+      _startCooldown();
     } catch (e) {
       setState(() => _err = errText(e));
     } finally {
@@ -155,30 +190,60 @@ class _ForgotDialogState extends State<_ForgotDialog> {
     return AlertDialog(
       title: const Text('نسيت كلمة السر؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('هنبعتلك لينك على إيميلك تعيّن بيه كلمة سر جديدة. اللينك صالح لمدة ساعة.'),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _e,
-          keyboardType: TextInputType.emailAddress,
-          textDirection: TextDirection.ltr,
-          autofocus: true,
-          onSubmitted: (_) => _send(),
-          decoration: const InputDecoration(labelText: 'الإيميل', border: OutlineInputBorder()),
-        ),
+        if (!_sent) ...[
+          const Text('هنبعتلك لينك على إيميلك تعيّن بيه كلمة سر جديدة. اللينك صالح لمدة ساعة.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _e,
+            keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
+            autofocus: true,
+            onSubmitted: (_) => _send(),
+            decoration: const InputDecoration(labelText: 'الإيميل', border: OutlineInputBorder()),
+          ),
+        ] else ...[
+          Text('بعتنالك لينك على $_sentTo. اللينك صالح لمدة ساعة.'),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              border: Border.all(color: Colors.amber.shade300),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              'مش لاقي الإيميل في الصندوق؟ بص في تاب «Updates» وفي «Spam» — Gmail بيحط إيميلات الحساب هناك ساعات.',
+              style: TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
         if (_err != null) ...[
           const SizedBox(height: 8),
           Text(_err!, style: TextStyle(color: Colors.red.shade700)),
         ],
       ]),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('إلغاء')),
-        FilledButton(
-          onPressed: _busy ? null : _send,
-          child: _busy
-              ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('إرسال اللينك'),
-        ),
-      ],
+      actions: _sent
+          ? [
+              TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context, true),
+                child: const Text('تمام'),
+              ),
+              FilledButton(
+                onPressed: (_busy || _left > 0) ? null : _send,
+                child: _busy
+                    ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(_left > 0 ? 'إرسال تاني بعد $_left ث' : 'إرسال تاني'),
+              ),
+            ]
+          : [
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: _busy ? null : _send,
+                child: _busy
+                    ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('إرسال اللينك'),
+              ),
+            ],
     );
   }
 }
