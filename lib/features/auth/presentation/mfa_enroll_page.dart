@@ -23,11 +23,51 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
   String? _factorId;
   String? _secret;
   String? _uri;
+  String? _onId;
+  String? _onName;
 
   @override
   void initState() {
     super.initState();
-    _start();
+    _init();
+  }
+
+  /// Already switched on? Show that state instead of asking the auth server
+  /// for a second factor it would refuse.
+  Future<void> _init() async {
+    final on = await Api.i.verifiedFactor();
+    if (!mounted) return;
+    if (on != null) {
+      setState(() {
+        _onId = on.id;
+        _onName = on.name;
+        _busy = false;
+      });
+      return;
+    }
+    await _start();
+  }
+
+  Future<void> _disable() async {
+    final id = _onId;
+    if (id == null) return;
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      await Api.i.unenrollFactor(id);
+      if (!mounted) return;
+      setState(() {
+        _onId = null;
+        _onName = null;
+      });
+      await _start();
+    } catch (e) {
+      if (mounted) setState(() => _err = errText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -133,7 +173,47 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _done
+                  children: (_onId != null)
+                      ? [
+                          const Icon(Icons.verified_user, size: 48),
+                          const SizedBox(height: 14),
+                          const Text('التحقق بخطوتين مفعّل',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                          const SizedBox(height: 10),
+                          Text(
+                            'الحساب ده محمى بكلمة السر + كود من تطبيق المصادقة'
+                            '${_onName != null && _onName!.isNotEmpty ? ' (${_onName!})' : ''}.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(height: 1.7),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'لو عايز تفعّله من جديد (موبايل جديد مثلاً)، عطّله الأول وبعدها سجّل عامل جديد.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(height: 1.7, color: Colors.grey.shade700),
+                          ),
+                          if (_err != null) ...[
+                            const SizedBox(height: 10),
+                            Text(_err!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.red.shade700, height: 1.6)),
+                          ],
+                          const SizedBox(height: 24),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(46)),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('تمام'),
+                          ),
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: _busy ? null : _disable,
+                            child: const Text('تعطيل التحقق بخطوتين'),
+                          ),
+                          const SizedBox(height: 10),
+                        ]
+                      : _done
                       ? [
                           const Icon(Icons.check_circle, size: 48),
                           const SizedBox(height: 14),

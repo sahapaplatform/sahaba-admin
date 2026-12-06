@@ -276,6 +276,32 @@ class Api {
     return null;
   }
 
+  /// The verified factor on this account, whatever level the session is at.
+  /// The setup screen uses it to show "already on" instead of starting a
+  /// second enrolment the auth server would refuse.
+  Future<({String id, String? name})?> verifiedFactor() async {
+    if (_token == null) return null;
+    http.Response r;
+    try {
+      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
+    } catch (_) {
+      return null;
+    }
+    if (r.statusCode != 200) return null;
+    try {
+      final j = jsonDecode(r.body);
+      final fs = j is Map ? j['factors'] : null;
+      if (fs is! List) return null;
+      for (final f in fs) {
+        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+          final n = f['friendly_name'];
+          return (id: f['id'] as String, name: n is String ? n : null);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Answers the second-factor challenge with the 6 digits. On success the
   /// session becomes aal2 and the fresh tokens replace the aal1 ones.
   Future<void> mfaVerify(String factorId, String code) async {
