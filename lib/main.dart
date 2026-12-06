@@ -2,7 +2,22 @@
 import 'dart:html' as html;
 import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
+import 'core/config/config.dart';
 import 'core/network/api.dart';
+
+/// Chat apps fetch every shared link to build a preview, and Supabase's verify
+/// endpoint burns the recovery token on the first fetch — so the person who
+/// taps afterwards lands on a dead link. A link shared over chat therefore
+/// points here with `?t=<token>`, and only a real page load, which runs this
+/// code, trades the token in.
+bool _handOffRecoveryToken() {
+  final t = Uri.base.queryParameters['t'] ?? '';
+  if (t.isEmpty) return false;
+  // ignore: deprecated_member_use
+  html.window.location.replace('$supaUrl/auth/v1/verify?token=${Uri.encodeComponent(t)}'
+      '&type=recovery&redirect_to=${Uri.encodeComponent('https://menue-admin.web.app/')}');
+  return true;
+}
 
 /// Reads the password-recovery session Supabase puts in the URL fragment
 /// after the emailed link is clicked, and strips it from the address bar.
@@ -39,6 +54,7 @@ String? _linkErrorFromUrl() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (_handOffRecoveryToken()) return;
   final recovery = _recoveryFromUrl();
   final linkNotice = recovery == null ? _linkErrorFromUrl() : null;
   await Api.i.restore();
