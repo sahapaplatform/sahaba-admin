@@ -100,6 +100,38 @@ extension on _RestaurantsPageState {
     }
   }
 
+  Future<void> _rotateReception(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(
+        context,
+        'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. '
+        'أجهزة الاستقبال المفتوحة دلوقتي هتفضل شغالة لحد ما تتعاد تفعيلها. تكمل؟');
+    if (!yes) return;
+    try {
+      final code = await Api.i.rotateReceptionCode(r['id'] as String);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('كود استقبال ${r['name']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SelectableText(code,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
+            const SizedBox(height: 12),
+            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته للمطعم لتطبيق الاستقبال.',
+                style: TextStyle(color: Colors.grey)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => copyText(c, code), child: const Text('نسخ')),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تم')),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
   /// reload it and wait for the new data.
   Future<void> _reload() async {

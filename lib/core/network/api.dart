@@ -341,6 +341,12 @@ class Api {
     return (j as Map)['code'] as String;
   }
 
+  /// كود تفعيل تطبيق الاستقبال — منفصل تماماً عن كود المتجر.
+  Future<String> rotateReceptionCode(String restaurantId) async {
+    final j = await _req('POST', 'restaurants/$restaurantId/reception-code');
+    return (j as Map)['code'] as String;
+  }
+
   Future<List<Map<String, dynamic>>> getHours(String rid) async =>
       (((await _req('GET', 'restaurants/$rid/hours')) as Map)['hours'] as List).cast<Map<String, dynamic>>();
   Future<void> putHours(String rid, List<Map<String, dynamic>> hours) =>

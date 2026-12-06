@@ -212,6 +212,7 @@ extension on _RestaurantsPageState {
                 btn(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r)))),
             row2(btn(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
                 btn(Icons.key, 'كود التطبيق', () => then(() => _rotate(r)))),
+            row2(btn(Icons.vpn_key, 'كود الاستقبال', () => then(() => _rotateReception(r))), null),
             row2(btn(Icons.campaign_outlined, 'سعر الإعلان الخاص', () => adPrice()), null),
             row2(
                 btn(Icons.link, 'نسخ رابط المتجر',
