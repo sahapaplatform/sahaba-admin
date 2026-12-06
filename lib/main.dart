@@ -8,14 +8,20 @@ import 'core/network/api.dart';
 /// Chat apps fetch every shared link to build a preview, and Supabase's verify
 /// endpoint burns the recovery token on the first fetch — so the person who
 /// taps afterwards lands on a dead link. A link shared over chat therefore
-/// points here with `?t=<token>`, and only a real page load, which runs this
-/// code, trades the token in.
+/// points here with `#t=<token>`. The token rides in the fragment, which the
+/// browser never sends to a server and proxies never log, and only a real page
+/// load, which runs this code, trades it in.
 bool _handOffRecoveryToken() {
-  final t = Uri.base.queryParameters['t'] ?? '';
+  final t = Uri.splitQueryString(Uri.base.fragment)['t'] ?? '';
   if (t.isEmpty) return false;
+  final verify = '$supaUrl/auth/v1/verify?token=${Uri.encodeComponent(t)}'
+      '&type=recovery&redirect_to=${Uri.encodeComponent('https://menue-admin.web.app/')}';
+  // Strip the token from the address bar and from this history entry before
+  // leaving, so it is not left behind in a back-button entry.
   // ignore: deprecated_member_use
-  html.window.location.replace('$supaUrl/auth/v1/verify?token=${Uri.encodeComponent(t)}'
-      '&type=recovery&redirect_to=${Uri.encodeComponent('https://menue-admin.web.app/')}');
+  html.window.history.replaceState(null, '', '/');
+  // ignore: deprecated_member_use
+  html.window.location.replace(verify);
   return true;
 }
 
