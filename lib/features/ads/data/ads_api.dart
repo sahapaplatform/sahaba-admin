@@ -10,7 +10,7 @@ class AdsApi {
     final q = <String, String>{};
     if (status != null && status.isNotEmpty) q['status'] = status;
     if (restaurantId != null && restaurantId.isNotEmpty) q['restaurant_id'] = restaurantId;
-    final j = await Api.i.get('admin/ads/campaigns', query: q.isEmpty ? null : q);
+    final j = await Api.i.get('ads/campaigns', query: q.isEmpty ? null : q);
     final l = (j is Map) ? j['campaigns'] : null;
     return (l is List) ? l.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
   }
@@ -20,7 +20,7 @@ class AdsApi {
     required String categoryId,
     required int days,
   }) async {
-    final j = await Api.i.post('admin/ads/campaigns', {
+    final j = await Api.i.post('ads/campaigns', {
       'restaurant_id': restaurantId,
       'category_id': categoryId,
       'days': days,
@@ -35,7 +35,7 @@ class AdsApi {
     required String ref,
     String? paidOn,
   }) async {
-    final j = await Api.i.post('admin/ads/fund', {
+    final j = await Api.i.post('ads/fund', {
       'campaign_id': campaignId,
       'amount': amount,
       'ref': ref,
@@ -51,7 +51,7 @@ class AdsApi {
     required String ref,
     required String reason,
   }) =>
-      Api.i.post('admin/ads/refund', {
+      Api.i.post('ads/refund', {
         'campaign_id': campaignId,
         'amount': amount,
         'ref': ref,
@@ -65,7 +65,7 @@ class AdsApi {
     final q = <String, String>{};
     if (campaignId != null && campaignId.isNotEmpty) q['campaign_id'] = campaignId;
     if (restaurantId != null && restaurantId.isNotEmpty) q['restaurant_id'] = restaurantId;
-    final j = await Api.i.get('admin/ads/ledger', query: q.isEmpty ? null : q);
+    final j = await Api.i.get('ads/ledger', query: q.isEmpty ? null : q);
     final e = (j is Map) ? j['entries'] : null;
     final b = (j is Map) ? j['balance'] : null;
     return (
@@ -75,7 +75,7 @@ class AdsApi {
   }
 
   Future<Map<String, dynamic>> config() async {
-    final j = await Api.i.get('admin/ads/config');
+    final j = await Api.i.get('ads/config');
     return (j is Map) ? j.cast<String, dynamic>() : <String, dynamic>{};
   }
 }
