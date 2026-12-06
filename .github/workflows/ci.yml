@@ -20,7 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # الاختبارات على مشروع الـstaging بس (مش الإنتاج). العنوان مكتوب هنا بالحرف مش فى
+      # secret، وrun.sh بيرفض أى مشروع تانى بالاسم، فمفيش طريق يخلى الـCI يكتب على الإنتاج.
       - run: bash db/tests/run.sh
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://pwwixjkpgworyhprkakh.supabase.co
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
