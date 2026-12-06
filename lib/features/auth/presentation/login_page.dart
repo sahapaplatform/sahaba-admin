@@ -56,6 +56,9 @@ class _LoginPageState extends State<LoginPage> {
           if (mounted) setState(() => _err = 'لازم كود التحقق عشان تكمّل');
           return;
         }
+        // login() skipped the admin check for the aal1 session; the code just
+        // upgraded it, so the rights check runs now against the aal2 token.
+        await Api.i.verifyAdmin();
       }
       if (mounted) widget.onDone();
     } catch (e) {

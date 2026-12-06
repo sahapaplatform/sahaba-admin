@@ -97,7 +97,16 @@ class Api {
     _apply(j);
     email = mail.trim();
     await _save();
-    // verify admin rights
+    // A verified second factor leaves this password-only session at aal1, which
+    // the admin API refuses. The rights check then waits until the code is
+    // answered, so the login screen can show the code step instead of an error.
+    if (await pendingMfaFactor() != null) return;
+    await verifyAdmin();
+  }
+
+  /// Confirms the session belongs to an admin. The admin API is the authority;
+  /// a refused session is dropped so the app never keeps a half-valid login.
+  Future<void> verifyAdmin() async {
     try {
       await get('restaurants');
     } on ApiException {
