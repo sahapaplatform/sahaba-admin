@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
-import '../../../core/widgets/forms.dart';
 import '../data/ads_api.dart';
 
 /// الإعلانات: المتاجر المميزة. البلوك هو المنتج الوحيد — مفيش مستويات ومفيش سعر تانى.
@@ -101,7 +100,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snap.hasError) {
-                return Center(child: Text(errText(snap.error)));
+                return Center(child: Text(errText(snap.error ?? '')));
               }
               final l = snap.data ?? const [];
               if (l.isEmpty) {
@@ -397,7 +396,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error)));
+        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text('الدفتر فاضى'));
         return ListView.separated(
@@ -475,7 +474,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error)));
+        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
           padding: const EdgeInsets.all(16),
