@@ -160,8 +160,11 @@ class _ShellState extends State<Shell> {
     }
     final items = <Widget>[];
     sections.forEach((group, idxs) {
-      final open = !labels || !_collapsed.contains(group);
-      if (labels) {
+      // مجموعة بعنصر واحد اسمه نفس اسم المجموعة: عنوان المجموعة تكرار للاسم،
+      // فبنعرض العنصر بس. العنوان بيرجع لوحده لو المجموعة بقى فيها أكتر من عنصر.
+      final soloSameName = idxs.length == 1 && appRoutes[idxs.first].title == group;
+      final open = soloSameName || !labels || !_collapsed.contains(group);
+      if (labels && !soloSameName) {
         final activeInside = idxs.contains(_i);
         items.add(Padding(
           padding: const EdgeInsets.fromLTRB(10, 5, 10, 1),
@@ -195,7 +198,7 @@ class _ShellState extends State<Shell> {
             ),
           ),
         ));
-      } else {
+      } else if (!labels) {
         items.add(const Padding(
             padding: EdgeInsets.fromLTRB(14, 8, 14, 8), child: Divider(height: 1)));
       }
