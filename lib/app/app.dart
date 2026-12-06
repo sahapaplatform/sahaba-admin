@@ -8,7 +8,10 @@ import 'theme.dart';
 
 class AdminApp extends StatefulWidget {
   final Map<String, String>? recovery;
-  const AdminApp({super.key, this.recovery});
+
+  /// A message the login screen shows on boot, such as an expired-link notice.
+  final String? linkNotice;
+  const AdminApp({super.key, this.recovery, this.linkNotice});
   @override
   State<AdminApp> createState() => _AdminAppState();
 }
@@ -24,6 +27,7 @@ class _AdminAppState extends State<AdminApp> {
     // A recovery link wins over any stored session: it must land on the
     // set-new-password screen even when the device still has a login saved.
     _recovery = widget.recovery;
+    _notice = widget.linkNotice;
     _in = Api.i.signedIn && _recovery == null;
     Api.onSessionExpired = () {
       if (!mounted) return;
