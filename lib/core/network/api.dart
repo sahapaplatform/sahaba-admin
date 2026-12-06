@@ -217,6 +217,137 @@ class Api {
     await _save();
   }
 
+  // ---- second factor (TOTP) -------------------------------------------------
+
+  Map<String, String> get _authHeaders => {
+        'apikey': anonKey,
+        'authorization': 'Bearer ${_token ?? ''}',
+        'content-type': 'application/json',
+      };
+
+  /// How far this session got: `aal1` right after the password, `aal2` only
+  /// once the second factor is answered. Read out of the JWT the auth server
+  /// issued; the server is what enforces it, this only picks the screen.
+  String? get assuranceLevel {
+    final t = _token;
+    if (t == null) return null;
+    try {
+      final parts = t.split('.');
+      if (parts.length < 2) return null;
+      final b64 = parts[1].replaceAll('-', '+').replaceAll('_', '/');
+      final padded = b64 + '=' * ((4 - b64.length % 4) % 4);
+      final j = jsonDecode(utf8.decode(base64.decode(padded)));
+      return j is Map ? j['aal'] as String? : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The verified factor this account has, or null. Asked right after the
+  /// password so the app knows whether to show the code screen.
+  Future<String?> pendingMfaFactor() async {
+    if (_token == null || assuranceLevel == 'aal2') return null;
+    http.Response r;
+    try {
+      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
+    } catch (_) {
+      return null;
+    }
+    if (r.statusCode != 200) return null;
+    try {
+      final j = jsonDecode(r.body);
+      final fs = j is Map ? j['factors'] : null;
+      if (fs is! List) return null;
+      for (final f in fs) {
+        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+          return f['id'] as String;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Answers the second-factor challenge with the 6 digits. On success the
+  /// session becomes aal2 and the fresh tokens replace the aal1 ones.
+  Future<void> mfaVerify(String factorId, String code) async {
+    http.Response ch;
+    try {
+      ch = await http.post(
+        Uri.parse('$supaUrl/auth/v1/factors/$factorId/challenge'),
+        headers: _authHeaders,
+        body: '{}',
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (ch.statusCode != 200) throw ApiException('MFA_FAILED', ch.statusCode);
+    String? cid;
+    try {
+      final j = jsonDecode(ch.body);
+      cid = j is Map ? j['id'] as String? : null;
+    } catch (_) {}
+    if (cid == null) throw ApiException('MFA_FAILED', ch.statusCode);
+    http.Response v;
+    try {
+      v = await http.post(
+        Uri.parse('$supaUrl/auth/v1/factors/$factorId/verify'),
+        headers: _authHeaders,
+        body: jsonEncode({'challenge_id': cid, 'code': code.trim()}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (v.statusCode == 422 || v.statusCode == 403 || v.statusCode == 400) {
+      throw ApiException('MFA_CODE_WRONG', v.statusCode);
+    }
+    if (v.statusCode != 200) throw ApiException('MFA_FAILED', v.statusCode);
+    _apply(jsonDecode(v.body) as Map<String, dynamic>);
+    await _save();
+  }
+
+  /// Starts TOTP enrolment. The server answers with the shared secret and an
+  /// otpauth:// URI; the secret is only shown once, on the enrolment screen.
+  Future<({String id, String secret, String uri})> enrollTotp() async {
+    http.Response r;
+    try {
+      r = await http.post(
+        Uri.parse('$supaUrl/auth/v1/factors'),
+        headers: _authHeaders,
+        body: jsonEncode({'factor_type': 'totp', 'friendly_name': 'لوحة تحكم سحابة'}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (r.statusCode != 200 && r.statusCode != 201) {
+      throw ApiException('MFA_FAILED', r.statusCode);
+    }
+    final j = jsonDecode(r.body);
+    final id = j is Map ? j['id'] as String? : null;
+    final totp = j is Map ? j['totp'] : null;
+    final secret = totp is Map ? totp['secret'] as String? : null;
+    final uri = totp is Map ? totp['uri'] as String? : null;
+    if (id == null || secret == null || uri == null) {
+      throw ApiException('MFA_FAILED', r.statusCode);
+    }
+    return (id: id, secret: secret, uri: uri);
+  }
+
+  /// Removes a factor so the account goes back to password only.
+  Future<void> unenrollFactor(String factorId) async {
+    http.Response r;
+    try {
+      r = await http.delete(
+        Uri.parse('$supaUrl/auth/v1/factors/$factorId'),
+        headers: _authHeaders,
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (r.statusCode != 200 && r.statusCode != 204) {
+      throw ApiException('MFA_FAILED', r.statusCode);
+    }
+  }
+
   // GET cache: identical reads share one request and reuse the answer briefly.
   // Reference data (places, plans) lives longer; any write clears everything.
   final Map<String, ({DateTime at, Future<dynamic> f})> _cache = {};
