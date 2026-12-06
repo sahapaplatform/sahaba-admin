@@ -41,6 +41,35 @@ extension on _RestaurantsPageState {
           );
         }
 
+        // سعر الإعلان الخاص بالمتجر: فاضى = يرجع لسعر المنصة (ads.daily_price)
+        Future<void> adPrice() async {
+          final ctl = TextEditingController(text: r['ads_daily_price'] == null ? '' : '${numOf(r['ads_daily_price'])}');
+          final v = await showDialog<String>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('سعر الإعلان الخاص'),
+              content: TextField(
+                controller: ctl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'سعر اليوم (سيبه فاضى للرجوع لسعر المنصة)'),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('حفظ')),
+              ],
+            ),
+          );
+          if (v == null) return;
+          try {
+            final n = v.isEmpty ? null : num.parse(v);
+            await Api.i.update('restaurants', r['id'] as String, {'ads_daily_price': n});
+            setS(() => r['ads_daily_price'] = n);
+            _load();
+          } catch (e) {
+            if (mounted) toast(context, errText(e), error: true);
+          }
+        }
+
         Widget card(String title, List<Widget> kids) => Container(
               width: double.infinity,
               margin: const EdgeInsets.only(top: 14),
@@ -164,6 +193,7 @@ extension on _RestaurantsPageState {
               sw('ظاهر للعملاء', 'is_published'),
               sw('بيستقبل طلبات', 'is_accepting_orders'),
               sw('إخفاء كارت الحسابات', 'accounts_card_hidden'),
+              sw('الإعلانات مفعّلة', 'ads_enabled'),
             ]),
             card('طرق الدفع', [
               sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
@@ -182,6 +212,7 @@ extension on _RestaurantsPageState {
                 btn(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r)))),
             row2(btn(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
                 btn(Icons.key, 'كود التطبيق', () => then(() => _rotate(r)))),
+            row2(btn(Icons.campaign_outlined, 'سعر الإعلان الخاص', () => adPrice()), null),
             row2(
                 btn(Icons.link, 'نسخ رابط المتجر',
                     () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
