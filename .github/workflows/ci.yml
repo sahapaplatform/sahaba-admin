@@ -35,3 +35,23 @@ jobs:
         env:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_tests.sh run
+  db-e2e:
+    # سيناريوهات الفوترة الحية: طلبات حقيقية من الـpublic API وتغييرات حالة من الـadmin API،
+    # على مشروع الـstaging ومتجر الاختبار رقم 11 بس. بتبدأ بعد db-tests عشان الـseed يكون
+    # جهّز المتجر والاشتراك. السيناريوهات نفسها فى نفس أرشيف Drive، مش فى المستودع،
+    # والـrunner بتاعها بيرفض أى مشروع غير pwwixjkpgworyhprkakh بالاسم.
+    needs: db-tests
+    # مش بوابة على النشر: بيلمس الـstaging بطلبات حقيقية، ففشله مايقفلش النشر.
+    continue-on-error: true
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: نزّل أرشيف الاختبارات من Supabase Storage
+        env:
+          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+        run: bash tool/db_e2e.sh fetch
+      - name: شغّل سيناريوهات الفوترة على الـstaging
+        env:
+          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+        run: bash tool/db_e2e.sh run
