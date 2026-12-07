@@ -181,6 +181,11 @@ const kAuditEntityCoupon = 'كوبون';
 const kAuditEntityStore = 'متجر';
 const kAuditEntityModifierGroup = 'مجموعة إضافات';
 const kAuditEntityProduct = 'منتج';
+// أسماء العمليات: كل كلمة في كود العملية بتتترجم لوحدها (merchant_code_rotated ←
+// «تدوير كود التاجر»)، فمفيش كود إنجليزي بيظهر للأدمن حتى لو العملية جديدة.
+const kAuditActionFallback = 'عملية إدارية';
+const kAuditStatusChange = 'الحالة: ';
+const kAuditDetailsNote = 'ملاحظة: ';
 
 // ===== features/modifiers =====
 const kModSearchHint = 'ابحث باسم المجموعة أو الإضافة';

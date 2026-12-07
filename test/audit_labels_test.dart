@@ -1,0 +1,62 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sahaba_admin/features/audit/domain/audit_labels.dart';
+
+/// الأكواد دي كلها موجودة فعلًا في audit_logs على اللايف (١٨٦٠ صف) — الحارس
+/// بيمنع رجوع الأسماء الإنجليزية الخام اللي خلّت السجل يبان «مش شغال».
+void main() {
+  test('أكواد السجل بتطلع عربي مفهوم', () {
+    const cases = {
+      'merchant_code_rotated': 'تدوير كود التاجر',
+      'reception_code_changed_directly': 'تغيير كود الاستقبال مباشرة',
+      'order_status_changed': 'تغيير حالة الطلب',
+      'payment_confirmed': 'تأكيد الدفع',
+      'restaurants_created': 'إضافة متجر',
+      'discounts_updated': 'تعديل الخصومات',
+      'orders_cancelled': 'إلغاء الطلبات',
+      'courier_paid': 'دفع المندوب',
+      'settlement_paid': 'دفع تسوية',
+      'ads_campaign_created': 'إضافة حملة إعلان',
+      'complaint_approved': 'موافقة شكوى',
+    };
+    cases.forEach((code, want) => expect(auditActionText(code), want, reason: code));
+  });
+
+  test('مفيش حروف إنجليزي في أي اسم عملية معروف', () {
+    const codes = [
+      'courier_pay_anomaly',
+      'payment_received_for_cancelled_order',
+      'payment_order_mismatch',
+      'payment_amount_mismatch',
+      'duplicate_payment_refund',
+      'cash_order_cancelled_by_customer',
+      'ads_category_price_changed',
+      'ads_campaign_rejected',
+      'courier_return_km_missing',
+      'courier_zero_pay_allowed',
+      'orders_auto_deleted',
+      'order_codes_reissued',
+      'subscription_renew',
+      'billing_charge',
+      'complaint_created',
+      'restaurant_archived',
+      'stale_payments_expired',
+      'cancel_refund_queued',
+    ];
+    for (final c in codes) {
+      final t = auditActionText(c);
+      expect(RegExp(r'[A-Za-z]').hasMatch(t), isFalse, reason: '$c → $t');
+    }
+  });
+
+  test('كود مجهول تمامًا بيرجع «عملية إدارية» مش الكود الإنجليزي', () {
+    expect(auditActionText('zzz_qqq'), 'عملية إدارية');
+  });
+
+  test('تغيير الحالة في details بيتعرض عربي', () {
+    final t = auditDetailsText({
+      'details': {'from_status': 'pending', 'to_status': 'accepted'},
+    });
+    expect(t.contains('قيد الانتظار'), isTrue, reason: t);
+    expect(t.contains('مقبول'), isTrue, reason: t);
+  });
+}
