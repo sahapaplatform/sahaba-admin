@@ -15,9 +15,10 @@ class AdsApi {
     return (l is List) ? l.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
   }
 
+  /// [categoryId] فاضى = حملة «كل التصنيفات» (بتظهر فى كل البلوكات، مش جوه تصنيف واحد).
   Future<Map<String, dynamic>> createCampaign({
     required String restaurantId,
-    required String categoryId,
+    required String? categoryId,
     required int days,
   }) async {
     final j = await Api.i.post('ads/campaigns', {

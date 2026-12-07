@@ -121,7 +121,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
 
   Widget _campaignCard(Map<String, dynamic> c) {
     final name = '${c['restaurant_name'] ?? '-'}';
-    final cat = '${c['category_name'] ?? '-'}';
+    final cat = c['category_id'] == null ? kAllCategories : '${c['category_name'] ?? '-'}';
     final status = '${c['status'] ?? ''}';
     final remaining = c['campaign_balance'];
     final total = c['total_amount'];
@@ -316,7 +316,9 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
       return;
     }
     String? rid;
-    String? cid;
+    // «كل التصنيفات» مفتاح محلى فى الفورم؛ بيتبعت للسيرفر category_id = null
+    const allKey = '__all__';
+    String? cid = allKey;
     final days = TextEditingController(text: '3');
     String? err;
     final ok = await showDialog<bool>(
@@ -338,12 +340,13 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               DropdownButtonFormField<String>(
                 value: cid,
                 decoration: const InputDecoration(labelText: kTaxonomySection),
-                items: _cats
-                    .map((s) => DropdownMenuItem<String>(
-                          value: '${s['id']}',
-                          child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
-                        ))
-                    .toList(),
+                items: [
+                  const DropdownMenuItem<String>(value: allKey, child: Text(kAllCategories)),
+                  ..._cats.map((s) => DropdownMenuItem<String>(
+                        value: '${s['id']}',
+                        child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
+                      )),
+                ],
                 onChanged: (v) => setLocal(() => cid = v),
               ),
               TextField(
@@ -379,7 +382,11 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
     );
     if (ok != true) return;
     try {
-      await AdsApi.i.createCampaign(restaurantId: rid!, categoryId: cid!, days: num.parse(days.text.trim()).toInt());
+      await AdsApi.i.createCampaign(
+        restaurantId: rid!,
+        categoryId: cid == allKey ? null : cid,
+        days: num.parse(days.text.trim()).toInt(),
+      );
       if (!mounted) return;
       toast(context, kCampaignCreated);
       setState(() {});
