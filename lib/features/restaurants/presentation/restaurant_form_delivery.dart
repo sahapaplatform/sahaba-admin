@@ -59,6 +59,13 @@ extension on _FormBodyState {
         ],
         onChanged: (s.busy || s.isPartner) ? null : c.setDeliveryBy,
       ),
+      SwitchListTile(
+        value: s.acceptsDelivery,
+        onChanged: s.busy ? null : c.setAcceptsDelivery,
+        contentPadding: EdgeInsets.zero,
+        title: Text(kStoreAcceptsDelivery),
+        subtitle: Text(kStoreAcceptsDeliveryTip),
+      ),
       _h(s.isPartner
           ? kPartnerTip
           : s.deliveryBy == 'sahaba'

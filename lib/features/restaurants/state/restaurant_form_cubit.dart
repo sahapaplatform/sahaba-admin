@@ -66,6 +66,10 @@ class RestaurantFormState extends Equatable {
   final String deliveryBy;
   final bool isPartner;
   final bool hideAccounts;
+
+  /// المتجر بيوصّل للعميل (accepts_delivery). مقفول = استلام من الفرع بس،
+  /// وموقع العميل مش بيعرض اختيار التوصيل ولا سعره.
+  final bool acceptsDelivery;
   final bool hideSubscription;
   final DateTime? badgeStart;
   final DateTime? badgeEnd;
@@ -93,6 +97,7 @@ class RestaurantFormState extends Equatable {
     this.deliveryBy = 'restaurant',
     this.isPartner = false,
     this.hideAccounts = false,
+    this.acceptsDelivery = true,
     this.hideSubscription = false,
     this.badgeStart,
     this.badgeEnd,
@@ -128,6 +133,7 @@ class RestaurantFormState extends Equatable {
     String? deliveryBy,
     bool? isPartner,
     bool? hideAccounts,
+    bool? acceptsDelivery,
     bool? hideSubscription,
     Object? badgeStart = _unset,
     Object? badgeEnd = _unset,
@@ -155,6 +161,7 @@ class RestaurantFormState extends Equatable {
         deliveryBy: deliveryBy ?? this.deliveryBy,
         isPartner: isPartner ?? this.isPartner,
         hideAccounts: hideAccounts ?? this.hideAccounts,
+        acceptsDelivery: acceptsDelivery ?? this.acceptsDelivery,
         hideSubscription: hideSubscription ?? this.hideSubscription,
         badgeStart: identical(badgeStart, _unset) ? this.badgeStart : badgeStart as DateTime?,
         badgeEnd: identical(badgeEnd, _unset) ? this.badgeEnd : badgeEnd as DateTime?,
@@ -184,6 +191,7 @@ class RestaurantFormState extends Equatable {
         deliveryBy,
         isPartner,
         hideAccounts,
+        acceptsDelivery,
         hideSubscription,
         badgeStart,
         badgeEnd,
@@ -215,6 +223,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       deliveryBy: r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant',
       isPartner: r['is_partner'] == true,
       hideAccounts: r['accounts_card_hidden'] == true,
+      // العمود في الداتابيز افتراضيه true؛ أي قيمة غير false معناها بيوصّل.
+      acceptsDelivery: r['accepts_delivery'] != false,
       hideSubscription: r['subscription_card_hidden'] == true,
       badgeStart: at('badge_starts_at'),
       badgeEnd: at('badge_ends_at'),
@@ -286,6 +296,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   void setBadgeWeight(int v) => emit(state.copyWith(badgeWeight: v));
   void setChipWeight(int v) => emit(state.copyWith(chipWeight: v));
   void setHideAccounts(bool v) => emit(state.copyWith(hideAccounts: v));
+
+  void setAcceptsDelivery(bool v) => emit(state.copyWith(acceptsDelivery: v));
   void setHideSubscription(bool v) => emit(state.copyWith(hideSubscription: v));
   void setBadgeStart(DateTime? v) => emit(state.copyWith(badgeStart: v));
   void setBadgeEnd(DateTime? v) => emit(state.copyWith(badgeEnd: v));
@@ -395,6 +407,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'delivery_max_km': maxKm,
       'delivery_by': state.isPartner ? 'sahaba' : state.deliveryBy,
       'is_partner': state.isPartner,
+      'accepts_delivery': state.acceptsDelivery,
       'accounts_card_hidden': state.hideAccounts,
       'subscription_card_hidden': state.hideSubscription,
       'gateway_fee_pct': num.tryParse(d.gwFeePct.trim()),
