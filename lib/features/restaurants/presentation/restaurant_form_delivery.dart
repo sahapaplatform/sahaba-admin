@@ -46,6 +46,13 @@ extension on _RestaurantFormState {
           value: _hideAccounts,
           onChanged: _busy ? null : (v) => _setState(() => _hideAccounts = v),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: fieldLabel('إخفاء كارت الاشتراك عن المتجر',
+              'مستقل عن كارت الحسابات: لو شغّال، بيانات الاشتراك بس هي اللي بتختفي من تطبيق الاستقبال. المستحقات والكشف بيفضلوا زي ما هم.'),
+          value: _hideSubscription,
+          onChanged: _busy ? null : (v) => _setState(() => _hideSubscription = v),
+        ),
         _sub('مين بيوصّل'),
         DropdownButtonFormField<String>(
           initialValue: _isPartner ? 'sahaba' : _deliveryBy,

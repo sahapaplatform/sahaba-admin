@@ -147,6 +147,24 @@ extension on _RestaurantsPageState {
                       style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),
                 ]),
               ),
+            card('الحالة', [
+              sw('شغال', 'is_active'),
+              sw('ظاهر للعملاء', 'is_published'),
+              sw('بيستقبل طلبات', 'is_accepting_orders'),
+              sw('إخفاء كارت الحسابات', 'accounts_card_hidden'),
+              sw('إخفاء كارت الاشتراك', 'subscription_card_hidden'),
+              sw('الإعلانات مفعّلة', 'ads_enabled'),
+            ]),
+            card('التشغيل', [
+              _info(Icons.workspace_premium_outlined,
+                  s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                  color: expired ? Colors.red.shade800 : null),
+              _info(Icons.local_offer_outlined, _badgeStatus(r)),
+              if (numOf(r['min_order']) > 0)
+                _info(Icons.shopping_basket_outlined, 'أقل طلب ${money(r['min_order'])}'),
+              _info(Icons.storefront_outlined, _custStatus(r),
+                  color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
+            ]),
             card('بيانات المتجر', [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
               if ('${r['branch_name'] ?? ''}'.isNotEmpty) _info(Icons.account_tree_outlined, '${r['branch_name']}'),
@@ -177,23 +195,6 @@ extension on _RestaurantsPageState {
               d.catsOf(r).isEmpty
                   ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
                   : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join('، ')}'),
-            ]),
-            card('التشغيل', [
-              _info(Icons.workspace_premium_outlined,
-                  s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
-                  color: expired ? Colors.red.shade800 : null),
-              _info(Icons.local_offer_outlined, _badgeStatus(r)),
-              if (numOf(r['min_order']) > 0)
-                _info(Icons.shopping_basket_outlined, 'أقل طلب ${money(r['min_order'])}'),
-              _info(Icons.storefront_outlined, _custStatus(r),
-                  color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
-            ]),
-            card('الحالة', [
-              sw('شغال', 'is_active'),
-              sw('ظاهر للعملاء', 'is_published'),
-              sw('بيستقبل طلبات', 'is_accepting_orders'),
-              sw('إخفاء كارت الحسابات', 'accounts_card_hidden'),
-              sw('الإعلانات مفعّلة', 'ads_enabled'),
             ]),
             card('طرق الدفع', [
               sw('كاش عند الاستلام', 'accepts_cash', dflt: true),

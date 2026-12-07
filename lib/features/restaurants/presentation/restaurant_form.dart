@@ -79,6 +79,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
   String _deliveryBy = 'restaurant';
   bool _isPartner = false;
   bool _hideAccounts = false;
+  bool _hideSubscription = false;
   DateTime? _bStart;
   DateTime? _bEnd;
 
@@ -99,7 +100,8 @@ class _RestaurantFormState extends State<RestaurantForm> {
       _showPlan = r['show_plan_badge'] == true;
       _deliveryBy = r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant';
       _isPartner = r['is_partner'] == true;
-      _hideAccounts = r['hide_accounts_card'] == true;
+      _hideAccounts = r['accounts_card_hidden'] == true;
+      _hideSubscription = r['subscription_card_hidden'] == true;
       _bStart = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
       _bEnd = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
       _chipStart = DateTime.tryParse('${r['branch_chip_starts_at'] ?? ''}')?.toLocal();
