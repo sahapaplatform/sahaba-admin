@@ -712,11 +712,9 @@ packages:
   sahaba_ui:
     dependency: "direct main"
     description:
-      path: "."
-      ref: "v0.2.1"
-      resolved-ref: "7e6018a56f16f8df2e8db07e587bfdc0914f3686"
-      url: "https://github.com/sahapaplatform/sahaba-ui.git"
-    source: git
+      path: "packages/sahaba_ui"
+      relative: true
+    source: path
     version: "0.2.1"
   shared_preferences:
     dependency: "direct main"
