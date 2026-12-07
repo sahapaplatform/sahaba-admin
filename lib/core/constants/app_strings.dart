@@ -1416,3 +1416,33 @@ const kMoneyCarryTitle = 'ترحيل رصيد للشهر الجاي';
 const kMoneySaved = 'اتسجلت الحركة';
 const kMoneyCarrySaved = 'اتسجل الترحيل';
 const kMoneyNoEditNote = 'الدفتر مش بيتعدّل: التصحيح حركة جديدة في الاتجاه المعاكس';
+
+// ===== أرقام التوصيل =====
+const kNavDeliveryNumbers = 'أرقام التوصيل';
+const kDeliveryNumbersTitle = 'أرقام التوصيل';
+const kDeliveryNumbersNote =
+    'تلات أرقام مستقلة لكل أوردر: اللي العميل دفعه، وأجر المندوب بأجزائه، واللي اتحسب على المتجر. '
+    'كل رقم من السيرفر زي ما هو، والشاشة قراءة بس — مفيش أي حساب بينهم.';
+const kDeliveryNumbersByOrder = 'بالأوردر';
+const kDeliveryNumbersByGov = 'بالمحافظة';
+const kDeliveryNumbersFailed = 'مقدرناش نجيب أرقام التوصيل';
+const kDeliveryNumbersEmpty = 'مفيش أوردرات في الفترة دي';
+const kDeliveryNumbersNoGov = 'من غير محافظة';
+const kDeliveryNumbersOrders = 'أوردر';
+const kDeliveryNumbersCustomerPaid = 'العميل دفع';
+const kDeliveryNumbersCourierPay = 'أجر المندوب';
+const kDeliveryNumbersStoreCharged = 'اللي على المتجر';
+const kDeliveryNumbersDelivery = 'توصيل';
+const kDeliveryNumbersService = 'خدمة';
+const kDeliveryNumbersTotal = 'الإجمالي';
+const kDeliveryNumbersOrderFee = 'رسم الأوردر';
+const kDeliveryNumbersPickupFee = 'رسم الاستلام';
+const kDeliveryNumbersDeliveryFee = 'رسم التسليم';
+const kDeliveryNumbersPickupKm = 'كم للاستلام';
+const kDeliveryNumbersDeliveryKm = 'كم للتسليم';
+const kDeliveryNumbersPartsMissing = 'أجزاء الأجر مش راجعة من السيرفر';
+const kDeliveryNumbersCommission = 'عمولة';
+const kDeliveryNumbersPlatformDiscount = 'خصم المنصة';
+const kDeliveryNumbersKmMissing = 'كيلومترات ناقصة — الأجر اتحسب بمسافة بديلة';
+const kDeliveryNumbersGovMissing = 'المحافظة ناقصة — الأجر وقع على التسعير الافتراضي';
+const kReload = 'تحديث';

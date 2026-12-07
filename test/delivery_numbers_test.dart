@@ -1,0 +1,64 @@
+// شاشة أرقام التوصيل: تلات أرقام مستقلة لكل أوردر، وأجزاء أجر المندوب ظاهرة،
+// ومفيش أي «صافي» ولا «فرق» في الشاشة.
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:sahaba_admin/core/constants/app_strings.dart';
+import 'package:sahaba_admin/features/delivery_numbers/domain/delivery_numbers_repo.dart';
+import 'package:sahaba_admin/features/delivery_numbers/presentation/delivery_numbers_page.dart';
+
+class _FakeRepo implements DeliveryNumbersRepo {
+  _FakeRepo(this.rows);
+  final List<Map<String, dynamic>> rows;
+  @override
+  Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0}) async =>
+      DeliveryNumbersData(rows: rows, total: rows.length, hasMore: false);
+}
+
+Map<String, dynamic> _row({bool kmMissing = false}) => {
+      'order_number': 334,
+      'status': 'delivered',
+      'pay_governorate': '1',
+      'created_at': '2026-12-07T20:00:00Z',
+      'collected_delivery': 15,
+      'collected_service': 5,
+      'courier_pay': 75,
+      'commission': 0,
+      'platform_discount': 0,
+      'km_missing': kmMissing,
+      'gov_missing': false,
+      'parts': {
+        'order_fee': 20,
+        'pickup_fee': 5,
+        'delivery_fee': 50,
+        'pickup_km': 3,
+        'delivery_km': 6,
+      },
+    };
+
+void main() {
+  testWidgets('التلات أرقام وأجزاء الأجر ظاهرة، ومفيش صافي', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: DeliveryNumbersPage(repo: _FakeRepo([_row()])))));
+    await tester.pumpAndSettle();
+
+    expect(find.text(kDeliveryNumbersCustomerPaid), findsOneWidget);
+    expect(find.text(kDeliveryNumbersCourierPay), findsOneWidget);
+    expect(find.text(kDeliveryNumbersStoreCharged), findsOneWidget);
+
+    expect(find.text('20 ج.م'), findsOneWidget);
+    expect(find.text('5 ج.م'), findsWidgets);
+    expect(find.text('50 ج.م'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+
+    expect(find.textContaining('صافي'), findsNothing);
+    expect(find.textContaining('فرق'), findsNothing);
+  });
+
+  testWidgets('كيلومترات ناقصة بتتعلم بسببها', (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: DeliveryNumbersPage(repo: _FakeRepo([_row(kmMissing: true)])))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(kDeliveryNumbersKmMissing), findsOneWidget);
+  });
+}

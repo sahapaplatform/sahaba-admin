@@ -1,0 +1,35 @@
+import '../../../core/network/api.dart';
+import '../../../core/utils/format.dart';
+
+/// صفحة أرقام التوصيل: صفوف من `public.platform_order_pnl` زي ما السيرفر بعتها.
+class DeliveryNumbersData {
+  const DeliveryNumbersData({required this.rows, required this.total, required this.hasMore});
+  final List<Map<String, dynamic>> rows;
+  final int total;
+  final bool hasMore;
+}
+
+/// الداتا من `GET admin/delivery-pnl`. الشاشة قراءة بس — مفيش أي PUT من هنا.
+abstract class DeliveryNumbersRepo {
+  Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0});
+}
+
+class ApiDeliveryNumbersRepo implements DeliveryNumbersRepo {
+  const ApiDeliveryNumbersRepo();
+
+  @override
+  Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0}) async {
+    final j = await Api.i.get('delivery-pnl', query: {
+      'limit': '$limit',
+      'offset': '$offset',
+      if (governorate != null && governorate.isNotEmpty) 'governorate': governorate,
+    }) as Map;
+    final rows =
+        (j['rows'] as List?)?.cast<Map>().map(Map<String, dynamic>.from).toList() ?? const <Map<String, dynamic>>[];
+    return DeliveryNumbersData(
+      rows: rows,
+      total: numOf(j['total']).toInt(),
+      hasMore: j['has_more'] == true,
+    );
+  }
+}
