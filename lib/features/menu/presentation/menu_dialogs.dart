@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 part of 'menu_page.dart';
 
 extension on _MenuPageState {
@@ -8,37 +10,37 @@ extension on _MenuPageState {
     final sort = TextEditingController(text: '${c?['sort_order'] ?? 0}');
     var active = c?['is_active'] != false;
     final ok = await showDialogChecked(
-      () => name.text.trim().isEmpty ? 'الاسم مطلوب' : null,
+      () => name.text.trim().isEmpty ? kNameRequired : null,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? 'قسم جديد' : 'تعديل القسم'),
+          title: Text(c == null ? kSectionNew : kSectionEdit),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم القسم')),
-                TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kSectionName)),
+                TextField(controller: desc, decoration: const InputDecoration(labelText: kDescriptionOptional)),
                 ImageField(controller: img, restaurantId: _rid!, kind: 'categories'),
-                numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
+                numField(sort, kSortHint),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('القسم ظاهر للزباين'),
+                    title: const Text(kSectionVisible),
                     value: active,
                     onChanged: (v) => set(() => active = v)),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
           ],
         ),
       ),
     );
     if (ok != true) return;
     if (name.text.trim().isEmpty) {
-      if (mounted) toast(context, 'الاسم مطلوب', error: true);
+      if (mounted) toast(context, kNameRequired, error: true);
       return;
     }
     final body = {
@@ -54,12 +56,12 @@ extension on _MenuPageState {
       } else {
         await Api.i.update('categories', c['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
   }
 
   Future<void> _delCat(Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح القسم "${c['name']}"؟ لازم يكون فاضي.', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('categories', c['id'] as String), done: 'اتمسح');
+    if (!await confirmDialog(context, 'مسح القسم "${c['name']}"؟ لازم يكون فاضي.', ok: kClear)) return;
+    _guard(() => Api.i.remove('categories', c['id'] as String), done: kDeleted);
   }
 
   // ---------- items ----------
@@ -91,43 +93,43 @@ extension on _MenuPageState {
     final ok = await showDialogChecked(
       () {
         final p = num.tryParse(price.text.trim());
-        return (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) ? 'الاسم والسعر مطلوبين' : null;
+        return (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) ? kModNamePriceRequired : null;
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(it == null ? 'صنف جديد في ${cat['name']}' : 'تعديل الصنف'),
+          title: Text(it == null ? 'صنف جديد في ${cat['name']}' : kItemEdit),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم الصنف')),
-                TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف (اختياري)')),
+                TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kItemName)),
+                TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: kDescriptionOptional)),
                 ImageField(controller: img, restaurantId: _rid!, kind: 'items'),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
-                    ButtonSegment(value: 'single', label: Text('سعر واحد')),
-                    ButtonSegment(value: 'variants', label: Text('أحجام / أسعار')),
+                    ButtonSegment(value: 'single', label: Text(kSinglePrice)),
+                    ButtonSegment(value: 'variants', label: Text(kSizesPrices)),
                   ],
                   selected: {mode},
                   onSelectionChanged: (s) => set(() => mode = s.first),
                 ),
-                if (mode == 'single') numField(price, 'السعر (ج.م)'),
+                if (mode == 'single') numField(price, kPriceEgp),
                 if (mode == 'variants')
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
-                    child: Text('الأحجام بتتضاف من الصنف نفسه بعد الحفظ.', style: TextStyle(color: Colors.grey)),
+                    child: Text(kSizesAddedFromItem, style: TextStyle(color: Colors.grey)),
                   ),
-                numField(sort, 'الترتيب (رقم أصغر يظهر الأول)'),
+                numField(sort, kSortHint),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('متاح للطلب'),
+                    title: const Text(kAvailableForOrder),
                     value: avail,
                     onChanged: (v) => set(() => avail = v)),
                 if (it != null && d.groups.isNotEmpty) ...[
                   const Divider(),
-                  const Text('مجموعات الإضافات', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(kModifierGroups, style: TextStyle(fontWeight: FontWeight.bold)),
                   for (final g in d.groups)
                     CheckboxListTile(
                       dense: true,
@@ -147,8 +149,8 @@ extension on _MenuPageState {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
           ],
         ),
       ),
@@ -156,7 +158,7 @@ extension on _MenuPageState {
     if (ok != true) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) {
-      if (mounted) toast(context, 'الاسم والسعر مطلوبين', error: true);
+      if (mounted) toast(context, kModNamePriceRequired, error: true);
       return;
     }
     final body = {
@@ -180,12 +182,12 @@ extension on _MenuPageState {
           await Api.i.del('item-modifier-groups', {'menu_item_id': it['id'], 'modifier_group_id': g});
         }
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
   }
 
   Future<void> _delItem(Map<String, dynamic> it) async {
-    if (!await confirmDialog(context, 'مسح "${it['name']}"؟ لو فيه طلبات قديمة عليه، اقفله من زر "متاح" بدل المسح.', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('items', it['id'] as String), done: 'اتمسح');
+    if (!await confirmDialog(context, 'مسح "${it['name']}"؟ لو فيه طلبات قديمة عليه، اقفله من زر "متاح" بدل المسح.', ok: kClear)) return;
+    _guard(() => Api.i.remove('items', it['id'] as String), done: kDeleted);
   }
 
   // ---------- variants ----------
@@ -193,18 +195,18 @@ extension on _MenuPageState {
     final name = TextEditingController(text: '${v?['variant_name'] ?? ''}');
     final price = TextEditingController(text: v == null ? '' : '${numOf(v['price'])}');
     final sort = TextEditingController(text: '${v?['sort_order'] ?? 0}');
-    final ok = await showForm(context, v == null ? 'حجم جديد لـ ${it['name']}' : 'تعديل الحجم', [
-      TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم الحجم (مثلاً وسط)')),
-      numField(price, 'السعر (ج.م)'),
-      numField(sort, 'الترتيب'),
+    final ok = await showForm(context, v == null ? 'حجم جديد لـ ${it['name']}' : kSizeEdit, [
+      TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kSizeNameHint)),
+      numField(price, kPriceEgp),
+      numField(sort, kSortOrder),
     ], check: () {
       final p = num.tryParse(price.text.trim());
-      return (name.text.trim().isEmpty || p == null || p < 0) ? 'الاسم والسعر مطلوبين' : null;
+      return (name.text.trim().isEmpty || p == null || p < 0) ? kModNamePriceRequired : null;
     });
     if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {
-      if (mounted) toast(context, 'الاسم والسعر مطلوبين', error: true);
+      if (mounted) toast(context, kModNamePriceRequired, error: true);
       return;
     }
     final body = {'variant_name': name.text.trim(), 'price': p, 'sort_order': _int(sort.text) ?? 0};
@@ -215,11 +217,11 @@ extension on _MenuPageState {
       } else {
         await Api.i.update('variants', v['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
   }
 
   Future<void> _delVariant(Map<String, dynamic> v) async {
-    if (!await confirmDialog(context, 'مسح الحجم "${v['variant_name']}"؟', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('variants', v['id'] as String), done: 'اتمسح');
+    if (!await confirmDialog(context, 'مسح الحجم "${v['variant_name']}"؟', ok: kClear)) return;
+    _guard(() => Api.i.remove('variants', v['id'] as String), done: kDeleted);
   }
 }

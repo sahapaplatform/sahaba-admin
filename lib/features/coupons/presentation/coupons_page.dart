@@ -64,12 +64,12 @@ class _CouponsPageState extends State<CouponsPage> {
             m < 0 ||
             (limit.text.trim().isNotEmpty && (lim == null || lim <= 0)) ||
             rid == null;
-        return bad ? 'راجع البيانات: الكود، قيمة الخصم، المتجر' : null;
+        return bad ? kCouponsInvalid : null;
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? 'كوبون جديد' : 'تعديل الكوبون'),
+          title: Text(c == null ? kCouponsNew : kCouponsEdit),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -78,29 +78,29 @@ class _CouponsPageState extends State<CouponsPage> {
                   DropdownButtonFormField<String>(
                     initialValue: rid,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'المتجر'),
+                    decoration: const InputDecoration(labelText: kStore),
                     items: [for (final r in _rs) DropdownMenuItem(value: r['id'] as String, child: Text(storeLabel(r)))],
                     onChanged: (v) => rid = v,
                   ),
-                TextField(controller: code, decoration: const InputDecoration(labelText: 'الكود (مثلاً SAVE10)')),
+                TextField(controller: code, decoration: const InputDecoration(labelText: kCouponsCodeHint)),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
-                    ButtonSegment(value: 'percentage', label: Text('نسبة %')),
-                    ButtonSegment(value: 'fixed_amount', label: Text('مبلغ ثابت')),
+                    ButtonSegment(value: 'percentage', label: Text(kPercentLabel)),
+                    ButtonSegment(value: 'fixed_amount', label: Text(kFixedAmount)),
                   ],
                   selected: {type},
                   onSelectionChanged: (s) => set(() => type = s.first),
                 ),
-                numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 100)' : 'قيمة الخصم (ج.م)'),
-                numField(minO, 'أقل قيمة للطلب (ج.م)'),
+                numField(value, type == 'percentage' ? kCouponsPercent : kCouponsValue),
+                numField(minO, kCouponsMinOrder),
                 TextField(
                     controller: limit,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'أقصى عدد استخدامات (فاضي = مفتوح)')),
+                    decoration: const InputDecoration(labelText: kCouponsMaxUses)),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: Text(exp == null ? 'بدون تاريخ انتهاء' : 'ينتهي: ${dOnly(exp!.toIso8601String())}')),
+                  Expanded(child: Text(exp == null ? kNoExpiry : 'ينتهي: ${dOnly(exp!.toIso8601String())}')),
                   TextButton(
                     onPressed: () async {
                       final d = await showDatePicker(
@@ -111,21 +111,21 @@ class _CouponsPageState extends State<CouponsPage> {
                       );
                       if (d != null) set(() => exp = DateTime(d.year, d.month, d.day, 23, 59));
                     },
-                    child: const Text('اختيار تاريخ'),
+                    child: const Text(kPickDate),
                   ),
                   if (exp != null) IconButton(onPressed: () => set(() => exp = null), icon: const Icon(Icons.close, size: 18)),
                 ]),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('مفعّل'),
+                    title: const Text(kEnabled),
                     value: active,
                     onChanged: (v) => set(() => active = v)),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
           ],
         ),
       ),
@@ -142,7 +142,7 @@ class _CouponsPageState extends State<CouponsPage> {
         (limit.text.trim().isNotEmpty && (lim == null || lim <= 0)) ||
         rid == null;
     if (bad) {
-      toast(context, 'راجع البيانات: الكود، قيمة الخصم، المتجر', error: true);
+      toast(context, kCouponsInvalid, error: true);
       return;
     }
     final body = {
@@ -160,15 +160,15 @@ class _CouponsPageState extends State<CouponsPage> {
       } else {
         await Api.i.update('coupons', c['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
     if (!okSave && mounted) {
       _edit(c, {'restaurant_id': rid, ...body});
     }
   }
 
   Future<void> _del(Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('coupons', c['id'] as String), done: 'اتمسح');
+    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: kClear)) return;
+    _guard(() => Api.i.remove('coupons', c['id'] as String), done: kDeleted);
   }
 
   /// Pull-to-refresh: drop cached reads so the screen really refetches, then
@@ -186,8 +186,8 @@ class _CouponsPageState extends State<CouponsPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الكوبونات', actions: [
-        SearchBox(hint: 'ابحث بالكود أو رقم المتجر', onChanged: (v) => setState(() => _q = v)),
+      PageHeader(kNavCoupons, actions: [
+        SearchBox(hint: kCouponsSearchHint, onChanged: (v) => setState(() => _q = v)),
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -196,8 +196,8 @@ class _CouponsPageState extends State<CouponsPage> {
               _load();
             }),
         const SizedBox(width: 8),
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text('كوبون')),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+        FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text(kAuditEntityCoupon)),
       ]),
       Expanded(
         child: Loader<List<Map<String, dynamic>>>(
@@ -211,7 +211,7 @@ class _CouponsPageState extends State<CouponsPage> {
                     return '${c['code']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
                         (r.isNotEmpty && storeMatches(r.first, _q));
                   }).toList();
-            if (list.isEmpty) return emptyPage('مفيش كوبونات');
+            if (list.isEmpty) return emptyPage(kCouponsEmpty);
             return ListView(padding: pagePad(context), children: [
               for (final c in list)
                 Card(
@@ -219,7 +219,7 @@ class _CouponsPageState extends State<CouponsPage> {
                     title: Text('${c['code']}   ${c['discount_type'] == 'percentage' ? '${numOf(c['discount_value'])}%' : money(c['discount_value'])}',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
-                        '${storeNo(_rs.where((x) => x['id'] == c['restaurant_id']).firstOrNull)} ${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? 'بدون تاريخ انتهاء' : 'ينتهي ${dOnly(c['expires_at'])}'}'),
+                        '${storeNo(_rs.where((x) => x['id'] == c['restaurant_id']).firstOrNull)} ${_rname(c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? kNoExpiry : 'ينتهي ${dOnly(c['expires_at'])}'}'),
                     actions: [
                       Switch(
                         value: c['is_active'] == true,

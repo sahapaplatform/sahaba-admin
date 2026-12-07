@@ -70,36 +70,36 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _save() async {
     if (_busy) return;
     if (!_validNum(_custPct.text.trim()) || !_validNum(_custFixed.text.trim())) {
-      toast(context, 'راجع الأرقام: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+      toast(context, kSettingsNumbersInvalid, error: true);
       return;
     }
     if (!_validNum(_gwPct.text.trim()) || !_validNum(_gwFixed.text.trim())) {
-      toast(context, 'راجع أرقام رسم بوابة الدفع: لازم تكون قيم صحيحة 0 أو أكتر', error: true);
+      toast(context, kSettingsGatewayFeeInvalid, error: true);
       return;
     }
     final secs = int.tryParse(_offerSecs.text.trim());
     if (secs == null || secs < 30 || secs > 900) {
-      toast(context, 'مدة عرض الطلب لازم تكون بين 30 و 900 ثانية', error: true);
+      toast(context, kSettingsOfferSecondsInvalid, error: true);
       return;
     }
     final locSecs = int.tryParse(_locSecs.text.trim());
     if (locSecs == null || locSecs < 15 || locSecs > 300) {
-      toast(context, 'فترة إرسال موقع المندوب لازم تكون بين 15 و 300 ثانية', error: true);
+      toast(context, kSettingsLocationIntervalInvalid, error: true);
       return;
     }
     final sup = _support.text.trim().replaceAll(RegExp(r'[\s+]'), '');
     if (sup.isNotEmpty && !RegExp(r'^\d{10,15}$').hasMatch(sup)) {
-      toast(context, 'رقم الدعم لازم أرقام بس مع كود الدولة (مثال 201151841722)', error: true);
+      toast(context, kSettingsSupportPhoneInvalid, error: true);
       return;
     }
     final seen = <int>{};
     for (final r in _rows) {
       if (r.govId == null || !_validNum(r.pct.text.trim()) || !_validNum(r.fixed.text.trim())) {
-        toast(context, 'كمّل كل صف محافظة: المحافظة + النسبة + الثابت', error: true);
+        toast(context, kSettingsGovernorateRowIncomplete, error: true);
         return;
       }
       if (!seen.add(r.govId!)) {
-        toast(context, 'نفس المحافظة متكررة في أكتر من صف', error: true);
+        toast(context, kSettingsGovernorateDuplicate, error: true);
         return;
       }
     }
@@ -119,7 +119,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'courier.location_seconds': '$locSecs',
         'support_whatsapp': _support.text.trim(),
       });
-      if (mounted) toast(context, 'اتحفظت الإعدادات');
+      if (mounted) toast(context, kSettingsSaved);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -153,7 +153,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: DropdownButtonFormField<int>(
             initialValue: r.govId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'المحافظة'),
+            decoration: const InputDecoration(labelText: kGovernorate),
             items: [
               for (final g in items)
                 DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}')),
@@ -162,9 +162,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(width: 10),
-        Expanded(flex: 3, child: numField(r.pct, 'النسبة %')),
+        Expanded(flex: 3, child: numField(r.pct, kPercentLabel)),
         const SizedBox(width: 10),
-        Expanded(flex: 3, child: numField(r.fixed, 'ثابت (ج.م)')),
+        Expanded(flex: 3, child: numField(r.fixed, kFixedEgp)),
         IconButton(
           onPressed: () => setState(() {
             r.dispose();
@@ -179,7 +179,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('رسوم العميل', actions: [
+      PageHeader(kNavCustomerFees, actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       Expanded(
@@ -215,59 +215,59 @@ class _SettingsPageState extends State<SettingsPage> {
             }
             return ListView(padding: pagePad(context, top: 16), children: [
               _card(
-                'رسوم الخدمة على العميل (الافتراضي)',
-                'بتتضاف للعميل في الـ checkout على كل طلب (أي طريقة دفع). دي دخل سحابة المباشر وملهاش أي علاقة بكشف حساب المتجر. بتتطبق على أي محافظة ملهاش رسوم خاصة تحت.',
+                kSettingsCustomerFeeDefault,
+                kSettingsCustomerFeeTip,
                 [
                   Row(children: [
-                    Expanded(child: numField(_custPct, 'النسبة %')),
+                    Expanded(child: numField(_custPct, kPercentLabel)),
                     const SizedBox(width: 12),
-                    Expanded(child: numField(_custFixed, 'مبلغ ثابت (ج.م)')),
+                    Expanded(child: numField(_custFixed, kFixedAmountEgp)),
                   ]),
                 ],
               ),
               _card(
-                'رسوم بوابة الدفع (على المتجر)',
-                'النسبة + المبلغ الثابت اللي بيتحملها المتجر على كل طلب إلكتروني (كارت أو محفظة) بيتسلّم، وبتتسجل على حسابه كبند «رسوم بوابة الدفع». دي مش دخل سحابة ولا بتتضاف على العميل. الافتراضي هنا بيتطبق على أي متجر ملهوش إعداد خاص في فورمه، وإعداد المتجر بيغلب. القيمة بتتطبق على الطلبات اللي بتتسلّم بعد الحفظ، مفيش تحصيل رجعي.',
+                kSettingsGatewayFeeTitle,
+                kSettingsGatewayFeeTip,
                 [
                   Row(children: [
-                    Expanded(child: numField(_gwPct, 'النسبة %')),
+                    Expanded(child: numField(_gwPct, kPercentLabel)),
                     const SizedBox(width: 12),
-                    Expanded(child: numField(_gwFixed, 'مبلغ ثابت (ج.م)')),
+                    Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
                   ]),
                 ],
               ),
               _card(
-                'رسوم مختلفة لمحافظات معينة',
-                'لو عايز رسوم العميل تختلف من محافظة للتانية (مثلاً الإسكندرية غير القاهرة). الرسوم بتتحدد بمحافظة المتجر اللي العميل بيطلب منه، وأي محافظة مش موجودة هنا بتاخد الافتراضي اللي فوق.',
+                kSettingsPerGovernorateFees,
+                kSettingsPerGovernorateTip,
                 [
                   for (var i = 0; i < _rows.length; i++) _govRow(i),
                   TextButton.icon(
                     onPressed: () => setState(() => _rows.add(_GovFeeRow())),
                     icon: const Icon(Icons.add),
-                    label: const Text('إضافة محافظة'),
+                    label: const Text(kSettingsAddGovernorate),
                   ),
                 ],
               ),
               _card(
-                'مدة عرض الطلب على المندوب',
-                'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.',
-                [numField(_offerSecs, 'المدة بالثواني (30 - 900)')],
+                kSettingsOfferSecondsTitle,
+                kSettingsOfferSecondsTip,
+                [numField(_offerSecs, kSettingsOfferSecondsLabel)],
               ),
               _card(
-                'موقع المندوب (للأدمن بس)',
-                'وهو معاه طلب، التطبيق بيبعت موقعه كل كام ثانية، وبيقف أول ما الطلب يتقفل. بتشوفه من «مكانه» في شاشة المناديب. مش بيظهر للعميل ولا للمتجر. كل ما قللت الرقم بطارية وداتا أكتر.',
-                [numField(_locSecs, 'كل كام ثانية (15 - 300)')],
+                kSettingsCourierLocationTitle,
+                kSettingsCourierLocationTip,
+                [numField(_locSecs, kSettingsLocationIntervalLabel)],
               ),
               _card(
-                'رقم دعم المندوبين (واتساب)',
-                'الرقم اللي زر "تواصل مع الدعم" في تطبيق المندوب بيفتحه على واتساب. اكتبه بكود الدولة وأرقام بس. سيبه فاضي عشان تخفي الزر.',
-                [TextField(controller: _support, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'مثال: 201151841722'))],
+                kSettingsCourierSupportPhone,
+                kSettingsSupportPhoneTip,
+                [TextField(controller: _support, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: kSettingsSupportPhoneHint))],
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _busy ? null : _save,
                 icon: const Icon(Icons.save_outlined),
-                label: Text(_busy ? 'بيحفظ...' : 'حفظ الإعدادات'),
+                label: Text(_busy ? kSaving : kSettingsSave),
               ),
               const SizedBox(height: 24),
             ]);

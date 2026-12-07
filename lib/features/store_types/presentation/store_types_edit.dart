@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 part of 'store_types_page.dart';
 
 extension on _StoreTypesPageState {
@@ -12,10 +14,10 @@ extension on _StoreTypesPageState {
     bool uploading = false;
 
     String? check() {
-      if (nameAr.text.trim().isEmpty) return 'اكتب اسم النوع بالعربي';
-      final cErr = BadgeStyleControls.colorError(color.text, 'اللون');
+      if (nameAr.text.trim().isEmpty) return kStoreTypeNameEmpty;
+      final cErr = BadgeStyleControls.colorError(color.text, kColor);
       if (cErr != null) return cErr;
-      if (int.tryParse(sort.text.trim()) == null) return 'الترتيب رقم';
+      if (int.tryParse(sort.text.trim()) == null) return kSortMustBeNumber;
       return null;
     }
 
@@ -24,14 +26,14 @@ extension on _StoreTypesPageState {
       if (r.isEmpty) return;
       final bytes = await r.first.readAsBytes();
       if (bytes.length > 20 * 1024 * 1024) {
-        toast(context, 'الصورة أكبر من 20 ميجا', error: true);
+        toast(context, kImageTooLarge, error: true);
         return;
       }
       set(() => uploading = true);
       try {
         final prepared = await prepareImage(bytes, maxDim: 512);
         if (prepared == null) {
-          toast(context, 'الملف ده مش صورة نقراها. جرّب jpg أو png أو webp', error: true);
+          toast(context, kNotAnImage, error: true);
           return;
         }
         imageUrl = await Api.i.uploadPublicImage('store-types', prepared.ext, prepared.bytes);
@@ -50,7 +52,7 @@ extension on _StoreTypesPageState {
         builder: (ctx, set) {
           final hasImg = imageUrl.startsWith('http');
           return AlertDialog(
-            title: Text(isNew ? 'تصنيف رئيسي جديد' : 'تعديل التصنيف الرئيسي'),
+            title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -71,42 +73,42 @@ extension on _StoreTypesPageState {
                         OutlinedButton.icon(
                           onPressed: uploading ? null : () => pick(set),
                           icon: const Icon(Icons.upload_outlined, size: 18),
-                          label: Text(hasImg ? 'تغيير الصورة' : 'رفع صورة'),
+                          label: Text(hasImg ? kChangeImage : kUploadImage),
                         ),
                         if (hasImg && !uploading)
-                          TextButton(onPressed: () => set(() => imageUrl = ''), child: const Text('إزالة')),
+                          TextButton(onPressed: () => set(() => imageUrl = ''), child: const Text(kRemove)),
                       ]),
                     ]),
                   ),
-                  _StoreTypesPageState._h('صورة الشريط في الرئيسية عند العميل. بتتضغط لوحدها قبل الرفع. اختيارية: لو مفيش صورة بيظهر حرف الاسم الأول في دايرة ملونة.'),
+                  _StoreTypesPageState._h(kStoreTypeImageTip),
                   TextField(
                       controller: nameAr,
-                      decoration: const InputDecoration(labelText: 'اسم التصنيف الرئيسي بالعربي (مطلوب)')),
-                  _StoreTypesPageState._h('الاسم اللي هيظهر على الشريط للعميل (زي: مطاعم، ماركت، صيدلية، إلكترونيات، ملابس).'),
+                      decoration: const InputDecoration(labelText: kStoreTypeNameAr)),
+                  _StoreTypesPageState._h(kStoreTypeNameHint),
                   TextField(
                       controller: nameEn,
-                      decoration: const InputDecoration(labelText: 'اسم التصنيف الرئيسي بالإنجليزي (اختياري)')),
-                  _StoreTypesPageState._h('بيظهر لما العميل بيستخدم الموقع بالإنجليزي. لو فاضي بيستخدم العربي.'),
+                      decoration: const InputDecoration(labelText: kStoreTypeNameEn)),
+                  _StoreTypesPageState._h(kNameEnTip),
                   TextField(
                       controller: color,
                       textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: 'لون الشريط (اختياري)', hintText: '#0F6944')),
-                  _StoreTypesPageState._h('لون خلفية الشريط وحرف الاسم لما ميكونش فيه صورة. كود hex زي #0F6944.'),
-                  numField(sort, 'الترتيب'),
-                  _StoreTypesPageState._h('الأصغر يظهر الأول في شريط التصنيفات الرئيسية عند العميل.'),
+                      decoration: const InputDecoration(labelText: kStoreTypeColorLabel, hintText: '#0F6944')),
+                  _StoreTypesPageState._h(kStoreTypeColorTip),
+                  numField(sort, kSortOrder),
+                  _StoreTypesPageState._h(kStoreTypesSortTip),
                   SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('مفعّل'),
-                      subtitle: const Text('أول ما يبقى فيه أكتر من تصنيف مفعّل، شريط التصنيفات الرئيسية بيظهر في الرئيسية فوق الدواير'),
+                      title: const Text(kEnabled),
+                      subtitle: const Text(kStoreTypesTip),
                       value: active,
                       onChanged: (v) => set(() => active = v)),
-                  _StoreTypesPageState._h('لو مقفول، التصنيف بيختفي من شريط الرئيسية عند العميل، من غير ما يتمسح ولا يفصل من المتاجر والتصنيفات.'),
+                  _StoreTypesPageState._h(kStoreTypeEnabledTip),
                 ]),
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text(kSave)),
             ],
           );
         },
@@ -127,6 +129,6 @@ extension on _StoreTypesPageState {
       } else {
         await Api.i.update('store-types', t['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
   }
 }

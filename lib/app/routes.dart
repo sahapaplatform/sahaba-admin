@@ -18,6 +18,7 @@ import '../features/reports/presentation/reports_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/store_types/presentation/store_types_page.dart';
+import '../core/constants/app_strings.dart';
 
 /// One screen of the admin: URL path, menu title, icon and page builder.
 /// The order here is the order in the side menu.
@@ -36,25 +37,25 @@ class AppRoute {
 }
 
 final List<AppRoute> appRoutes = [
-  AppRoute('overview', 'نظرة عامة', 'الرئيسية', Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
-  AppRoute('orders', 'الطلبات', 'الرئيسية', Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
-  AppRoute('restaurants', 'المتاجر', 'المتاجر', Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
-  AppRoute('store-types', 'التصنيفات الرئيسية', 'المتاجر', Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
-  AppRoute('food-categories', 'التصنيفات الفرعية', 'المتاجر', Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
-  AppRoute('menu', 'المنتجات', 'المنتجات', Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
-  AppRoute('modifiers', 'إضافات المنتج', 'المنتجات', Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
-  AppRoute('couriers', 'المناديب', 'التشغيل', Icons.two_wheeler_outlined, (k, _) => CouriersPage(key: k)),
-  AppRoute('courier-performance', 'أداء المناديب', 'التشغيل', Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
-  AppRoute('courier-stuck', 'طلبات محتاجة تدخل', 'التشغيل', Icons.report_problem_outlined, (k, _) => CourierStuckPage(key: k)),
-  AppRoute('courier-pay', 'أجر المندوب', 'التشغيل', Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
-  AppRoute('coupons', 'الكوبونات', 'العروض', Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
-  AppRoute('discounts', 'الخصومات', 'العروض', Icons.percent, (k, _) => DiscountsPage(key: k)),
-  AppRoute('refunds', 'الاستردادات', 'المالية', Icons.undo, (k, _) => RefundsPage(key: k)),
-  AppRoute('reports', 'التقارير', 'المالية', Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
-  AppRoute('plans', 'الخطط والاشتراكات', 'الإدارة', Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
-  AppRoute('audit', 'سجل العمليات', 'الإدارة', Icons.history, (k, _) => AuditPage(key: k)),
-  AppRoute('ads', 'الإعلانات', 'الإعلانات', Icons.campaign_outlined, (k, _) => AdsPage(key: k)),
-  AppRoute('settings', 'رسوم العميل', 'الإعدادات', Icons.tune, (k, _) => SettingsPage(key: k)),
+  AppRoute('overview', kNavOverview, kNavGroupHome, Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
+  AppRoute('orders', kNavOrders, kNavGroupHome, Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
+  AppRoute('restaurants', kNavRestaurants, kNavRestaurants, Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
+  AppRoute('store-types', kNavStoreTypes, kNavRestaurants, Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
+  AppRoute('food-categories', kNavFoodCategories, kNavRestaurants, Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
+  AppRoute('menu', kNavGroupProducts, kNavGroupProducts, Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
+  AppRoute('modifiers', kNavModifiers, kNavGroupProducts, Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
+  AppRoute('couriers', kNavCouriers, kNavGroupOps, Icons.two_wheeler_outlined, (k, _) => CouriersPage(key: k)),
+  AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
+  AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, Icons.report_problem_outlined, (k, _) => CourierStuckPage(key: k)),
+  AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
+  AppRoute('coupons', kNavCoupons, kNavGroupOffers, Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
+  AppRoute('discounts', kNavDiscounts, kNavGroupOffers, Icons.percent, (k, _) => DiscountsPage(key: k)),
+  AppRoute('refunds', kNavRefunds, kNavGroupMoney, Icons.undo, (k, _) => RefundsPage(key: k)),
+  AppRoute('reports', kNavReports, kNavGroupMoney, Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
+  AppRoute('plans', kNavPlans, kNavGroupAdmin, Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
+  AppRoute('audit', kNavAudit, kNavGroupAdmin, Icons.history, (k, _) => AuditPage(key: k)),
+  AppRoute('ads', kNavGroupAds, kNavGroupAds, Icons.campaign_outlined, (k, _) => AdsPage(key: k)),
+  AppRoute('settings', kNavCustomerFees, kNavGroupSettings, Icons.tune, (k, _) => SettingsPage(key: k)),
 ];
 
 /// Index of the route for a URL path segment (0 when unknown).
