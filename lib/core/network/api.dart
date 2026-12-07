@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config.dart';
-import '../constants/api_errors.dart';
 import '../constants/app_strings.dart';
 import '../models/auth_session.dart';
 import 'api_exception.dart';
