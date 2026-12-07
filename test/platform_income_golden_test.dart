@@ -41,6 +41,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(fontFamily: 'Cairo'),
+      // التطبيق عربي RTL؛ من غير كده الجولدن بيحاكى LTR والبلوك بيبان على الشمال.
+      builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
       home: Scaffold(
         backgroundColor: const Color(0xFFF6F7F9),
         body: SingleChildScrollView(
