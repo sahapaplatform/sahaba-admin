@@ -18,10 +18,15 @@ class _FakeRepo implements AdsRepo {
       ];
 
   @override
-  Future<List<Map<String, dynamic>>> campaigns() async => [
-        {'id': 'cp1', 'restaurant_name': 'برجر هاوس', 'category_name': 'مطاعم', 'status': 'active', 'days_used': 1, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 300},
-        {'id': 'cp2', 'restaurant_name': 'كشري التحرير', 'category_name': 'مطاعم', 'status': 'pending', 'days_used': 3, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 0},
-      ];
+  Future<List<Map<String, dynamic>>> campaigns({String? status}) async {
+    final all = [
+      {'id': 'cp1', 'restaurant_name': 'برجر هاوس', 'category_name': 'مطاعم', 'status': 'active', 'days_used': 1, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 300},
+      {'id': 'cp2', 'restaurant_name': 'كشري التحرير', 'category_name': 'مطاعم', 'status': 'pending', 'days_used': 3, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 0},
+    ];
+    return status == null
+        ? all
+        : all.where((c) => c['status'] == status).toList();
+  }
 
   @override
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({String? campaignId}) async => (

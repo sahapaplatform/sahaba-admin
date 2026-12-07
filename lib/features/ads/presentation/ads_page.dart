@@ -90,14 +90,38 @@ class _AdsViewState extends State<_AdsView>
   }
 
   // ---------------- الحملات ----------------
+  /// فلتر حالة الحملات: null = الكل.
+  static const _filters = <(String?, String)>[
+    (null, kAdsFilterAll),
+    ('pending', kAdsFilterPending),
+    ('active', kAdsFilterActive),
+    ('rejected', kAdsFilterRejected),
+    ('finished', kAdsFilterFinished),
+  ];
+
   Widget _campaigns(AdsState s) {
+    final cubit = context.read<AdsCubit>();
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const Spacer(),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final f in _filters)
+                      ChoiceChip(
+                        label: Text(f.$2),
+                        selected: s.statusFilter == f.$1,
+                        onSelected: (_) => cubit.setFilter(f.$1),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => _newCampaign(),
                 icon: const Icon(Icons.add),
@@ -118,7 +142,11 @@ class _AdsViewState extends State<_AdsView>
               }
               final l = snap.data ?? const [];
               if (l.isEmpty) {
-                return const Center(child: Text(kCampaignsEmpty));
+                return Center(
+                  child: Text(
+                    s.statusFilter == null ? kCampaignsEmpty : kAdsFilterEmpty,
+                  ),
+                );
               }
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),

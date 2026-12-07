@@ -4,6 +4,7 @@ import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/state/ads_cubit.dart';
 
 class _FakeRepo implements AdsRepo {
+  final List<String?> statusCalls = [];
   _FakeRepo({this.failWrites = false});
   final bool failWrites;
   final funds = <({String id, num amount, String ref, String? paidOn})>[];
@@ -27,8 +28,9 @@ class _FakeRepo implements AdsRepo {
       ];
 
   @override
-  Future<List<Map<String, dynamic>>> campaigns() async {
+  Future<List<Map<String, dynamic>>> campaigns({String? status}) async {
     campaignsCalls++;
+    statusCalls.add(status);
     return [
       {'id': 'cp1', 'status': 'active', 'total_amount': 450, 'campaign_balance': 300},
     ];
@@ -120,4 +122,21 @@ void main() {
     expect(r.balance, 300);
     expect(repo.ledgerCalls.last, 'cp1');
   });
+  test('الفلتر: بيطلب الحملات بالحالة، وreload بيفضل على نفس الحالة', () async {
+    final repo = _FakeRepo();
+    final cubit = AdsCubit(repo: repo);
+    await cubit.state.campaigns;
+    cubit.setFilter('rejected');
+    expect(cubit.state.statusFilter, 'rejected');
+    await cubit.state.campaigns;
+    expect(repo.statusCalls.last, 'rejected');
+    cubit.reload();
+    await cubit.state.campaigns;
+    expect(repo.statusCalls.last, 'rejected');
+    cubit.setFilter(null);
+    expect(cubit.state.statusFilter, isNull);
+    await cubit.state.campaigns;
+    expect(repo.statusCalls.last, isNull);
+  });
+
 }

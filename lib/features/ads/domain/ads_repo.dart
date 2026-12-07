@@ -6,7 +6,7 @@ abstract class AdsRepo {
   Future<List<Map<String, dynamic>>> stores();
   Future<List<Map<String, dynamic>>> categories();
 
-  Future<List<Map<String, dynamic>>> campaigns();
+  Future<List<Map<String, dynamic>>> campaigns({String? status});
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   });
@@ -44,7 +44,8 @@ class ApiAdsRepo implements AdsRepo {
       AdsApi.i.selfList('food-categories');
 
   @override
-  Future<List<Map<String, dynamic>>> campaigns() => AdsApi.i.campaigns();
+  Future<List<Map<String, dynamic>>> campaigns({String? status}) =>
+      AdsApi.i.campaigns(status: status);
 
   @override
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({

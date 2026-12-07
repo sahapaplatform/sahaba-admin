@@ -13,6 +13,7 @@ class AdsState extends Equatable {
     this.stores = const [],
     this.categories = const [],
     this.busy = false,
+    this.statusFilter,
   });
 
   final Future<List<Map<String, dynamic>>>? campaigns;
@@ -24,6 +25,9 @@ class AdsState extends Equatable {
   final List<Map<String, dynamic>> categories;
   final bool busy;
 
+  /// فلتر حالة الحملات فى التبويب: null = الكل.
+  final String? statusFilter;
+
   AdsState copyWith({
     Future<List<Map<String, dynamic>>>? campaigns,
     Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger,
@@ -31,6 +35,8 @@ class AdsState extends Equatable {
     List<Map<String, dynamic>>? stores,
     List<Map<String, dynamic>>? categories,
     bool? busy,
+    String? statusFilter,
+    bool clearFilter = false,
   }) => AdsState(
     campaigns: campaigns ?? this.campaigns,
     ledger: ledger ?? this.ledger,
@@ -38,6 +44,7 @@ class AdsState extends Equatable {
     stores: stores ?? this.stores,
     categories: categories ?? this.categories,
     busy: busy ?? this.busy,
+    statusFilter: clearFilter ? null : (statusFilter ?? this.statusFilter),
   );
 
   @override
@@ -48,6 +55,7 @@ class AdsState extends Equatable {
     stores,
     categories,
     busy,
+    statusFilter,
   ];
 }
 
@@ -73,10 +81,19 @@ class AdsCubit extends Cubit<AdsState> {
     }
   }
 
+  /// فلتر حالة الحملات: بيحمّل القايمة بالحالة المطلوبة (null = الكل).
+  void setFilter(String? status) => emit(
+    state.copyWith(
+      statusFilter: status,
+      clearFilter: status == null,
+      campaigns: _repo.campaigns(status: status),
+    ),
+  );
+
   /// بيعيد تحميل التلات تابات (الحملات/الدفتر/الإعدادات) — بعد أى كتابة.
   void reload() => emit(
     state.copyWith(
-      campaigns: _repo.campaigns(),
+      campaigns: _repo.campaigns(status: state.statusFilter),
       ledger: _repo.ledger(),
       config: _repo.config(),
     ),
