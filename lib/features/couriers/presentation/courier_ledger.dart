@@ -74,7 +74,7 @@ class _LedgerBody extends StatelessWidget {
               children: [
                 Text(
                   hint,
-                  style: TextStyle(color: Colors.grey.shade700, height: 1.5),
+                  style: TextStyle(color: kInkSoft, height: 1.5),
                 ),
                 numField(amt, kAmountEgp),
                 TextField(
@@ -138,16 +138,16 @@ class _LedgerBody extends StatelessWidget {
                 BalanceBoxes(bal),
                 if (bal['open_order'] != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
                       kHasOpenOrderTip,
                       style: TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.orange.shade800,
+                        fontSize: AppText.sizeXs,
+                        color: kAmberInk,
                       ),
                     ),
                   ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.md),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -225,8 +225,8 @@ class _LedgerBody extends StatelessWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: a > 0
-                                      ? Colors.orange.shade800
-                                      : Colors.green.shade700,
+                                      ? kAmberInk
+                                      : kSuccessText,
                                 ),
                               ),
                             );

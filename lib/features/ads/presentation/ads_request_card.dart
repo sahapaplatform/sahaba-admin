@@ -49,7 +49,7 @@ class AdsRequestCard extends StatelessWidget {
     final sentAt = campaign['created_at'];
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -60,22 +60,22 @@ class AdsRequestCard extends StatelessWidget {
                     'طلب إعلان  •  $name',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 15.5,
+                      fontSize: AppText.sizeLg,
                     ),
                   ),
                 ),
                 Chip(label: const Text(kAwaitingCollection)),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text('$cat   •   $days $kAdsRequestDays   •   ${moneyOf(total)}'),
             if (sentAt != null)
               Text(
                 '$kAdsRequestSent: ${dt(sentAt)}',
-                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
               ),
             if (note != null) Text('$kAdsRequestNote: $note'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -87,7 +87,7 @@ class AdsRequestCard extends StatelessWidget {
                 OutlinedButton(
                   onPressed: busy ? null : onReject,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade700,
+                    foregroundColor: kDanger,
                   ),
                   child: const Text(kAdsRequestReject),
                 ),

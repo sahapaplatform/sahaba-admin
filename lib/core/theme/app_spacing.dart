@@ -29,16 +29,19 @@ abstract final class AppSpacing {
 
 /// أنصاف الأقطار (الزوايا) — الشارات والكروت والحقول كلها من نفس السلم.
 abstract final class AppRadius {
+  static const double xxs = 4;
   static const double xs = 6;
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
+  static const double xl = 24;
   static const double pill = 999;
 
   static const BorderRadius rXs = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius rSm = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius rMd = BorderRadius.all(Radius.circular(md));
   static const BorderRadius rLg = BorderRadius.all(Radius.circular(lg));
+  static const BorderRadius rPill = BorderRadius.all(Radius.circular(pill));
 }
 
 /// حدود وعرض المحتوى.
@@ -54,4 +57,10 @@ abstract final class AppSizes {
 
   /// ارتفاع عناصر التحكم (زرار/حقل) — نفس المقاس فى كل الشاشات.
   static const double control = 44;
+
+  // مقاسات عناصر ثابتة متكررة (سبينر صغير، صورة مصغّرة).
+  static const double spinnerSm = 16;
+  static const double spinnerMd = 18;
+  static const double thumbSm = 44;
+  static const double thumb = 72;
 }

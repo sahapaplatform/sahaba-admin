@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../network/api.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../theme/app_text.dart';
+import '../theme/app_spacing.dart';
 
 OverlayEntry? _toastEntry;
 
@@ -22,13 +24,13 @@ void toast(BuildContext c, String m, {bool error = false}) {
       child: IgnorePointer(
         child: Center(
           child: Material(
-            color: error ? Colors.red.shade700 : kInk,
-            borderRadius: BorderRadius.circular(10),
+            color: error ? kDanger : kInk,
+            borderRadius: BorderRadius.circular(AppRadius.md),
             elevation: 6,
             child: Container(
               width: w,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+              child: Text(m, style: const TextStyle(color: kWhite, fontSize: AppText.sizeMd)),
             ),
           ),
         ),

@@ -101,7 +101,7 @@ extension on _MenuView {
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kItemName)),
                 TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: kDescriptionOptional)),
                 ImageField(controller: img, restaurantId: cubit.state.rid!, kind: 'items'),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'single', label: Text(kSinglePrice)),
@@ -113,8 +113,8 @@ extension on _MenuView {
                 if (mode == 'single') numField(price, kPriceEgp),
                 if (mode == 'variants')
                   const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text(kSizesAddedFromItem, style: TextStyle(color: Colors.grey)),
+                    padding: EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(kSizesAddedFromItem, style: TextStyle(color: kInkMuted)),
                   ),
                 numField(sort, kSortHint),
                 SwitchListTile(

@@ -165,7 +165,7 @@ class _CourierStuckView extends StatelessWidget {
     final mins = numOf(o['minutes']).toInt();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -173,14 +173,14 @@ class _CourierStuckView extends StatelessWidget {
               'طلب #${o['order_number']}  •  ${o['courier_name'] ?? kNoCourierYet}',
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 15.5,
+                fontSize: AppText.sizeLg,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               _reasonAr[reason] ?? reason,
               style: TextStyle(
-                color: Colors.orange.shade800,
+                color: kAmberInk,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -190,9 +190,9 @@ class _CourierStuckView extends StatelessWidget {
               Text('عدد العروض: ${o['detail']}'),
             Text(
               'بقاله $mins دقيقة   •   آخر موقع للمندوب: ${o['last_location_at'] == null ? kNone : dt(o['last_location_at'])}',
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+              style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -210,7 +210,7 @@ class _CourierStuckView extends StatelessWidget {
                         ? null
                         : () => _failDecision(context, o, true),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.red.shade700,
+                      backgroundColor: kDanger,
                     ),
                     child: const Text(kApproveFailure),
                   ),
@@ -235,7 +235,7 @@ class _CourierStuckView extends StatelessWidget {
                   OutlinedButton(
                     onPressed: busy ? null : () => _close(context, o),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red.shade700,
+                      foregroundColor: kDanger,
                     ),
                     child: const Text(kCloseOrder),
                   ),
@@ -243,10 +243,10 @@ class _CourierStuckView extends StatelessWidget {
             ),
             if (o['pickup_verified_at'] != null)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
                 child: Text(
                   kCourierDeliveredCannotClose,
-                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                  style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
                 ),
               ),
           ],
@@ -282,7 +282,7 @@ class _CourierStuckView extends StatelessWidget {
                     for (final o in rows) _card(context, o, st.busy),
                     if (rows.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 18),
+                        padding: const EdgeInsets.only(top: AppSpacing.lg),
                         child: emptyState(kStuckEmpty),
                       ),
                   ],
@@ -354,10 +354,10 @@ class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
         builder: (context, snap) {
           if (snap.hasError) {
             return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: Text(
                 errText(snap.error ?? ''),
-                style: TextStyle(color: Colors.red.shade700),
+                style: TextStyle(color: kDanger),
               ),
             );
           }
@@ -371,12 +371,12 @@ class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
                 child: Text(
                   '$kAdsRequestsTitle (${all.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
+                    fontSize: AppText.sizeSm,
                   ),
                 ),
               ),
@@ -390,13 +390,13 @@ class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
               if (rows.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Text(
                     kAdsRequestNoMatch,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: kInkSoft),
                   ),
                 ),
               for (final c in rows)

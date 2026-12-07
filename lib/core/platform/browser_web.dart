@@ -43,6 +43,12 @@ void writeLocal(String key, String value) {
   } catch (_) {}
 }
 
+void removeLocal(String key) {
+  try {
+    html.window.localStorage.remove(key);
+  } catch (_) {}
+}
+
 String? readSession(String key) {
   try {
     return html.window.sessionStorage[key];

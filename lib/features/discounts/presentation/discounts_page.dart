@@ -124,17 +124,17 @@ class _DiscountsView extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     DSection(kDiscount, Icons.local_offer_outlined, [
                       if (isNew) ...[
-                        const Text(kIncludes, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 4),
+                        const Text(kIncludes, style: TextStyle(fontSize: AppText.sizeXs, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: AppSpacing.xs),
                         RestaurantPicker(restaurants: rs, value: st.rid, onChanged: form.setRid),
                       ] else
                         Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                             child: Text('يشمل: ${_rname(rs, st.rid)}',
                                 style: const TextStyle(fontWeight: FontWeight.bold))),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       TextField(controller: title, decoration: const InputDecoration(labelText: kInternalNameOptional)),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.md),
                       SegmentedButton<String>(
                         segments: const [
                           ButtonSegment(value: 'percentage', label: Text(kPercentLabel)),
@@ -143,7 +143,7 @@ class _DiscountsView extends StatelessWidget {
                         selected: {st.type},
                         onSelectionChanged: (v) => form.setType(v.first),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xs),
                       numField(value, st.type == 'percentage' ? kDiscountPercent : kDiscountFixedPerItem),
                       DropdownButtonFormField<String>(
                         initialValue: st.fundedBy,
@@ -158,7 +158,7 @@ class _DiscountsView extends StatelessWidget {
                     ], step: 1),
                     DSection(kNavGroupProducts, Icons.restaurant_menu_outlined, [
                           if (st.rid == null)
-                            const Text(kDiscountAllStoresTip, style: TextStyle(fontSize: 12.5))
+                            const Text(kDiscountAllStoresTip, style: TextStyle(fontSize: AppText.sizeXs))
                           else ...[
                             SegmentedButton<bool>(
                               segments: const [
@@ -169,12 +169,12 @@ class _DiscountsView extends StatelessWidget {
                               onSelectionChanged: (v) => form.setWholeMenu(v.first),
                             ),
                             if (!st.wholeMenu) ...[
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpacing.sm),
                               if (st.loadingItems || st.itemsFor != st.rid)
                                 const Padding(
-                                    padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
+                                    padding: EdgeInsets.all(AppSpacing.sm), child: Center(child: CircularProgressIndicator()))
                               else if (st.items.isEmpty)
-                                const Padding(padding: EdgeInsets.all(8), child: Text(kStoreNoProducts))
+                                const Padding(padding: EdgeInsets.all(AppSpacing.sm), child: Text(kStoreNoProducts))
                               else ...[
                                 TextField(
                                   onChanged: form.setItemQuery,
@@ -184,11 +184,11 @@ class _DiscountsView extends StatelessWidget {
                                       isDense: true,
                                       border: OutlineInputBorder()),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpacing.sm),
                                 Row(children: [
                                   Expanded(
                                       child: Text('مختار ${st.chosen.length} من ${st.items.length}',
-                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                                          style: const TextStyle(fontSize: AppText.sizeXs, fontWeight: FontWeight.w700))),
                                   TextButton(onPressed: form.selectAll, child: const Text(kSelectAll)),
                                   TextButton(onPressed: form.clearChosen, child: const Text(kClear)),
                                 ]),
@@ -205,8 +205,8 @@ class _DiscountsView extends StatelessWidget {
                                       ),
                                     if (st.shownItems.isEmpty)
                                       const Padding(
-                                          padding: EdgeInsets.all(8),
-                                          child: Text(kNoProductByName, style: TextStyle(color: Colors.grey))),
+                                          padding: EdgeInsets.all(AppSpacing.sm),
+                                          child: Text(kNoProductByName, style: TextStyle(color: kInkMuted))),
                                   ]),
                                 ),
                               ],
@@ -225,7 +225,7 @@ class _DiscountsView extends StatelessWidget {
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: InputDecoration(label: fieldLabel(kMax, kDiscountMaxTip)),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.sm),
                           when(kStarts, st.starts, form.setStarts),
                           when(kEnds, st.ends, form.setEnds),
                         ], collapsed: true,
@@ -233,7 +233,7 @@ class _DiscountsView extends StatelessWidget {
                     DSection(kBadge, Icons.style_outlined, [
                           TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextArAuto)),
                           TextField(controller: labelEn, decoration: const InputDecoration(labelText: kBadgeTextEn)),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpacing.md),
                           BadgeStyleControls(
                             previewText: labelAr.text.trim().isEmpty ? kAuditEntityDiscount : labelAr.text.trim(),
                             bgColor: bgHex,
@@ -313,7 +313,7 @@ class _DiscountsView extends StatelessWidget {
                 infoTip(kDiscountsIntroTip),
                 SearchBox(hint: kDiscountsSearchHint, onChanged: cubit.setQuery),
                 RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: cubit.setRestaurant),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 IconButton(onPressed: cubit.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
                 FilledButton.icon(
                     onPressed: s.restaurants.isEmpty ? null : () => _edit(context, s),

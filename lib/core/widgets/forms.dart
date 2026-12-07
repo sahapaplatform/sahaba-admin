@@ -77,29 +77,29 @@ class _ImageFieldState extends State<ImageField> {
     Widget thumb = Container(
       width: 64,
       height: 64,
-      decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
-      child: const Icon(Icons.image_outlined, color: Colors.grey),
+      decoration: BoxDecoration(color: kFill, borderRadius: BorderRadius.circular(AppRadius.sm)),
+      child: const Icon(Icons.image_outlined, color: kInkMuted),
     );
     if (pend != null) {
       thumb = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Image.memory(pend.bytes, width: 64, height: 64, fit: BoxFit.cover));
     } else if (url.startsWith('http')) {
       thumb = ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Image.network(url, width: 64, height: 64, fit: BoxFit.cover,
             errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
       );
     }
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       thumb,
-      const SizedBox(width: 12),
+      const SizedBox(width: AppSpacing.md),
       Expanded(
         child: Wrap(spacing: 8, runSpacing: 4, children: [
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
             icon: _busy
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(width: AppSizes.spinnerSm, height: AppSizes.spinnerSm, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.upload_outlined, size: 18),
             label: Text(has ? 'تغيير ${widget.label}' : 'رفع ${widget.label}'),
           ),

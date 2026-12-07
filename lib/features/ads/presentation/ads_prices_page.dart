@@ -114,16 +114,16 @@ class _PriceRowState extends State<_PriceRow> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
     child: Row(children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 2),
-          Text(widget.subtitle, style: TextStyle(fontSize: 12.5, height: 1.4, color: Colors.grey.shade700)),
+          const SizedBox(height: AppSpacing.xs),
+          Text(widget.subtitle, style: TextStyle(fontSize: AppText.sizeXs, height: 1.4, color: kInkSoft)),
         ]),
       ),
-      const SizedBox(width: 12),
+      const SizedBox(width: AppSpacing.md),
       SizedBox(
         width: 110,
         child: TextField(
@@ -138,7 +138,7 @@ class _PriceRowState extends State<_PriceRow> {
       IconButton(
         onPressed: widget.busy ? null : () => widget.onSave(_c.text),
         icon: widget.busy
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const SizedBox(width: AppSizes.spinnerMd, height: AppSizes.spinnerMd, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.check_circle_outline),
         tooltip: kSave,
       ),

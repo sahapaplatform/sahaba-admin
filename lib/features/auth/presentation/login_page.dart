@@ -101,29 +101,29 @@ class _LoginBodyState extends State<_LoginBody> {
         builder: (context, s) => Scaffold(
           body: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 380),
                 child: Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(28),
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
                     child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Image.asset('assets/images/logo-horizontal.png', height: 96),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.md),
                           const Text(kCloudDashboardTitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 24),
+                              style: TextStyle(fontSize: AppText.size2xl, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: AppSpacing.xl),
                           TextField(
                             controller: _e,
                             keyboardType: TextInputType.emailAddress,
                             textDirection: TextDirection.ltr,
                             decoration: const InputDecoration(labelText: kEmail, border: OutlineInputBorder()),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.md),
                           TextField(
                             controller: _p,
                             obscureText: true,
@@ -132,10 +132,10 @@ class _LoginBodyState extends State<_LoginBody> {
                             decoration: const InputDecoration(labelText: kPassword, border: OutlineInputBorder()),
                           ),
                           if (s.err != null) ...[
-                            const SizedBox(height: 12),
-                            Text(s.err!, style: TextStyle(color: Colors.red.shade700)),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(s.err!, style: TextStyle(color: kDanger)),
                           ],
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpacing.xl),
                           FilledButton(
                             onPressed: s.busy ? null : _go,
                             child: s.busy

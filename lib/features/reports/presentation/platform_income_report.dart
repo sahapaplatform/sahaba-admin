@@ -22,7 +22,7 @@ class PlatformIncomeReport extends StatelessWidget {
 
   Widget _row(String title, String value, {Color? color, bool bold = false}) =>
       Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.xs),
         child: Row(
           children: [
             Expanded(
@@ -34,8 +34,7 @@ class PlatformIncomeReport extends StatelessWidget {
               ),
             ),
             Text(
-              value,
-              style: TextStyle(
+              value,              style: TextStyle(
                 fontWeight: bold ? FontWeight.w800 : FontWeight.bold,
                 color: color,
               ),
@@ -62,8 +61,8 @@ class PlatformIncomeReport extends StatelessWidget {
       children: [
         if (cur != null)
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               StatCard(
                 label:
@@ -87,8 +86,7 @@ class PlatformIncomeReport extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 tip: kReportDeliveredOrdersDesc,
               ),
-            ],
-          ),
+            ],          ),
         const SizedBox(height: 8),
         for (final m in ms)
           // على الديسكتوب الكارت كان بيفرد الليبل يمين والرقم شمال وبينهم مسافة كبيرة

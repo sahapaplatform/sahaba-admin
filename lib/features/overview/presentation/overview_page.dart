@@ -28,7 +28,7 @@ class _OverviewView extends StatelessWidget {
       return Column(
         children: [
           for (var i = 0; i < kids.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
+            if (i > 0) const SizedBox(height: AppSpacing.lg),
             SizedBox(width: double.infinity, child: kids[i]),
           ],
         ],
@@ -38,7 +38,7 @@ class _OverviewView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < kids.length; i++) ...[
-          if (i > 0) const SizedBox(width: 14),
+          if (i > 0) const SizedBox(width: AppSpacing.lg),
           Expanded(child: kids[i]),
         ],
       ],
@@ -162,7 +162,7 @@ class _OverviewView extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.xl),
                       _cols(context, [
                         DSection(
                           kOverviewLatestOrders,

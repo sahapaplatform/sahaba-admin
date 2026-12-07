@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text.dart';
+import '../core/theme/app_spacing.dart';
 
 /// The single app theme (Material 3, Cairo font, brand color).
 ThemeData buildTheme() => ThemeData(
@@ -23,12 +24,12 @@ ThemeData buildTheme() => ThemeData(
           labelMedium: AppText.captionBold,
           labelSmall: AppText.overline,
         ),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 20), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
-        inputDecorationTheme: InputDecorationTheme(labelStyle: const TextStyle(fontSize: 14), floatingLabelStyle: const TextStyle(fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)))),
+        inputDecorationTheme: InputDecorationTheme(labelStyle: const TextStyle(fontSize: AppText.sizeMd), floatingLabelStyle: const TextStyle(fontSize: AppText.sizeSm), contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg), border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md))),
         scaffoldBackgroundColor: kScaffold,
-        dialogTheme: const DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent, insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 24)),
-        cardTheme: const CardThemeData(color: Colors.white, elevation: 0.5, margin: EdgeInsets.zero),
+        dialogTheme: const DialogThemeData(backgroundColor: kWhite, surfaceTintColor: Colors.transparent, insetPadding: EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xl)),
+        cardTheme: const CardThemeData(color: kWhite, elevation: 0.5, margin: EdgeInsets.zero),
       );
 
 /// Scrolling for the whole app. A mouse drag scrolls and pulls to refresh the

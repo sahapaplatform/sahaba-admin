@@ -119,7 +119,7 @@ class _PlanDialogState extends State<_PlanDialog> {
   Widget _field(TextEditingController c, String label, String help,
           {bool number = true, TextInputType? kt, ValueChanged<String>? onChanged}) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         TextField(
           controller: c,
           keyboardType: kt ?? (number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text),
@@ -147,11 +147,11 @@ class _PlanDialogState extends State<_PlanDialog> {
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(kPlanActive),
-                  subtitle: const Text(kPlanActiveToggleTip, style: TextStyle(fontSize: 12)),
+                  subtitle: const Text(kPlanActiveToggleTip, style: TextStyle(fontSize: AppText.sizeXs)),
                   value: st.active,
                   onChanged: _cubit.setActive),
               const SectionTitle(kPlanBillingType, kPlanTypeTip),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<String>(
                 initialValue: st.type,
                 decoration: const InputDecoration(labelText: kPlanType, border: OutlineInputBorder()),
@@ -167,7 +167,7 @@ class _PlanDialogState extends State<_PlanDialog> {
               _field(_cap, kPlanMaxOrdersMonth, kPlanOrderCapTip,
                   onChanged: (v) => _cubit.setCapEmpty(v.trim().isEmpty)),
               if (!st.capEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 DropdownButtonFormField<String>(
                   initialValue: st.capMode,
                   decoration: const InputDecoration(labelText: kPlanWhenCapReached, border: OutlineInputBorder()),
@@ -185,8 +185,8 @@ class _PlanDialogState extends State<_PlanDialog> {
               if (st.hasFlat) _field(_annual, kPlanYearlyDiscount, kPlanYearlyDiscountTip),
               _field(_grace, kPlanGraceDays, kPlanGraceDaysTip),
               const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text(kPlanAutoRenewOff, style: TextStyle(fontSize: 12, color: Colors.grey))),
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(kPlanAutoRenewOff, style: TextStyle(fontSize: AppText.sizeXs, color: kInkMuted))),
               const SectionTitle(kPlanFeatures, kPlanFeaturesTip),
               _field(_bAr, kPlanBadgeAr, kPlanBadgeTextTip, number: false),
               _field(_bEn, kPlanBadgeEn, kPlanBadgeEnTip, number: false),
@@ -197,7 +197,7 @@ class _PlanDialogState extends State<_PlanDialog> {
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(kOnlinePaymentLabel),
-                  subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: 12)),
+                  subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: AppText.sizeXs)),
                   value: st.online,
                   onChanged: _cubit.setOnline),
             ]),

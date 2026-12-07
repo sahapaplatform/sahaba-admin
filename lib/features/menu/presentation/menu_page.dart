@@ -41,7 +41,7 @@ class _MenuView extends StatelessWidget {
                 value: s.rid,
                 allowAll: false,
                 onChanged: cubit.setRestaurant),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             IconButton(onPressed: cubit.refresh, icon: const Icon(Icons.refresh), tooltip: kRefresh),
             FilledButton.icon(
                 onPressed: s.rid == null ? null : () => _editCat(context),
@@ -58,28 +58,28 @@ class _MenuView extends StatelessWidget {
                       if (d.cats.isEmpty) return emptyPage(kMenuEmptySections);
                       return ListView(padding: pagePad(context), children: [
                         const Padding(
-                          padding: EdgeInsets.only(bottom: 10),
+                          padding: EdgeInsets.only(bottom: AppSpacing.md),
                           child: Text(
                               kMenuIntroTip,
-                              style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                              style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                         ),
                         for (final cat in MenuCubit.visibleCats(d, s.query))
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.only(bottom: AppSpacing.md),
                             child: Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(AppSpacing.md),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Row(children: [
                                     if ('${cat['image_url'] ?? ''}'.startsWith('http')) ...[
                                       _thumb(cat['image_url']),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: AppSpacing.md),
                                     ],
                                     Expanded(
                                         child: Text(
                                             '${cat['name']}${cat['is_active'] == false ? kHiddenSuffix : ''}',
                                             style: const TextStyle(
-                                                fontSize: 16, fontWeight: FontWeight.bold))),
+                                                fontSize: AppText.sizeLg, fontWeight: FontWeight.bold))),
                                     IconButton(
                                         onPressed: () => _editItem(context, cat),
                                         icon: const Icon(Icons.add_circle_outline),
@@ -104,8 +104,8 @@ class _MenuView extends StatelessWidget {
                                             .toList()),
                                   if (!d.items.any((i) => i['category_id'] == cat['id']))
                                     const Padding(
-                                        padding: EdgeInsets.all(8),
-                                        child: Text(kMenuEmptyItems, style: TextStyle(color: Colors.grey))),
+                                        padding: EdgeInsets.all(AppSpacing.sm),
+                                        child: Text(kMenuEmptyItems, style: TextStyle(color: kInkMuted))),
                                 ]),
                               ),
                             ),

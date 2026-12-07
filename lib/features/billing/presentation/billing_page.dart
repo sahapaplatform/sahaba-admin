@@ -35,7 +35,7 @@ Widget _direction(num bal) {
   final num v;
   if (bal > 0) {
     t = kOwedToYou;
-    c = Colors.red.shade700;
+    c = kDanger;
     v = bal;
   } else if (bal < 0) {
     t = kOwedByYou;
@@ -43,14 +43,14 @@ Widget _direction(num bal) {
     v = -bal;
   } else {
     t = kSettledShort;
-    c = Colors.black45;
+    c = kInkMuted;
     v = 0;
   }
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(color: c.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(10)),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+    decoration: BoxDecoration(color: c.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(AppRadius.md)),
     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
+      Text(t, style: TextStyle(fontSize: AppText.sizeXxs, fontWeight: FontWeight.w700, color: c)),
       Text(money(v), style: TextStyle(fontWeight: FontWeight.bold, color: c)),
     ]),
   );
@@ -89,13 +89,13 @@ class _BillingView extends StatelessWidget {
               PageHeader(kMonthlyAccounts,
                   actions: [IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh)]),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(children: [
                 IconButton(onPressed: () => c.shift(-1), icon: const Icon(Icons.chevron_right), tooltip: kPrevMonth),
                 Expanded(
                     child: Center(
                         child: Text('${kMonthsAr[s.month.month - 1]} ${s.month.year}',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
+                            style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.w800)))),
                 IconButton(
                     onPressed: s.isCurrentMonth ? null : () => c.shift(1),
                     icon: const Icon(Icons.chevron_left),
@@ -128,7 +128,7 @@ class _BillingView extends StatelessWidget {
                             label: kOrdersCommission,
                             value: money(t['commission']),
                             icon: Icons.percent,
-                            color: Colors.red.shade700,
+                            color: kDanger,
                             tip: kCommissionTip),
                         StatCard(
                             label: kSahabaDelivery,
@@ -139,7 +139,7 @@ class _BillingView extends StatelessWidget {
                             label: kGatewayFeesLabel,
                             value: money(t['payment_fees']),
                             icon: Icons.credit_card_outlined,
-                            color: Colors.red.shade700,
+                            color: kDanger,
                             tip: kGatewayFeesTip),
                         StatCard(
                             label: kDueToStoresOnlinePartners,
@@ -153,7 +153,7 @@ class _BillingView extends StatelessWidget {
                     ], hint: kBillingNumbersNote),
                     DSection(kStoreAccounts, Icons.storefront_outlined, [
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                         child: Wrap(spacing: 8, children: [
                           ChoiceChip(
                               label: const Text(kAll),
@@ -187,7 +187,7 @@ class _BillingView extends StatelessWidget {
                               subtitle: Text(_storeSubtitle(r)),
                               actions: [
                                 _direction(numOf(r['balance'])),
-                                const Icon(Icons.chevron_left, color: Colors.grey),
+                                const Icon(Icons.chevron_left, color: kInkMuted),
                               ],
                             ),
                           ),

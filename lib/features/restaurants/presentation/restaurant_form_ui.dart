@@ -13,17 +13,17 @@ extension on _FormBodyState {
 
   /// سطر "؟ توضيح" صغير: الشرح الكامل بيفتح في تول تب عند الضغط (قاعدة التول تب)
   Widget _h(String t) => Padding(
-        padding: const EdgeInsets.only(top: 3, bottom: 12),
+        padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           infoTip(t),
-          Text(kInfoTitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          Text(kInfoTitle, style: TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
         ]),
       );
 
   Widget _f(String l, TextEditingController c, String help,
           {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 18),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: TextField(
           controller: c,
           keyboardType: kb,
@@ -33,17 +33,17 @@ extension on _FormBodyState {
           decoration: InputDecoration(
               label: fieldLabel(l, help),
               hintText: hint,
-              hintStyle: TextStyle(color: Colors.grey.shade400),
+              hintStyle: TextStyle(color: kLine),
               counterText: '',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: kWhite,
               floatingLabelBehavior: FloatingLabelBehavior.always,
               border: const OutlineInputBorder()),
         ),
       );
 
   Widget _dt(String l, DateTime? v, String help, ValueChanged<DateTime?> set) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: TextField(
           readOnly: true,
           controller: TextEditingController(text: _fmt(v)),
@@ -57,7 +57,7 @@ extension on _FormBodyState {
               label: fieldLabel(l, help),
               hintText: kTapToPick,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: kWhite,
               floatingLabelBehavior: FloatingLabelBehavior.always,
               prefixIcon: v == null
                   ? const Icon(Icons.event_outlined)
@@ -68,18 +68,18 @@ extension on _FormBodyState {
 
   /// عنوان فرعي جوه القسم، بيفصل الحاجات اللي ليها علاقة ببعضها جوه نفس الكارت
   Widget _sub(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: Row(children: [
-          Container(width: 4, height: 15, decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(2))),
-          const SizedBox(width: 8),
-          Text(t, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+          Container(width: 4, height: 15, decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(AppRadius.xxs))),
+          const SizedBox(width: AppSpacing.sm),
+          Text(t, style: const TextStyle(fontSize: AppText.sizeSm, fontWeight: FontWeight.w800)),
         ]),
       );
 
   Widget _label(String t, String help) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sizeMd))),
           infoTip(help),
         ]),
       );
@@ -90,21 +90,21 @@ extension on _FormBodyState {
     Color sc;
     if (!s.badgeOn) {
       st = kBadgeStopped;
-      sc = Colors.grey.shade700;
+      sc = kInkSoft;
     } else if (s.badgeStart != null && s.badgeStart!.isAfter(now)) {
       st = 'لسه ما بدأتش، هتظهر ${_fmt(s.badgeStart)}';
-      sc = Colors.orange.shade800;
+      sc = kAmberInk;
     } else if (s.badgeEnd != null && !s.badgeEnd!.isAfter(now)) {
       st = kEndedNotVisible;
-      sc = Colors.red.shade800;
+      sc = kDangerDeep;
     } else {
       st = s.badgeEnd == null ? kActiveNoEnd : 'شغالة دلوقتي وتنتهي ${_fmt(s.badgeEnd)}';
-      sc = Colors.green.shade800;
+      sc = kSuccessDeep;
     }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Row(children: [
-        Expanded(child: Text(st, style: TextStyle(fontSize: 13, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
+        Expanded(child: Text(st, style: TextStyle(fontSize: AppText.sizeSm, height: 1.5, color: sc, fontWeight: FontWeight.w600))),
       ]),
     );
   }

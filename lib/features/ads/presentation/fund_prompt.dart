@@ -31,7 +31,7 @@ Future<({num amount, String ref, String? paidOn})?> promptFunding(
               alignment: Alignment.centerRight,
               child: Text('المتبقى قبل القيد: ${moneyOf(remaining)}'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
@@ -51,8 +51,8 @@ Future<({num amount, String ref, String? paidOn})?> promptFunding(
             ),
             if (err != null)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Text(err!, style: const TextStyle(color: kDanger)),
               ),
           ],
         ),

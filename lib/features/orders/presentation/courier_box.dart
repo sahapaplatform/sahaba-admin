@@ -51,10 +51,10 @@ class _CourierBoxView extends StatelessWidget {
                 Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (!can && (k != null))
                   const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text(kOrderDeliveredCannotChangeCourier, style: TextStyle(color: Colors.grey, fontSize: 12.5))),
+                      padding: EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(kOrderDeliveredCannotChangeCourier, style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs))),
                 if (can || k != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     if (can)
                       OutlinedButton(
@@ -68,7 +68,7 @@ class _CourierBoxView extends StatelessWidget {
                     if (can && (k != null || offer != null))
                       OutlinedButton(
                           onPressed: s.busy ? null : c.startRemove,
-                          style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                          style: OutlinedButton.styleFrom(foregroundColor: kDanger),
                           child: const Text(kWithdrawFromCourier)),
                     if (k != null)
                       OutlinedButton.icon(
@@ -79,7 +79,7 @@ class _CourierBoxView extends StatelessWidget {
                       OutlinedButton(onPressed: s.busy ? null : c.startCodes, child: const Text(kNewCodes)),
                   ]),
                   if (s.picker != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.md),
                     DropdownButtonFormField<String>(
                       initialValue: s.pick,
                       isExpanded: true,
@@ -92,10 +92,10 @@ class _CourierBoxView extends StatelessWidget {
                       ],
                       onChanged: c.setPick,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     Row(children: [
                       TextButton(onPressed: c.cancelPicker, child: const Text(kAuditActionCancel)),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       FilledButton(
                           onPressed: s.pick == null || s.busy
                               ? null
@@ -107,16 +107,16 @@ class _CourierBoxView extends StatelessWidget {
                     ]),
                   ],
                   if (s.confirmRemove) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.md),
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: kDangerSoft, borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(color: kDangerSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text(kWithdrawOrderConfirm),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.sm),
                         Row(children: [
                           TextButton(onPressed: c.cancelRemove, child: const Text(kBack)),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.sm),
                           FilledButton(
                               onPressed: s.busy
                                   ? null
@@ -124,27 +124,27 @@ class _CourierBoxView extends StatelessWidget {
                                       final r = await c.doRemove();
                                       if (context.mounted) _toastResult(context, r);
                                     },
-                              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                              style: FilledButton.styleFrom(backgroundColor: kDanger),
                               child: const Text(kWithdraw)),
                         ]),
                       ]),
                     ),
                   ],
                   if (s.showMap) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.md),
                     CourierLocationPanel(c.orderId),
                   ],
                   if (s.confirmCodes) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.md),
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: kWarnSoft, borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(color: kWarnSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text(kRegenerateCodesConfirm),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.sm),
                         Row(children: [
                           TextButton(onPressed: c.cancelCodes, child: const Text(kBack)),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.sm),
                           FilledButton(
                               onPressed: s.busy
                                   ? null
@@ -158,14 +158,14 @@ class _CourierBoxView extends StatelessWidget {
                     ),
                   ],
                   if (s.newCodes != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.md),
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: kSuccessSoft, borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(color: kSuccessSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('كود الاستلام للمطعم: ${s.newCodes!['pickup_code']}   •   كود التسليم للعميل: ${s.newCodes!['delivery_code']}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.xs),
                         TextButton(onPressed: c.dismissCodes, child: const Text(kOk)),
                       ]),
                     ),

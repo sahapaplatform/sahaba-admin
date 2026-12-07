@@ -83,7 +83,7 @@ class _OrdersView extends StatelessWidget {
             IconButton(onPressed: cubit.load, icon: const Icon(Icons.refresh), tooltip: kRefresh),
           ]),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.xs),
             child: Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               RestaurantPicker(
                   restaurants: s.restaurants,
@@ -104,7 +104,7 @@ class _OrdersView extends StatelessWidget {
               ),
             ]),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Expanded(
             child: Loader<List<Map<String, dynamic>>>(
               future: s.future,
@@ -114,7 +114,7 @@ class _OrdersView extends StatelessWidget {
                 return ListView.separated(
                   padding: pagePad(context),
                   itemCount: os.length + (os.length >= s.limit ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (c, i) {
                     if (i == os.length) {
                       return Center(

@@ -80,12 +80,12 @@ class _HoursDialog extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       kHoursAfterMidnightTip,
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: AppText.sizeXs, color: kInkMuted),
                     ),
                   ),
                   for (var d = 0; d < 7; d++)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                       child: Row(
                         children: [
                           SizedBox(
@@ -106,7 +106,7 @@ class _HoursDialog extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 kOnLeave,
-                                style: TextStyle(color: Colors.grey),
+                                style: TextStyle(color: kInkMuted),
                               ),
                             )
                           else ...[
@@ -116,7 +116,7 @@ class _HoursDialog extends StatelessWidget {
                                 child: Text('من ${formatClock(s.open[d])}'),
                               ),
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _pickTime(context, d, false),

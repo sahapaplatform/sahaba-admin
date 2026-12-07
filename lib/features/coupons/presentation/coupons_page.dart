@@ -117,7 +117,7 @@ class _CouponsView extends StatelessWidget {
                   value: s.rid,
                   onChanged: cubit.setRestaurant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 IconButton(
                   onPressed: cubit.refresh,
                   icon: const Icon(Icons.refresh),
@@ -240,7 +240,7 @@ class _CouponEditor extends StatelessWidget {
                     labelText: kCouponsCodeHint,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(
@@ -265,7 +265,7 @@ class _CouponEditor extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: kCouponsMaxUses),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: [
                     Expanded(

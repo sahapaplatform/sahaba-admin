@@ -36,7 +36,7 @@ Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
       radius: r,
       backgroundImage: NetworkImage(url),
       onBackgroundImageError: (_, _) {},
-      backgroundColor: Colors.grey.shade200,
+      backgroundColor: kFill,
     );
   }
   return CircleAvatar(
@@ -47,7 +47,7 @@ Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
       style: TextStyle(
         fontWeight: FontWeight.w800,
         fontSize: r * .8,
-        color: color == null ? kBrand : Colors.white,
+        color: color == null ? kBrand : kWhite,
       ),
     ),
   );
@@ -60,10 +60,10 @@ Color? hexColor(String s) {
 
 /// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
 Widget _h(String t) => Padding(
-  padding: const EdgeInsets.only(top: 3, bottom: 10),
+  padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
   child: Text(
     t,
-    style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700),
+    style: TextStyle(fontSize: AppText.sizeXs, height: 1.45, color: kInkSoft),
   ),
 );
 
@@ -148,13 +148,13 @@ class _StoreTypesView extends StatelessWidget {
                     padding: pagePad(context),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Text(
                           '$kStoreTypesIntroTipالمفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.sizeXs,
                             height: 1.5,
-                            color: Colors.black54,
+                            color: kInkSoft,
                           ),
                         ),
                       ),

@@ -38,12 +38,12 @@ class _CouriersView extends StatelessWidget {
             SelectableText(
               code,
               style: const TextStyle(
-                fontSize: 34,
+                fontSize: AppText.size4xl,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 4,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             const Text(kCourierCodeOnceTip, textAlign: TextAlign.center),
           ],
         ),
@@ -106,7 +106,7 @@ class _CouriersView extends StatelessWidget {
                         labelText: kCourierEmailLabel,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     TextField(
                       controller: notes,
                       decoration: const InputDecoration(
@@ -207,7 +207,7 @@ class _CouriersView extends StatelessWidget {
     final bal = (k['balance'] as Map?)?.cast<String, dynamic>() ?? {};
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -220,44 +220,44 @@ class _CouriersView extends StatelessWidget {
                   '#${k['courier_number']}',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
+                    fontSize: AppText.sizeLg,
+                    color: kInkMuted,
                   ),
                 ),
                 Text(
                   '${k['name']}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontSize: AppText.sizeLg,
                   ),
                 ),
                 Text(
                   '${k['phone']}',
-                  style: TextStyle(color: Colors.grey.shade700),
+                  style: TextStyle(color: kInkSoft),
                 ),
                 _chip(
                   active ? kEnabled : kSuspended,
-                  active ? Colors.green : Colors.red,
+                  active ? kSuccess : kDanger,
                 ),
                 if (active)
                   _chip(
                     k['is_available'] == true ? kAvailable : kUnavailable,
-                    k['is_available'] == true ? Colors.green : Colors.grey,
+                    k['is_available'] == true ? kSuccess : kInkMuted,
                   ),
                 if (k['current_order_id'] != null)
-                  _chip(kHasOrder, Colors.orange),
+                  _chip(kHasOrder, kWarn),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               'طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${k['last_location_at'] == null ? kNone : dt(k['last_location_at'])}',
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+              style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
             ),
             if (bal.isNotEmpty) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
               BalanceBoxes(bal),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             const Divider(height: 20),
             Row(
               children: [
@@ -313,14 +313,14 @@ class _CouriersView extends StatelessWidget {
   }
 
   Widget _chip(String t, Color c) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
     decoration: BoxDecoration(
       color: c.withValues(alpha: .13),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
     ),
     child: Text(
       t,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c),
+      style: TextStyle(fontSize: AppText.sizeXs, fontWeight: FontWeight.w700, color: c),
     ),
   );
 

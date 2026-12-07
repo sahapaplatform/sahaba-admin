@@ -108,20 +108,20 @@ class _SubDialogState extends State<_SubDialog> {
                     Text(
                       planTerms(c),
                       style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
+                        color: kInkSoft,
+                        fontSize: AppText.sizeXs,
                       ),
                     ),
                     Text(
                       'من ${dOnly(c['starts_at'])} إلى ${dOnly(c['ends_at'])}${numOf(c['grace_days']) > 0 ? ' (+${c['grace_days']} يوم سماح)' : ''}',
                       style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
+                        color: kInkSoft,
+                        fontSize: AppText.sizeXs,
                       ),
                     ),
                   ],
                   const SectionTitle(kNewPlan, kPickPlanAndDuration),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   DropdownButtonFormField<String>(
                     initialValue: s.plan,
                     isExpanded: true,
@@ -146,7 +146,7 @@ class _SubDialogState extends State<_SubDialog> {
                     HelpText(
                       '${kBillingTypes[p['billing_type']]}: ${planTerms(p)}',
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   const Text(kDuration),
                   Wrap(
                     spacing: 6,
@@ -185,7 +185,7 @@ class _SubDialogState extends State<_SubDialog> {
                       p['billing_type'] != 'flat_monthly' &&
                       p['billing_type'] != 'flat_plus_percent')
                     const HelpText(kPlanNoUpfrontTip),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   TextField(
                     controller: _note,
                     decoration: const InputDecoration(

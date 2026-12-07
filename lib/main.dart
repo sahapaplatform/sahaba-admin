@@ -73,16 +73,12 @@ Future<void> main() async {
   // The refresh token is mirrored into localStorage so a second tab sees the
   // token the first one rotated in, and the refresh lock is shared the same
   // way. Without this a reload in one tab can end the session in the other.
-  // ignore: deprecated_member_use
-  Api.crossTabRead = (key) => html.window.localStorage[key];
+  Api.crossTabRead = Browser.readLocal;
   Api.crossTabWrite = (key, value) async {
-    // ignore: deprecated_member_use
     if (value == null) {
-      // ignore: deprecated_member_use
-      html.window.localStorage.remove(key);
+      Browser.removeLocal(key);
     } else {
-      // ignore: deprecated_member_use
-      html.window.localStorage[key] = value;
+      Browser.writeLocal(key, value);
     }
   };
   if (_handOffRecoveryToken()) return;

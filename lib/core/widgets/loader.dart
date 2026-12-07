@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_strings.dart';
 import 'feedback.dart';
+import '../theme/app_text.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_colors.dart';
 
 /// Loads data with loading / error states and a retry button.
 ///
@@ -58,9 +61,9 @@ class _LoaderState<T> extends State<Loader<T>> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const CircularProgressIndicator(),
               if (_slow) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.lg),
                 Text(kLoadingFirstTime,
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5)),
+                    style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
               ],
             ]),
           );
@@ -69,7 +72,7 @@ class _LoaderState<T> extends State<Loader<T>> {
           return Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(errText(s.error!)),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               OutlinedButton(onPressed: widget.onRetry, child: const Text(kRetry)),
             ]),
           );

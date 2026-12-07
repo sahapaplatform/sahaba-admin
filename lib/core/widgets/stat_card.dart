@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import 'layout.dart';
 import 'info_tip.dart';
+import '../theme/app_text.dart';
+import '../theme/app_spacing.dart';
 
 /// بطاقة رقم إحصائي (قيمة كبيرة + عنوان صغير + أيقونة). مشتركة بين الرئيسية والتقارير المالية -
 /// أي شاشة فيها ملخص أرقام تستخدمها بدل ما تخترع كارت جديد.
@@ -21,18 +23,18 @@ class StatCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(children: [
               CircleAvatar(
                 backgroundColor: (color ?? kBrand).withValues(alpha: 0.12),
                 child: Icon(icon, color: color ?? kBrand),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: const TextStyle(fontSize: AppText.size2xl, fontWeight: FontWeight.bold))),
                   Row(children: [
-                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 13))),
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kInkMuted, fontSize: AppText.sizeSm))),
                     if (tip != null && tip!.isNotEmpty) infoTip(tip!),
                   ]),
                 ]),

@@ -19,6 +19,8 @@ String? readLocal(String key) => _local[key];
 
 void writeLocal(String key, String value) => _local[key] = value;
 
+void removeLocal(String key) => _local.remove(key);
+
 String? readSession(String key) => _session[key];
 
 void writeSession(String key, String value) => _session[key] = value;

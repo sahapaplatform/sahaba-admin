@@ -65,40 +65,40 @@ extension on _FormBodyState {
               ? kDeliveryByCourierTip
               : kDeliveryByStoreTip),
       const Divider(),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.md),
       _sub(kStoreMapPin),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
             child: _f(kMapsLinkLabel, _mapLink, kMapPinTip, ltr: true, hint: 'https://maps.app.goo.gl/...')),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.sm),
         Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: FilledButton(onPressed: (s.busy || s.linkBusy) ? null : _resolveLink, child: Text(s.linkBusy ? '...' : kLocate))),
       ]),
       MapPinPicker(key: _mapKey, point: pin ?? _pinOrDefault, onChanged: c.setPin),
       Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 14),
+          padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.lg),
           child: Text(
               pin == null ? kStoreNoLocationYet : 'الموقع: ${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}',
               style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppText.sizeXs,
                   height: 1.5,
                   fontWeight: FontWeight.w600,
-                  color: pin == null ? kAmberInk : Colors.black54))),
+                  color: pin == null ? kAmberInk : kInkSoft))),
       _sub(kDeliveryPriceAndRange),
       const Padding(
-          padding: EdgeInsets.only(bottom: 10),
+          padding: EdgeInsets.only(bottom: AppSpacing.md),
           child: Text(kDeliveryPriceByGovernorate,
-              style: TextStyle(fontSize: 12.5, height: 1.5, fontWeight: FontWeight.w600, color: Colors.black54))),
+              style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, fontWeight: FontWeight.w600, color: kInkSoft))),
       _f(kStoreMaxKmLabel, _maxKm, kStoreMaxKmTip, kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
       Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: Text('${_feePreview()}. العميل بيشوف سعر واحد نهائي عند الطلب.',
-              style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54))),
+              style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft))),
       _sub(kDeliveryTimeAndMin),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _f(kFromMinutes, _dtMin, kStoreDeliveryMinTip, kb: TextInputType.number, ltr: true)),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(child: _f(kToMinutes, _dtMax, kStoreDeliveryMaxTip, kb: TextInputType.number, ltr: true)),
       ]),
       _h(kDeliveryTimeOptionalTip),
@@ -110,7 +110,7 @@ extension on _FormBodyState {
         Expanded(
             child: _f(kGatewayFeePercent, _gwFeePct, kGatewayFeeTipShort,
                 kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
             child: _f(kFixedAmountPlus, _gwFeeFixed, kGatewayFixedTip,
                 kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),

@@ -98,7 +98,7 @@ class _ModifiersView extends StatelessWidget {
                 value: s.rid,
                 allowAll: false,
                 onChanged: cubit.setRestaurant),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             IconButton(onPressed: cubit.refresh, icon: const Icon(Icons.refresh), tooltip: kRefresh),
             FilledButton.icon(
                 onPressed: s.rid == null ? null : () => _editGroup(context),
@@ -106,8 +106,8 @@ class _ModifiersView extends StatelessWidget {
                 label: const Text(kModGroup)),
           ]),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
-            child: Text(kModLinkTip, style: TextStyle(color: Colors.grey)),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Text(kModLinkTip, style: TextStyle(color: kInkMuted)),
           ),
           Expanded(
             child: s.rid == null
@@ -121,12 +121,12 @@ class _ModifiersView extends StatelessWidget {
                         for (final g in ModifiersCubit.visibleGroups(d, s.query))
                           Card(
                             child: Padding(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(AppSpacing.md),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(children: [
                                   Expanded(
                                       child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
-                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                                          style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.bold))),
                                   IconButton(
                                       onPressed: () => _editOption(context, g),
                                       icon: const Icon(Icons.add_circle_outline),
@@ -148,7 +148,7 @@ class _ModifiersView extends StatelessWidget {
                                     title: Text('${o['name']}'),
                                     actions: [
                                       Text('+ ${money(o['price'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: AppSpacing.sm),
                                       Switch(
                                         value: o['is_active'] == true,
                                         onChanged: (v) => _toggleOption(context, o, v),
@@ -163,8 +163,8 @@ class _ModifiersView extends StatelessWidget {
                                   ),
                                 if (!d.options.any((o) => o['modifier_group_id'] == g['id']))
                                   const Padding(
-                                      padding: EdgeInsets.all(8),
-                                      child: Text(kModEmptyModifiers, style: TextStyle(color: Colors.grey))),
+                                      padding: EdgeInsets.all(AppSpacing.sm),
+                                      child: Text(kModEmptyModifiers, style: TextStyle(color: kInkMuted))),
                               ]),
                             ),
                           ),

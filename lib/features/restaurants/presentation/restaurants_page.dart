@@ -57,7 +57,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                     icon: const Icon(Icons.refresh),
                     tooltip: kRefresh,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: () => _edit(null),
                     icon: const Icon(Icons.add),
@@ -148,7 +148,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                         padding: pagePad(context),
                         children: [
                           chip,
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.md),
                           emptyState(
                             st.showArchived
                                 ? kNoDeletedStores
@@ -164,7 +164,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                     return ListView.separated(
                       padding: pagePad(context),
                       itemCount: rows.length + 2,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                       itemBuilder: (c, i) {
                         if (i == 0) return chip;
                         if (i == rows.length + 1) {
@@ -190,13 +190,13 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                         final published = r['is_published'] == true;
                         final accepting = r['is_accepting_orders'] == true;
                         final archived = r['archived_at'] != null;
-                        final MaterialColor statusColor = archived || !active
-                            ? Colors.red
+                        final Color statusColor = archived || !active
+                            ? kDanger
                             : !published
-                            ? Colors.orange
+                            ? kWarn
                             : !accepting
-                            ? Colors.amber
-                            : Colors.green;
+                            ? kAmber
+                            : kSuccess;
                         final baseStatus = archived
                             ? kDeletedArchived
                             : !active
@@ -217,7 +217,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                           s,
                           expired,
                           statusText,
-                          govBad ? Colors.red : statusColor,
+                          govBad ? kDanger : statusColor,
                         );
                       },
                     );

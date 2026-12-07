@@ -55,7 +55,7 @@ class _BlockedPhonesView extends StatelessWidget {
             builder: (rows) {
               if (rows.isEmpty) {
                 return const Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppSpacing.lg),
                   child: Text(blockedPhonesEmpty),
                 );
               }

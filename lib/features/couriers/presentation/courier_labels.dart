@@ -30,8 +30,8 @@ String netLabel(dynamic net) {
 
 Color netColor(dynamic net) {
   final n = numOf(net);
-  if (n == 0) return Colors.grey.shade600;
-  return n > 0 ? Colors.orange.shade800 : Colors.green.shade700;
+  if (n == 0) return kInkMuted;
+  return n > 0 ? kAmberInk : kSuccessText;
 }
 
 /// ٣ صناديق جنب بعض (فلوس الأكل / رسوم سحابة / أجر المندوب) + الصافي.
@@ -40,10 +40,10 @@ class BalanceBoxes extends StatelessWidget {
   const BalanceBoxes(this.b, {super.key});
 
   Widget _box(String label, dynamic v, String tip) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
     decoration: BoxDecoration(
-      color: Colors.grey.shade100,
-      borderRadius: BorderRadius.circular(10),
+      color: kFill,
+      borderRadius: BorderRadius.circular(AppRadius.md),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,14 +54,14 @@ class BalanceBoxes extends StatelessWidget {
           children: [
             Text(
               label,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
             ),
             infoTip(tip),
           ],
         ),
         Text(
           money(v),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sizeMd),
         ),
       ],
     ),
@@ -78,10 +78,10 @@ class BalanceBoxes extends StatelessWidget {
         _box(kSahabaFeesBox, b['sahaba_fee'], kDeliveryServiceCollectedTip),
         _box(kNavCourierPay, b['courier_pay'], kSahabaOwesTip),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
           decoration: BoxDecoration(
             color: netColor(b['net']).withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Text(
             netLabel(b['net']),

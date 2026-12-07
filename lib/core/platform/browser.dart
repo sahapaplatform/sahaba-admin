@@ -32,6 +32,8 @@ class Browser {
 
   static void writeLocal(String key, String value) => impl.writeLocal(key, value);
 
+  static void removeLocal(String key) => impl.removeLocal(key);
+
   static String? readSession(String key) => impl.readSession(key);
 
   static void writeSession(String key, String value) => impl.writeSession(key, value);

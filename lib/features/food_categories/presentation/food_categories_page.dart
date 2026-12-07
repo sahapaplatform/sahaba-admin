@@ -62,7 +62,7 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
           radius: r,
           backgroundImage: NetworkImage(url),
           onBackgroundImageError: (_, _) {},
-          backgroundColor: Colors.grey.shade200);
+          backgroundColor: kFill);
     }
     return CircleAvatar(
       radius: r,
@@ -71,7 +71,7 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
-              color: color == null ? kBrand : Colors.white)),
+              color: color == null ? kBrand : kWhite)),
     );
   }
 
@@ -88,8 +88,8 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
 
   /// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
   static Widget _h(String t) => Padding(
-        padding: const EdgeInsets.only(top: 3, bottom: 10),
-        child: Text(t, style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700)),
+        padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
+        child: Text(t, style: TextStyle(fontSize: AppText.sizeXs, height: 1.45, color: kInkSoft)),
       );
 
   Future<void> _reload() async {
@@ -122,14 +122,14 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                   if (list.isEmpty) return emptyPage(kCategoriesEmpty);
                   return ListView(padding: pagePad(context), children: [
                     const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
                       child: Text(
                           kCategoriesIntroTip,
-                          style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                          style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                     ),
                     if (st.types.length > 1)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Wrap(spacing: 8, runSpacing: 8, children: [
                           FilterChip(
                               label: const Text(kAllTypes),

@@ -104,7 +104,7 @@ class _AdsViewState extends State<_AdsView>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             children: [
               Expanded(
@@ -121,12 +121,12 @@ class _AdsViewState extends State<_AdsView>
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               SearchBox(
                 hint: kAdsCampaignSearchHint,
                 onChanged: cubit.setQuery,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               FilledButton.icon(
                 onPressed: () => _newCampaign(),
                 icon: const Icon(Icons.add),
@@ -159,9 +159,9 @@ class _AdsViewState extends State<_AdsView>
                 return Center(child: Text(kAdsCampaignNoMatch));
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xl),
                 itemCount: shown.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                 itemBuilder: (context, i) => _campaignCard(shown[i]),
               );
             },
@@ -182,7 +182,7 @@ class _AdsViewState extends State<_AdsView>
     final days = '${c['days_used'] ?? 0}/${c['days_purchased'] ?? 0}';
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -193,30 +193,30 @@ class _AdsViewState extends State<_AdsView>
                     name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: AppText.sizeLg,
                     ),
                   ),
                 ),
                 Chip(label: Text(_status(status))),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text('$cat  •  أيام: $days'),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text('الإجمالى: ${_money(total)}   المتبقى: ${_money(remaining)}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
                 OutlinedButton(
                   onPressed: () => _fund(c),
                   child: const Text(kCollect),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 OutlinedButton(
                   onPressed: () => _refund(c),
                   child: const Text(kRefund),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 TextButton(
                   onPressed: () => _ledgerSheet(c),
                   child: const Text(kLedger),
@@ -263,7 +263,7 @@ class _AdsViewState extends State<_AdsView>
                 alignment: Alignment.centerRight,
                 child: Text('المتبقى فى الحملة: ${_money(remaining)}'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
@@ -283,8 +283,8 @@ class _AdsViewState extends State<_AdsView>
               ),
               if (err != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: Text(err!, style: const TextStyle(color: kDanger)),
                 ),
             ],
           ),
@@ -386,8 +386,8 @@ class _AdsViewState extends State<_AdsView>
               ),
               if (err != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: Text(err!, style: const TextStyle(color: kDanger)),
                 ),
             ],
           ),
@@ -437,7 +437,7 @@ class _AdsViewState extends State<_AdsView>
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.md),
           itemCount: l.length,
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
@@ -470,7 +470,7 @@ class _AdsViewState extends State<_AdsView>
       context: context,
       isScrollControlled: true,
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,9 +479,9 @@ class _AdsViewState extends State<_AdsView>
               'دفتر الحملة — ${c['restaurant_name'] ?? ''}',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             if (balance != null) Text('رصيد المتجر: ${_money(balance)}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             SizedBox(
               height: 320,
               child: entries.isEmpty
@@ -523,7 +523,7 @@ class _AdsViewState extends State<_AdsView>
         }
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             Card(
               child: ListTile(
@@ -544,7 +544,7 @@ class _AdsViewState extends State<_AdsView>
               ),
             ),
             const Padding(
-              padding: EdgeInsets.all(12),
+              padding: EdgeInsets.all(AppSpacing.md),
               child: Text(kAdsPriceTip),
             ),
           ],

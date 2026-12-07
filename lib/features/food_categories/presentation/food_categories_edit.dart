@@ -118,7 +118,7 @@ extension on _FoodCategoriesPageState {
                               : _avatar(
                                   {'name_ar': nameAr.text, 'name_en': nameEn.text, 'label': label.text, 'color': color.text},
                                   r: 36),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       Wrap(spacing: 8, children: [
                         OutlinedButton.icon(
                           onPressed: uploading ? null : () => pick(set),
@@ -178,7 +178,7 @@ extension on _FoodCategoriesPageState {
                   _FoodCategoriesPageState._h(kCategoryColorTip),
                   numField(sort, kSortOrder),
                   _FoodCategoriesPageState._h(kCategoriesSortTip),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   when(kStarts, starts, (v) => starts = v),
                   when(kEnds, ends, (v) => ends = v),
                   _FoodCategoriesPageState._h(kCategoryScheduleTip),

@@ -4,12 +4,12 @@ extension on _MenuView {
   Widget _thumb(dynamic url) {
     final u = '${url ?? ''}';
     if (!u.startsWith('http')) {
-      return const SizedBox(width: 44, height: 44, child: Icon(Icons.fastfood_outlined, color: Colors.grey));
+      return const SizedBox(width: AppSizes.thumbSm, height: AppSizes.thumbSm, child: Icon(Icons.fastfood_outlined, color: kInkMuted));
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       child: Image.network(u, width: 44, height: 44, fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
+          errorBuilder: (_, _, _) => const SizedBox(width: AppSizes.thumbSm, height: AppSizes.thumbSm, child: Icon(Icons.broken_image_outlined))),
     );
   }
 
@@ -31,11 +31,11 @@ extension on _MenuView {
           if (single)
             Text(money(it['base_price']), style: const TextStyle(fontWeight: FontWeight.w600))
           else ...[
-            const Text(kSizes, style: TextStyle(color: Colors.grey)),
+            const Text(kSizes, style: TextStyle(color: kInkMuted)),
             IconButton(
                 onPressed: () => _editVariant(context, it), icon: const Icon(Icons.add, size: 20), tooltip: kSizeNew),
           ],
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
           Switch(
             value: it['is_available'] == true,
             onChanged: (v) => _toggleItem(context, it, v),
@@ -54,7 +54,7 @@ extension on _MenuView {
               title: Text('${v['variant_name']}'),
               actions: [
                 Text(money(v['price']), style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 Switch(
                   value: v['is_available'] == true,
                   onChanged: (x) => _toggleVariant(context, v, x),

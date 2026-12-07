@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_strings.dart';
 import 'store_search.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_colors.dart';
 
 /// اختيار متجر بالبحث: اكتب رقم المتجر (#12) أو جزء من اسمه أو تليفونه.
 class RestaurantPicker extends StatelessWidget {
@@ -37,7 +39,7 @@ class RestaurantPicker extends StatelessWidget {
                       isDense: true,
                       border: OutlineInputBorder()),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Expanded(
                   child: ListView(children: [
                     if (allowAll && q.trim().isEmpty)
@@ -53,8 +55,8 @@ class RestaurantPicker extends StatelessWidget {
                           onTap: () => Navigator.pop(ctx, (id: r['id'] as String))),
                     if (shown.isEmpty)
                       const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(kNoStoreFound, style: TextStyle(color: Colors.grey))),
+                          padding: EdgeInsets.all(AppSpacing.lg),
+                          child: Text(kNoStoreFound, style: TextStyle(color: kInkMuted))),
                   ]),
                 ),
               ]),

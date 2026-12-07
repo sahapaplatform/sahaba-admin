@@ -50,20 +50,20 @@ String _failAr(String r) => const {
 
 Widget _statusPill(String s) {
   final col = s == 'paid'
-      ? Colors.green.shade700
+      ? kSuccessText
       : s == 'failed'
-          ? Colors.red.shade700
+          ? kDanger
           : s == 'refund_pending'
-              ? Colors.deepOrange.shade700
+              ? kOrangeDeep
               : s == 'refunded'
-              ? Colors.blueGrey
+              ? kSlate
               : s == 'under_review'
-                  ? Colors.purple.shade700
-                  : Colors.orange.shade800;
+                  ? kVioletDeep
+                  : kAmberInk;
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
-    child: Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+    decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.sm)),
+    child: Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: AppText.sizeXs, fontWeight: FontWeight.w700)),
   );
 }
 
@@ -89,7 +89,7 @@ class _PaymentsView extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (embedded)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xs),
                   child: Row(children: [
                     RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: c.setRestaurant),
                     IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
@@ -111,7 +111,7 @@ class _PaymentsView extends StatelessWidget {
                     return ListView(padding: pagePad(context, top: 16), children: [
                       DSection(kPaymentsLog, Icons.account_balance_wallet_outlined, [
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                           child: Wrap(spacing: 8, children: [
                             ChoiceChip(
                                 label: const Text(kAll),
@@ -149,13 +149,13 @@ class _PaymentsView extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(money(p['amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: AppSpacing.xs),
                                       _statusPill('${p['status']}'),
                                     ]),
                                 ),
                                 if ('${p['status']}' == 'under_review')
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.sm),
                                     child: Row(children: [
                                       const Spacer(),
                                       FilledButton.tonalIcon(

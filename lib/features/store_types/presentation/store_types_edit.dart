@@ -71,7 +71,7 @@ class _StoreTypeEditor extends StatelessWidget {
                             )
                           : s.hasImage
                           ? ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: Image.network(
                                 s.imageUrl,
                                 width: 96,
@@ -88,7 +88,7 @@ class _StoreTypeEditor extends StatelessWidget {
                               'name_en': nameEn.text,
                               'color': color.text,
                             }, r: 36),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       Wrap(
                         spacing: 8,
                         children: [

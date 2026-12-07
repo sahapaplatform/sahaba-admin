@@ -68,7 +68,7 @@ class _ZonesView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader(kNavZones, actions: [
           IconButton(onPressed: cubit.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
           FilledButton.icon(onPressed: () => _openForm(context, null), icon: const Icon(Icons.add_location_alt_outlined), label: const Text(kZoneNew)),
         ]),
         Expanded(
@@ -79,13 +79,13 @@ class _ZonesView extends StatelessWidget {
               if (list.isEmpty) return emptyPage(kZonesEmpty);
               return ListView(padding: pagePad(context), children: [
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(kZonesTip, style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: Text(kZonesTip, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                 ),
                 for (final z in list)
                   Card(
                     child: ResTile(
-                      leading: Icon(Icons.map_outlined, color: z['is_open'] == true ? kBrand : Colors.grey),
+                      leading: Icon(Icons.map_outlined, color: z['is_open'] == true ? kBrand : kInkMuted),
                       title: Text('${z['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text([
                         '${((z['polygon'] as List?) ?? const []).length} $kZoneCorners',
