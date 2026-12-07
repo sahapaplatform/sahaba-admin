@@ -76,18 +76,18 @@ class _OrdersPageState extends State<OrdersPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('إلغاء الطلب'),
-        content: TextField(controller: ctl, decoration: const InputDecoration(labelText: 'سبب الإلغاء (اختياري)')),
+        title: const Text(kCancelOrder),
+        content: TextField(controller: ctl, decoration: const InputDecoration(labelText: kCancelReasonOptional)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إلغاء الطلب')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kBack)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text(kCancelOrder)),
         ],
       ),
     );
     if (ok != true) return;
     try {
       await Api.i.setOrderStatus(o['id'] as String, 'cancelled', reason: ctl.text);
-      if (mounted) toast(context, 'اتلغى الطلب');
+      if (mounted) toast(context, kOrderCancelled);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -109,13 +109,13 @@ class _OrdersPageState extends State<OrdersPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الطلبات', actions: [
+      PageHeader(kNavOrders, actions: [
         IconButton(
             onPressed: () => showDialog(
                 context: context, builder: (_) => BlockedPhonesDialog(restaurants: _rs, restaurantId: _rid)),
             icon: const Icon(Icons.block),
             tooltip: blockedPhonesTitle),
-        IconButton(onPressed: () => _load(), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        IconButton(onPressed: () => _load(), icon: const Icon(Icons.refresh), tooltip: kRefresh),
       ]),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
@@ -132,9 +132,9 @@ class _OrdersPageState extends State<OrdersPage> {
             child: DropdownButtonFormField<String?>(
               initialValue: _status,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'الحالة', isDense: true, border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: kStatus, isDense: true, border: OutlineInputBorder()),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('كل الحالات')),
+                const DropdownMenuItem<String?>(value: null, child: Text(kAllStatuses)),
                 for (final s in orderStatuses) DropdownMenuItem<String?>(value: s, child: Text(statusAr[s]!)),
               ],
               onChanged: (v) {
@@ -151,7 +151,7 @@ class _OrdersPageState extends State<OrdersPage> {
           future: _f,
           onRetry: _load,
           builder: (os) {
-            if (os.isEmpty) return emptyPage('مفيش طلبات');
+            if (os.isEmpty) return emptyPage(kNoOrders);
             return ListView.separated(
               padding: pagePad(context),
               itemCount: os.length + (os.length >= _limit ? 1 : 0),
@@ -164,7 +164,7 @@ class _OrdersPageState extends State<OrdersPage> {
                             _limit += 50;
                             _load();
                           },
-                          child: const Text('عرض المزيد')));
+                          child: const Text(kLoadMore)));
                 }
                 final o = os[i];
                 return Card(
@@ -178,7 +178,7 @@ class _OrdersPageState extends State<OrdersPage> {
                     subtitle: Text([
                       _rname(o['restaurant_id'] as String?),
                       dt(o['created_at']),
-                      o['order_type'] == 'delivery' ? 'توصيل' : 'استلام',
+                      o['order_type'] == 'delivery' ? kDeliveryType : kPickup,
                       payMethodAr['${o['payment_method']}'] ?? '${o['payment_method']}',
                     ].where((e) => e.isNotEmpty).join('  •  ')),
                     trailing: Text(money(o['total']), style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -250,13 +250,13 @@ class _OrderDialogState extends State<_OrderDialog> {
         width: 520,
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _row('العميل', o['customer_name']),
-            _row('التليفون', o['customer_phone']),
+            _row(kAuditActorCustomer, o['customer_name']),
+            _row(kPhone, o['customer_phone']),
             if (o['restaurant_id'] is String && o['customer_phone'] is String)
               BlockPhoneButton(restaurantId: o['restaurant_id'] as String, phone: o['customer_phone'] as String),
-            _row('النوع', o['order_type'] == 'delivery' ? 'توصيل' : 'استلام'),
+            _row(kType, o['order_type'] == 'delivery' ? kDeliveryType : kPickup),
             if (o['delivery_lat'] != null && o['delivery_lng'] != null)
-              _row('المسافة', '${o['delivery_distance_km'] ?? '-'} كم'),
+              _row(kDistance, '${o['delivery_distance_km'] ?? '-'} كم'),
             if (o['delivery_lat'] != null && o['delivery_lng'] != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -264,14 +264,14 @@ class _OrderDialogState extends State<_OrderDialog> {
                   onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps?q=${o['delivery_lat']},${o['delivery_lng']}'),
                       mode: LaunchMode.externalApplication),
                   icon: const Icon(Icons.map_outlined, size: 18),
-                  label: const Text('افتح موقع العميل على الخريطة'),
+                  label: const Text(kOpenCustomerMap),
                 ),
               ),
-            _row('العنوان', addr),
-            _row('ملاحظات', o['customer_notes']),
-            _row('الدفع', '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}'),
-            _row('الوقت', dt(o['created_at'])),
-            _row('سبب الإلغاء', o['cancellation_reason']),
+            _row(kAddress, addr),
+            _row(kNotes, o['customer_notes']),
+            _row(kPayment, '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}'),
+            _row(kTime, dt(o['created_at'])),
+            _row(kCancelReason, o['cancellation_reason']),
             const Divider(height: 24),
             for (final it in items)
               Padding(
@@ -287,15 +287,15 @@ class _OrderDialogState extends State<_OrderDialog> {
                 ]),
               ),
             const Divider(height: 24),
-            _row('المجموع', money(o['subtotal'])),
-            _row('التوصيل', money(o['delivery_fee'])),
-            if (numOf(o['service_fee']) > 0) _row('رسوم الخدمة', money(o['service_fee'])),
-            if (numOf(o['coupon_discount']) > 0) _row('الخصم', '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}'),
-            _row('الإجمالي', money(o['total'])),
+            _row(kSubtotal, money(o['subtotal'])),
+            _row(kDelivery, money(o['delivery_fee'])),
+            if (numOf(o['service_fee']) > 0) _row(kServiceFee, money(o['service_fee'])),
+            if (numOf(o['coupon_discount']) > 0) _row(kDiscount, '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}'),
+            _row(kTotal, money(o['total'])),
             _CourierBox('${o['id']}', status),
             const SizedBox(height: 16),
             if (status != 'delivered' && status != 'cancelled') ...[
-              const Text('غيّر الحالة', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(kChangeStatus, style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final s in orderStatuses.where((s) => s != 'new' && s != status))
@@ -309,7 +309,7 @@ class _OrderDialogState extends State<_OrderDialog> {
           ]),
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إغلاق'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text(kClose))],
     );
   }
 }
@@ -358,7 +358,7 @@ class _CourierBoxState extends State<_CourierBox> {
         .toList();
     if (!mounted) return;
     if (list.isEmpty) {
-      toast(context, 'مفيش مندوب فاضي دلوقتي', error: true);
+      toast(context, kNoFreeCourier, error: true);
       return;
     }
     setState(() {
@@ -370,7 +370,7 @@ class _CourierBoxState extends State<_CourierBox> {
 
   Future<void> _doAssign(String pick) async {
     setState(() => _picker = null);
-    await _run(() => Api.i.post('orders/${widget.orderId}/assign', {'courier_id': pick}), 'اتسند وبعتنا إشعار للمندوب');
+    await _run(() => Api.i.post('orders/${widget.orderId}/assign', {'courier_id': pick}), kAssignedNotified);
   }
 
   void _remove() => setState(() {
@@ -380,7 +380,7 @@ class _CourierBoxState extends State<_CourierBox> {
 
   Future<void> _doRemove() async {
     setState(() => _confirmRemove = false);
-    await _run(() => Api.i.post('orders/${widget.orderId}/unassign', {}), 'اتسحب من المندوب');
+    await _run(() => Api.i.post('orders/${widget.orderId}/unassign', {}), kWithdrawnFromCourier);
   }
 
   Future<void> _doReissue() async {
@@ -389,7 +389,7 @@ class _CourierBoxState extends State<_CourierBox> {
     try {
       final r = await Api.i.post('orders/${widget.orderId}/reissue-codes', {}) as Map;
       if (mounted) setState(() => _newCodes = r.cast<String, dynamic>());
-      if (mounted) toast(context, 'اتعملت أكواد جديدة');
+      if (mounted) toast(context, kNewCodesDone);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -412,26 +412,26 @@ class _CourierBoxState extends State<_CourierBox> {
             ? 'المندوب: #${k['number']}  ${k['name']}  •  ${k['phone']}'
             : offer != null
                 ? 'معروض على: #${offer['number']}  ${offer['name']} (مستني رده)'
-                : 'مفيش مندوب لسه';
+                : kNoCourierYet;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Divider(height: 24),
           Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          if (!can && (k != null)) const Padding(padding: EdgeInsets.only(top: 4), child: Text('الطلب اتسلّم من المتجر، مش بيتغير المندوب', style: TextStyle(color: Colors.grey, fontSize: 12.5))),
+          if (!can && (k != null)) const Padding(padding: EdgeInsets.only(top: 4), child: Text(kOrderDeliveredCannotChangeCourier, style: TextStyle(color: Colors.grey, fontSize: 12.5))),
           if (can || k != null) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (can)
-                OutlinedButton(onPressed: _busy ? null : () => _assign(k?['id'] as String?), child: Text(k == null ? 'إسناد لمندوب' : 'نقل لمندوب تاني')),
+                OutlinedButton(onPressed: _busy ? null : () => _assign(k?['id'] as String?), child: Text(k == null ? kAssignToCourier : kMoveToAnotherCourier)),
               if (can && (k != null || offer != null))
                 OutlinedButton(
                     onPressed: _busy ? null : _remove,
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-                    child: const Text('سحب من المندوب')),
+                    child: const Text(kWithdrawFromCourier)),
               if (k != null)
                 OutlinedButton.icon(
                     onPressed: () => setState(() => _showMap = !_showMap),
                     icon: const Icon(Icons.place_outlined, size: 18),
-                    label: const Text('مكان المندوب')),
+                    label: const Text(kCourierLocation)),
               if (d['can_reissue_codes'] == true)
                 OutlinedButton(
                     onPressed: _busy
@@ -440,29 +440,29 @@ class _CourierBoxState extends State<_CourierBox> {
                               _confirmCodes = true;
                               _newCodes = null;
                             }),
-                    child: const Text('أكواد جديدة')),
+                    child: const Text(kNewCodes)),
             ]),
             if (_picker != null) ...[
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _pick,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'المندوب (اللي مفيش معاه طلب)'),
+                decoration: const InputDecoration(labelText: kCourierFreeOnly),
                 items: [
                   for (final k in _picker!)
                     DropdownMenuItem(
                         value: '${k['id']}',
-                        child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? 'متاح' : 'مش متاح'}'))
+                        child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? kAvailable : kUnavailable}'))
                 ],
                 onChanged: (v) => setState(() => _pick = v),
               ),
               const SizedBox(height: 8),
               Row(children: [
-                TextButton(onPressed: () => setState(() => _picker = null), child: const Text('إلغاء')),
+                TextButton(onPressed: () => setState(() => _picker = null), child: const Text(kAuditActionCancel)),
                 const SizedBox(width: 8),
                 FilledButton(
                     onPressed: _pick == null || _busy ? null : () => _doAssign(_pick!),
-                    child: const Text('تأكيد')),
+                    child: const Text(kConfirm)),
               ]),
             ],
             if (_confirmRemove) ...[
@@ -471,15 +471,15 @@ class _CourierBoxState extends State<_CourierBox> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: kDangerSoft, borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.'),
+                  const Text(kWithdrawOrderConfirm),
                   const SizedBox(height: 6),
                   Row(children: [
-                    TextButton(onPressed: () => setState(() => _confirmRemove = false), child: const Text('رجوع')),
+                    TextButton(onPressed: () => setState(() => _confirmRemove = false), child: const Text(kBack)),
                     const SizedBox(width: 8),
                     FilledButton(
                         onPressed: _busy ? null : _doRemove,
                         style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                        child: const Text('سحب')),
+                        child: const Text(kWithdraw)),
                   ]),
                 ]),
               ),
@@ -494,12 +494,12 @@ class _CourierBoxState extends State<_CourierBox> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: kWarnSoft, borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('تغيير أكواد الطلب؟ الكود القديم هيتوقف فورًا، والمطعم هيشوف كود استلام جديد والعميل هيشوف كود تسليم جديد. لازم توصّل الكودين الجديدين لهم.'),
+                  const Text(kRegenerateCodesConfirm),
                   const SizedBox(height: 6),
                   Row(children: [
-                    TextButton(onPressed: () => setState(() => _confirmCodes = false), child: const Text('رجوع')),
+                    TextButton(onPressed: () => setState(() => _confirmCodes = false), child: const Text(kBack)),
                     const SizedBox(width: 8),
-                    FilledButton(onPressed: _busy ? null : _doReissue, child: const Text('تأكيد')),
+                    FilledButton(onPressed: _busy ? null : _doReissue, child: const Text(kConfirm)),
                   ]),
                 ]),
               ),
@@ -513,7 +513,7 @@ class _CourierBoxState extends State<_CourierBox> {
                   Text('كود الاستلام للمطعم: ${_newCodes!['pickup_code']}   •   كود التسليم للعميل: ${_newCodes!['delivery_code']}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  TextButton(onPressed: () => setState(() => _newCodes = null), child: const Text('تمام')),
+                  TextButton(onPressed: () => setState(() => _newCodes = null), child: const Text(kOk)),
                 ]),
               ),
             ],

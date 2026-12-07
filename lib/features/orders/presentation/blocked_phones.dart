@@ -100,7 +100,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
               Row(children: [
                 TextButton(
                     onPressed: () => setState(() => _confirm = false),
-                    child: const Text('رجوع')),
+                    child: const Text(kBack)),
                 const SizedBox(width: 8),
                 FilledButton(
                     onPressed: _busy ? null : _toggle,
@@ -171,7 +171,7 @@ class _BlockedPhonesDialogState extends State<BlockedPhonesDialog> {
           },
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
     );
   }
 }
