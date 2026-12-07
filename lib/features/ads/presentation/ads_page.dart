@@ -1,32 +1,37 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
+
 import '../../../core/core.dart';
-import '../data/ads_api.dart';
+import '../domain/ads_repo.dart';
+import '../state/ads_cubit.dart';
 
 /// الإعلانات: المتاجر المميزة. البلوك هو المنتج الوحيد — مفيش مستويات ومفيش سعر تانى.
 /// كل الأرقام من السيرفر: إجمالى الحملة، المتبقى، رصيد المتجر. الشاشة مش بتحسب فلوس بنفسها.
 /// التحصيل بيطلب مبلغ ومرجع إجبارى، والاسترداد بيورى المتبقى ويمنع أى مبلغ أكبر منه.
-class AdsPage extends StatefulWidget {
-  const AdsPage({super.key});
+/// الشاشة بترسم AdsState بس، والنداءات كلها فى AdsCubit.
+/// الـTabController بس هو اللى بيفضل فى الويدجت (تحكّم عرض، مش منطق).
+class AdsPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final AdsRepo? repo;
+  const AdsPage({super.key, this.repo});
+
   @override
-  State<AdsPage> createState() => _AdsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => AdsCubit(repo: repo),
+    child: const _AdsView(),
+  );
 }
 
-class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
-  late final TabController _t = TabController(length: 3, vsync: this);
-  List<Map<String, dynamic>> _stores = [];
-  List<Map<String, dynamic>> _cats = [];
+class _AdsView extends StatefulWidget {
+  const _AdsView();
 
   @override
-  void initState() {
-    super.initState();
-    Api.i.list('restaurants').then((r) {
-      if (mounted) setState(() => _stores = r);
-    }).catchError((_) {});
-    Api.i.list('food-categories').then((r) {
-      if (mounted) setState(() => _cats = r);
-    }).catchError((_) {});
-  }
+  State<_AdsView> createState() => _AdsViewState();
+}
+
+class _AdsViewState extends State<_AdsView>
+    with SingleTickerProviderStateMixin {
+  late final TabController _t = TabController(length: 3, vsync: this);
 
   @override
   void dispose() {
@@ -59,24 +64,30 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TabBar(
-          controller: _t,
-          tabs: const [Tab(text: kCampaigns), Tab(text: kLedger), Tab(text: kNavGroupSettings)],
-        ),
-        Expanded(
-          child: TabBarView(
+    return BlocBuilder<AdsCubit, AdsState>(
+      builder: (context, s) => Column(
+        children: [
+          TabBar(
             controller: _t,
-            children: [_campaigns(), _ledgerTab(), _settings()],
+            tabs: const [
+              Tab(text: kCampaigns),
+              Tab(text: kLedger),
+              Tab(text: kNavGroupSettings),
+            ],
           ),
-        ),
-      ],
+          Expanded(
+            child: TabBarView(
+              controller: _t,
+              children: [_campaigns(s), _ledgerTab(s), _settings(s)],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // ---------------- الحملات ----------------
-  Widget _campaigns() {
+  Widget _campaigns(AdsState s) {
     return Column(
       children: [
         Padding(
@@ -94,7 +105,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         ),
         Expanded(
           child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: AdsApi.i.campaigns(),
+            future: s.campaigns,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
@@ -121,7 +132,9 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
 
   Widget _campaignCard(Map<String, dynamic> c) {
     final name = '${c['restaurant_name'] ?? '-'}';
-    final cat = c['category_id'] == null ? kAllCategories : '${c['category_name'] ?? '-'}';
+    final cat = c['category_id'] == null
+        ? kAllCategories
+        : '${c['category_name'] ?? '-'}';
     final status = '${c['status'] ?? ''}';
     final remaining = c['campaign_balance'];
     final total = c['total_amount'];
@@ -134,7 +147,15 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
           children: [
             Row(
               children: [
-                Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
                 Chip(label: Text(_status(status))),
               ],
             ),
@@ -145,11 +166,20 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             const SizedBox(height: 8),
             Row(
               children: [
-                OutlinedButton(onPressed: () => _fund(c), child: const Text(kCollect)),
+                OutlinedButton(
+                  onPressed: () => _fund(c),
+                  child: const Text(kCollect),
+                ),
                 const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => _refund(c), child: const Text(kRefund)),
+                OutlinedButton(
+                  onPressed: () => _refund(c),
+                  child: const Text(kRefund),
+                ),
                 const SizedBox(width: 8),
-                TextButton(onPressed: () => _ledgerSheet(c), child: const Text(kLedger)),
+                TextButton(
+                  onPressed: () => _ledgerSheet(c),
+                  child: const Text(kLedger),
+                ),
               ],
             ),
           ],
@@ -162,7 +192,11 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
   Future<void> _fund(Map<String, dynamic> c) async {
     final total = numOf(c['total_amount']);
     final remaining = numOf(c['campaign_balance']);
-    final amount = TextEditingController(text: remaining > 0 ? remaining.toStringAsFixed(0) : total.toStringAsFixed(0));
+    final amount = TextEditingController(
+      text: remaining > 0
+          ? remaining.toStringAsFixed(0)
+          : total.toStringAsFixed(0),
+    );
     final ref = TextEditingController();
     final paidOn = TextEditingController();
     String? err;
@@ -174,8 +208,14 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Align(alignment: Alignment.centerRight, child: Text('إجمالى الحملة: ${_money(total)}')),
-              Align(alignment: Alignment.centerRight, child: Text('المتبقى قبل القيد: ${_money(remaining)}')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('إجمالى الحملة: ${_money(total)}'),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('المتبقى قبل القيد: ${_money(remaining)}'),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: amount,
@@ -184,20 +224,28 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: kReferenceRequired),
+                decoration: const InputDecoration(
+                  labelText: kReferenceRequired,
+                ),
               ),
               TextField(
                 controller: paidOn,
-                decoration: const InputDecoration(labelText: kCollectionDateHint),
+                decoration: const InputDecoration(
+                  labelText: kCollectionDateHint,
+                ),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 if (ref.text.trim().isEmpty) {
@@ -216,20 +264,14 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         ),
       ),
     );
-    if (ok != true) return;
-    try {
-      await AdsApi.i.fund(
-        campaignId: '${c['id']}',
-        amount: num.parse(amount.text.trim()),
-        ref: ref.text.trim(),
-        paidOn: paidOn.text.trim().isEmpty ? null : paidOn.text.trim(),
-      );
-      if (!mounted) return;
-      toast(context, kCollectionLogged);
-      setState(() {});
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
+    if (ok != true || !mounted) return;
+    final res = await context.read<AdsCubit>().fund(
+      campaignId: '${c['id']}',
+      amount: num.parse(amount.text.trim()),
+      ref: ref.text.trim(),
+      paidOn: paidOn.text.trim().isEmpty ? null : paidOn.text.trim(),
+    );
+    if (mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
   }
 
   // ---------------- استرداد ----------------
@@ -247,7 +289,10 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Align(alignment: Alignment.centerRight, child: Text('المتبقى فى الحملة: ${_money(remaining)}')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('المتبقى فى الحملة: ${_money(remaining)}'),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: amount,
@@ -256,20 +301,28 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: kReferenceRequiredShort),
+                decoration: const InputDecoration(
+                  labelText: kReferenceRequiredShort,
+                ),
               ),
               TextField(
                 controller: reason,
-                decoration: const InputDecoration(labelText: kReasonRequiredDash),
+                decoration: const InputDecoration(
+                  labelText: kReasonRequiredDash,
+                ),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 final v = num.tryParse(amount.text.trim());
@@ -278,7 +331,9 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                   return;
                 }
                 if (v > remaining) {
-                  setLocal(() => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})');
+                  setLocal(
+                    () => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})',
+                  );
                   return;
                 }
                 if (ref.text.trim().isEmpty || reason.text.trim().isEmpty) {
@@ -293,25 +348,20 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         ),
       ),
     );
-    if (ok != true) return;
-    try {
-      await AdsApi.i.refund(
-        campaignId: '${c['id']}',
-        amount: num.parse(amount.text.trim()),
-        ref: ref.text.trim(),
-        reason: reason.text.trim(),
-      );
-      if (!mounted) return;
-      toast(context, kRefundLogged);
-      setState(() {});
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
+    if (ok != true || !mounted) return;
+    final res = await context.read<AdsCubit>().refund(
+      campaignId: '${c['id']}',
+      amount: num.parse(amount.text.trim()),
+      ref: ref.text.trim(),
+      reason: reason.text.trim(),
+    );
+    if (mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
   }
 
   // ---------------- حملة جديدة ----------------
   Future<void> _newCampaign() async {
-    if (_stores.isEmpty || _cats.isEmpty) {
+    final st = context.read<AdsCubit>().state;
+    if (st.stores.isEmpty || st.categories.isEmpty) {
       toast(context, kLoadingStores, error: true);
       return;
     }
@@ -332,8 +382,13 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               DropdownButtonFormField<String>(
                 value: rid,
                 decoration: const InputDecoration(labelText: kStore),
-                items: _stores
-                    .map((s) => DropdownMenuItem<String>(value: '${s['id']}', child: Text('${s['name'] ?? '-'}')))
+                items: st.stores
+                    .map(
+                      (s) => DropdownMenuItem<String>(
+                        value: '${s['id']}',
+                        child: Text('${s['name'] ?? '-'}'),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => setLocal(() => rid = v),
               ),
@@ -341,11 +396,16 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                 value: cid,
                 decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: [
-                  const DropdownMenuItem<String>(value: allKey, child: Text(kAllCategories)),
-                  ..._cats.map((s) => DropdownMenuItem<String>(
-                        value: '${s['id']}',
-                        child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
-                      )),
+                  const DropdownMenuItem<String>(
+                    value: allKey,
+                    child: Text(kAllCategories),
+                  ),
+                  ...st.categories.map(
+                    (s) => DropdownMenuItem<String>(
+                      value: '${s['id']}',
+                      child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
+                    ),
+                  ),
                 ],
                 onChanged: (v) => setLocal(() => cid = v),
               ),
@@ -354,14 +414,18 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: kDaysCount),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 if (rid == null || cid == null) {
@@ -380,30 +444,25 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         ),
       ),
     );
-    if (ok != true) return;
-    try {
-      await AdsApi.i.createCampaign(
-        restaurantId: rid!,
-        categoryId: cid == allKey ? null : cid,
-        days: num.parse(days.text.trim()).toInt(),
-      );
-      if (!mounted) return;
-      toast(context, kCampaignCreated);
-      setState(() {});
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
+    if (ok != true || !mounted) return;
+    final res = await context.read<AdsCubit>().createCampaign(
+      restaurantId: rid!,
+      categoryId: cid == allKey ? null : cid,
+      days: num.parse(days.text.trim()).toInt(),
+    );
+    if (mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
   }
 
   // ---------------- الدفتر ----------------
-  Widget _ledgerTab() {
+  Widget _ledgerTab(AdsState s) {
     return FutureBuilder(
-      future: AdsApi.i.ledger(),
+      future: s.ledger,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
+        if (snap.hasError)
+          return Center(child: Text(errText(snap.error ?? '')));
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
@@ -428,7 +487,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
     List<Map<String, dynamic>> entries = [];
     num? balance;
     try {
-      final r = await AdsApi.i.ledger(campaignId: '${c['id']}');
+      final r = await context.read<AdsCubit>().campaignLedger('${c['id']}');
       entries = r.entries;
       balance = r.balance;
     } catch (e) {
@@ -445,7 +504,10 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('دفتر الحملة — ${c['restaurant_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'دفتر الحملة — ${c['restaurant_name'] ?? ''}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
             if (balance != null) Text('رصيد المتجر: ${_money(balance)}'),
             const SizedBox(height: 8),
@@ -460,8 +522,12 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                         final e = entries[i];
                         return ListTile(
                           dense: true,
-                          title: Text('${e['kind'] ?? ''}  ${_money(e['amount'])}'),
-                          subtitle: Text('${e['ref'] ?? ''}  ${e['reason'] ?? ''}'),
+                          title: Text(
+                            '${e['kind'] ?? ''}  ${_money(e['amount'])}',
+                          ),
+                          subtitle: Text(
+                            '${e['ref'] ?? ''}  ${e['reason'] ?? ''}',
+                          ),
                           trailing: Text(dOnly(e['created_at'])),
                         );
                       },
@@ -474,14 +540,15 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
   }
 
   // ---------------- الإعدادات ----------------
-  Widget _settings() {
+  Widget _settings(AdsState s) {
     return FutureBuilder(
-      future: AdsApi.i.config(),
+      future: s.config,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
+        if (snap.hasError)
+          return Center(child: Text(errText(snap.error ?? '')));
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
           padding: const EdgeInsets.all(16),

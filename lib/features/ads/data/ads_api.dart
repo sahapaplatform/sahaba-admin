@@ -6,13 +6,22 @@ class AdsApi {
   AdsApi._();
   static final AdsApi i = AdsApi._();
 
-  Future<List<Map<String, dynamic>>> campaigns({String? status, String? restaurantId}) async {
+  /// قراءة قايمة عادية (متاجر/تصنيفات) بنفس عميل الـAPI.
+  Future<List<Map<String, dynamic>>> selfList(String path) => Api.i.list(path);
+
+  Future<List<Map<String, dynamic>>> campaigns({
+    String? status,
+    String? restaurantId,
+  }) async {
     final q = <String, String>{};
     if (status != null && status.isNotEmpty) q['status'] = status;
-    if (restaurantId != null && restaurantId.isNotEmpty) q['restaurant_id'] = restaurantId;
+    if (restaurantId != null && restaurantId.isNotEmpty)
+      q['restaurant_id'] = restaurantId;
     final j = await Api.i.get('ads/campaigns', query: q.isEmpty ? null : q);
     final l = (j is Map) ? j['campaigns'] : null;
-    return (l is List) ? l.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
+    return (l is List)
+        ? l.cast<Map<String, dynamic>>()
+        : <Map<String, dynamic>>[];
   }
 
   /// [categoryId] فاضى = حملة «كل التصنيفات» (بتظهر فى كل البلوكات، مش جوه تصنيف واحد).
@@ -26,7 +35,9 @@ class AdsApi {
       'category_id': categoryId,
       'days': days,
     });
-    return (j is Map && j['campaign'] is Map) ? (j['campaign'] as Map).cast<String, dynamic>() : <String, dynamic>{};
+    return (j is Map && j['campaign'] is Map)
+        ? (j['campaign'] as Map).cast<String, dynamic>()
+        : <String, dynamic>{};
   }
 
   /// تأكيد التحصيل: المرجع إجبارى على السيرفر كمان، والدالة بترفض من غيره.
@@ -42,7 +53,9 @@ class AdsApi {
       'ref': ref,
       if (paidOn != null && paidOn.isNotEmpty) 'paid_on': paidOn,
     });
-    return (j is Map && j['campaign'] is Map) ? (j['campaign'] as Map).cast<String, dynamic>() : <String, dynamic>{};
+    return (j is Map && j['campaign'] is Map)
+        ? (j['campaign'] as Map).cast<String, dynamic>()
+        : <String, dynamic>{};
   }
 
   /// استرداد: قيد عكسى بمرجع وسبب. السيرفر بيرفض أى مبلغ أكبر من المتبقى.
@@ -51,26 +64,29 @@ class AdsApi {
     required num amount,
     required String ref,
     required String reason,
-  }) =>
-      Api.i.post('ads/refund', {
-        'campaign_id': campaignId,
-        'amount': amount,
-        'ref': ref,
-        'reason': reason,
-      });
+  }) => Api.i.post('ads/refund', {
+    'campaign_id': campaignId,
+    'amount': amount,
+    'ref': ref,
+    'reason': reason,
+  });
 
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
     String? restaurantId,
   }) async {
     final q = <String, String>{};
-    if (campaignId != null && campaignId.isNotEmpty) q['campaign_id'] = campaignId;
-    if (restaurantId != null && restaurantId.isNotEmpty) q['restaurant_id'] = restaurantId;
+    if (campaignId != null && campaignId.isNotEmpty)
+      q['campaign_id'] = campaignId;
+    if (restaurantId != null && restaurantId.isNotEmpty)
+      q['restaurant_id'] = restaurantId;
     final j = await Api.i.get('ads/ledger', query: q.isEmpty ? null : q);
     final e = (j is Map) ? j['entries'] : null;
     final b = (j is Map) ? j['balance'] : null;
     return (
-      entries: (e is List) ? e.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[],
+      entries: (e is List)
+          ? e.cast<Map<String, dynamic>>()
+          : <Map<String, dynamic>>[],
       balance: (b is num) ? b : null,
     );
   }
