@@ -1067,6 +1067,9 @@ const kBillingEmptyMonth = 'مفيش حاجة اتسجلت الشهر ده لس�
 const kNoEntriesDot = 'مفيش حركات.';
 const kStoresNoFilterResults = 'مفيش متاجر بالفلتر ده';
 const kMonthSummary = 'ملخص الشهر';
+// المتاجر التجريبية مستثناة من أرقام finance_overview، والسطر ده بيقولها بالعدد بدل ما الرقم يبان ناقص من غير سبب.
+const kExcludedTestStores = 'مستثنى:';
+const kExcludedTestStoresNote = 'متجر تجريبي — مش محسوبين في الأرقام فوق.';
 const kWithoutSubscription = 'من غير اشتراك';
 const kNovember = 'نوفمبر';
 const kJanuary = 'يناير';

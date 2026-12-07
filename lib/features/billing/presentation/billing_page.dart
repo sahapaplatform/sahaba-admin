@@ -150,6 +150,11 @@ class _BillingView extends StatelessWidget {
                       ]),
                       if (numOf(t['subscription_fees']) > 0)
                         HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
+                      // finance_overview بيستثني المتاجر التجريبية من الأرقام؛ من غير السطر ده الرقم بيبان
+                      // ناقص من غير سبب (قرار 2026-12-07).
+                      if (numOf(d['excluded_test_restaurants']) > 0)
+                        HelpText(
+                            '$kExcludedTestStores ${numOf(d['excluded_test_restaurants']).toInt()} $kExcludedTestStoresNote'),
                     ], hint: kBillingNumbersNote),
                     DSection(kStoreAccounts, Icons.storefront_outlined, [
                       Padding(
