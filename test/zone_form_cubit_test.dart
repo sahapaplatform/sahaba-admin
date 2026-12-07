@@ -49,6 +49,24 @@ void main() {
     expect(c.state.canClose, isFalse);
   });
 
+  test('السحب بيحرّك الكورنر نفسه من غير ما يغيّر الترتيب', () {
+    final c = ZoneFormCubit(repo: FakeZonesRepo());
+    c.addPoint(_p1);
+    c.addPoint(_p2);
+    c.addPoint(_p3);
+
+    const moved = LatLng(31.30, 30.10);
+    c.movePoint(1, moved);
+
+    expect(c.state.points, [_p1, moved, _p3]);
+    expect(c.state.canClose, isTrue);
+
+    // فهرس بره المدى مابيعملش حاجة ومابيرميش
+    c.movePoint(9, moved);
+    c.movePoint(-1, moved);
+    expect(c.state.points, [_p1, moved, _p3]);
+  });
+
   test('الحفظ بيرفض اسم فاضى', () async {
     final repo = FakeZonesRepo();
     final c = ZoneFormCubit(repo: repo);

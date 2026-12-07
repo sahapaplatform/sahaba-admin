@@ -34,6 +34,9 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
   /// الكونترولر بيفضل فى الويدجت زى باقى الشاشات.
   final _name = TextEditingController();
 
+  /// بنحتاجه عشان سحب الكورنر يحوّل حركة الإصبع من بكسل لـlat/lng.
+  final _map = MapController();
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +46,7 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
   @override
   void dispose() {
     _name.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -76,12 +80,14 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
             ),
             const SizedBox(height: 6),
             Text(kZoneTapHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
+            Text(kZoneDragHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: SizedBox(
                 height: 340,
                 child: FlutterMap(
+                  mapController: _map,
                   options: MapOptions(
                     initialCenter: pts.isNotEmpty ? pts.first : const LatLng(31.2188, 29.9411),
                     initialZoom: pts.isNotEmpty ? 11 : 10,
@@ -115,16 +121,29 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
                       for (var i = 0; i < pts.length; i++)
                         Marker(
                           point: pts[i],
-                          width: 26,
-                          height: 26,
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: kBrand,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2)),
-                            child: Text('${i + 1}',
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                          width: 34,
+                          height: 34,
+                          // السحب بيحرّك الكورنر نفسه؛ الضغط على الخريطة لسه بيضيف كورنر جديد.
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanUpdate: (d) {
+                              final cam = _map.camera;
+                              final moved = cam.latLngToScreenOffset(pts[i]) + d.delta;
+                              cubit.movePoint(i, cam.screenOffsetToLatLng(moved));
+                            },
+                            child: Center(
+                              child: Container(
+                                width: 26,
+                                height: 26,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                    color: kBrand,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2)),
+                                child: Text('${i + 1}',
+                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
                           ),
                         ),
                     ]),

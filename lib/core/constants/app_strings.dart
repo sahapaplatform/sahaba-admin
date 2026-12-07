@@ -1156,6 +1156,7 @@ const kZoneNew = 'منطقة جديدة';
 const kZoneEdit = 'تعديل المنطقة';
 const kZoneName = 'اسم المنطقة';
 const kZoneTapHint = 'اضغط على الخريطة عشان تحط كورنر. ٣ كورنرز على الأقل، وبترتيب حوالين الشكل.';
+const kZoneDragHint = 'وعشان تعدّل كورنر، اسحبه بالإصبع أو بالماوس.';
 const kZoneCorners = 'كورنر';
 const kZoneOpenLabel = 'مفتوحة';
 const kZoneClosedLabel = 'مقفولة';
