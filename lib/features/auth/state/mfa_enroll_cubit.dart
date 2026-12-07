@@ -66,6 +66,12 @@ class MfaEnrollCubit extends Cubit<MfaEnrollState> {
         emit(state.copyWith(onId: on.id, onName: on.name, busy: false));
         return;
       }
+    } on ApiException catch (e) {
+      // فشل شبكة مش معناه «مفيش عامل»: منعرضش شاشة تفعيل جديدة على شك.
+      if (e.code == 'network') {
+        emit(state.copyWith(err: errText(e), busy: false));
+        return;
+      }
     } catch (_) {}
     await start();
   }
