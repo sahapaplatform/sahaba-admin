@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../network/api.dart';
+import '../theme/app_colors.dart';
 
 OverlayEntry? _toastEntry;
 
@@ -20,7 +21,7 @@ void toast(BuildContext c, String m, {bool error = false}) {
       child: IgnorePointer(
         child: Center(
           child: Material(
-            color: error ? Colors.red.shade700 : const Color(0xFF323232),
+            color: error ? Colors.red.shade700 : kInk,
             borderRadius: BorderRadius.circular(10),
             elevation: 6,
             child: Container(

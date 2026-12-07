@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import '../../../core/theme/app_colors.dart';
 
 class OverviewPage extends StatefulWidget {
   final void Function(int) goTo;
@@ -114,14 +115,14 @@ class _OverviewPageState extends State<OverviewPage> {
                     tip: 'المتاجر اللي حالتها شغالة دلوقتي من إجمالي المتاجر المسجلة.',
                     onTap: () => widget.goTo(2)),
                 _stat('طلبات جديدة', '$newCount', Icons.notifications_active,
-                    color: const Color(0xFF1971C2),
+                    color: kInfoBlue,
                     tip: 'طلبات لسه مستنية المتجر يقبلها. دوس للذهاب لشاشة الطلبات.',
                     onTap: () => widget.goTo(1)),
                 _stat('طلبات النهارده', '$todayCount', Icons.receipt_long,
-                    color: const Color(0xFF7048E8),
+                    color: kPurple,
                     tip: 'كل طلبات النهارده بكل حالاتها. دوس للذهاب لشاشة الطلبات.',
                     onTap: () => widget.goTo(1)),
-                _stat('إيراد النهارده', money(revenue), Icons.payments, color: const Color(0xFF2F9E44),
+                _stat('إيراد النهارده', money(revenue), Icons.payments, color: kSuccessDeep,
                     tip: 'إجمالي طلبات النهارده (ما عدا الملغي) — رقم تشغيلي سريع. الأرقام المالية المعتمدة في شاشة التقارير المالية.'),
               ]),
               const SizedBox(height: 24),
@@ -143,7 +144,7 @@ class _OverviewPageState extends State<OverviewPage> {
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.warning_amber, color: Color(0xFFF08C00)),
+                      leading: const Icon(Icons.warning_amber, color: kWarn),
                       title: Text('${s['name']}'),
                       subtitle: Text(s['end'] == null
                           ? 'مفيش اشتراك'

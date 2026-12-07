@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// نافذة "مكان المندوب" (للأدمن بس): آخر موقع معروف على الخريطة + المسافة من المتجر ومن العميل
 /// + مكانه لحظة الاستلام والتسليم. الداتا: GET admin/orders/:id/courier-location.
@@ -72,7 +73,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
         point: p,
         width: 16,
         height: 16,
-        child: Container(decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFFFFFF), width: 2))),
+        child: Container(decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: kWhite, width: 2))),
       );
 
   Widget _legendDot(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -106,11 +107,11 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
     final stale = age != null && age > every * 3 + 30;
     final pts = [?store, ?cust, ?cur, ?pick, ?deliv];
     final markers = <Marker>[
-      if (store != null) _marker(store, Icons.storefront, const Color(0xFF0F6944)),
-      if (cust != null) _marker(cust, Icons.location_on, const Color(0xFFB91C1C)),
-      if (pick != null) _dot(pick, const Color(0xFFF59E0B)),
-      if (deliv != null) _dot(deliv, const Color(0xFF7C3AED)),
-      if (cur != null) _marker(cur, Icons.two_wheeler_outlined, const Color(0xFF1D4ED8), size: 38),
+      if (store != null) _marker(store, Icons.storefront, kBrand),
+      if (cust != null) _marker(cust, Icons.location_on, kDangerDeep),
+      if (pick != null) _dot(pick, kAmber),
+      if (deliv != null) _dot(deliv, kViolet),
+      if (cur != null) _marker(cur, Icons.two_wheeler_outlined, kBlueDeep, size: 38),
     ];
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -127,7 +128,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
         courier['at'] == null
             ? 'مفيش موقع متسجل'
             : 'آخر تحديث: ${dt(courier['at'])}${stale ? '  (قديم، ممكن التطبيق مقفول أو الـGPS واقف)' : ''}',
-        style: TextStyle(fontSize: 12.5, color: stale ? const Color(0xFFB45309) : Colors.grey.shade700),
+        style: TextStyle(fontSize: 12.5, color: stale ? kAmberInk : Colors.grey.shade700),
       ),
       if (pick != null) Text('مكانه لحظة الاستلام: ${dt(j['pickup']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
       if (deliv != null) Text('مكانه لحظة التسليم: ${dt(j['delivery']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
@@ -165,11 +166,11 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
         ),
       const SizedBox(height: 8),
       Wrap(spacing: 12, runSpacing: 4, children: [
-        _legend(Icons.two_wheeler_outlined, const Color(0xFF1D4ED8), 'المندوب'),
-        _legend(Icons.storefront, const Color(0xFF0F6944), 'المتجر'),
-        _legend(Icons.location_on, const Color(0xFFB91C1C), 'العميل'),
-        _legendDot(const Color(0xFFF59E0B), 'لحظة الاستلام'),
-        _legendDot(const Color(0xFF7C3AED), 'لحظة التسليم'),
+        _legend(Icons.two_wheeler_outlined, kBlueDeep, 'المندوب'),
+        _legend(Icons.storefront, kBrand, 'المتجر'),
+        _legend(Icons.location_on, kDangerDeep, 'العميل'),
+        _legendDot(kAmber, 'لحظة الاستلام'),
+        _legendDot(kViolet, 'لحظة التسليم'),
       ]),
     ]);
   }

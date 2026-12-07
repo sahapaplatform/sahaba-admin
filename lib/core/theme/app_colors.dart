@@ -1,17 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 
+// كل ألوان اللوحة هنا. أى لون جديد يتضاف هنا باسمه، وممنوع Color(0x...) جوه الشاشات.
 // Sahaba green identity (sampled from the logo). Status/warning colors below stay separate.
 const kBrand = Color(0xFF0F6944);
 const kBrandSoft = Color(0xFFE3F4EA);
 const kBrandMint = Color(0xFFDFF5E9);
 
-const statusColor = {
-  'new': Color(0xFF1971C2),
-  'confirmed': Color(0xFF7048E8),
-  'preparing': Color(0xFFF08C00),
-  'ready': Color(0xFF0CA678),
-  'out_for_delivery': Color(0xFF0B7285),
-  'delivered': Color(0xFF2F9E44),
-  'cancelled': Color(0xFFE03131),
-};
+// أسطح وحدود
+const kScaffold = Color(0xFFF6F7F9);
+const kFillSoft = Color(0xFFF4F8F5);
+const kBorderSoft = Color(0xFFDDE7E1);
+const kInk = Color(0xFF323232);
+const kWhite = Color(0xFFFFFFFF);
+const kOverlay = Color(0xF0333333);
 
+// ألوان الحالات (المصدر الوحيد: خريطة statusColor تحت بتقرأ من هنا)
+const kInfoBlue = Color(0xFF1971C2);
+const kPurple = Color(0xFF7048E8);
+const kWarn = Color(0xFFF08C00);
+const kSuccess = Color(0xFF0CA678);
+const kTeal = Color(0xFF0B7285);
+const kSuccessDeep = Color(0xFF2F9E44);
+const kDanger = Color(0xFFE03131);
+
+// درجات فاتحة/غامقة للشارات والكروت والتقارير
+const kAmber = Color(0xFFF59E0B);
+const kAmberInk = Color(0xFFB45309);
+const kAmberDeep = Color(0xFF92400E);
+const kAmberSoft = Color(0xFFFEF3C7);
+const kWarnSoft = Color(0xFFFFFBEB);
+const kDangerSoft = Color(0xFFFEF2F2);
+const kDangerDeep = Color(0xFFB91C1C);
+const kSuccessSoft = Color(0xFFECFDF5);
+const kViolet = Color(0xFF7C3AED);
+const kBlueDeep = Color(0xFF1D4ED8);
+
+const statusColor = {
+  'new': kInfoBlue,
+  'confirmed': kPurple,
+  'preparing': kWarn,
+  'ready': kSuccess,
+  'out_for_delivery': kTeal,
+  'delivered': kSuccessDeep,
+  'cancelled': kDanger,
+};

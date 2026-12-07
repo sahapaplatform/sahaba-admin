@@ -1,3 +1,5 @@
+import '../../../core/theme/app_colors.dart';
+
 part of 'restaurant_form.dart';
 
 /// قسم "التوصيل والفلوس" في فورم المتجر: كل اللي ليه علاقة بفلوس المتجر في مكان واحد -
@@ -91,7 +93,7 @@ extension on _RestaurantFormState {
                     fontSize: 12.5,
                     height: 1.5,
                     fontWeight: FontWeight.w600,
-                    color: _pin == null ? const Color(0xFFB45309) : Colors.black54))),
+                    color: _pin == null ? kAmberInk : Colors.black54))),
         _sub('سعر ومدى التوصيل'),
         const Padding(
             padding: EdgeInsets.only(bottom: 10),

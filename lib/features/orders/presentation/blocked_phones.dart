@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Blocked phone numbers: a blocked number cannot place orders at that restaurant.
 /// Data lives in the backend (`blocked-phones`); nothing is hard-coded here.
@@ -92,7 +93,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+                color: kDangerSoft, borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text(blockPhoneConfirm),
               const SizedBox(height: 6),

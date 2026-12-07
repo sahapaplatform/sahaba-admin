@@ -404,7 +404,7 @@ Widget infoTip(String text) => Builder(builder: (context) => Tooltip(
           fontSize: 12.5,
           height: 1.6,
           color: Colors.white),
-      decoration: BoxDecoration(color: const Color(0xF0333333), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: kOverlay, borderRadius: BorderRadius.circular(10)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Container(
@@ -442,9 +442,9 @@ class _DSectionState extends State<DSection> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: _open ? const EdgeInsets.fromLTRB(14, 12, 14, 6) : const EdgeInsets.fromLTRB(14, 8, 14, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F8F5),
+        color: kFillSoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDE7E1)),
+        border: Border.all(color: kBorderSoft),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         InkWell(

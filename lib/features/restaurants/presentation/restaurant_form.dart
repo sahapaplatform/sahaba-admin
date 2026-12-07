@@ -5,6 +5,7 @@ import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/map_pin_picker.dart';
 import '../domain/restaurants_data.dart';
+import '../../../core/theme/app_colors.dart';
 
 part 'restaurant_form_section.dart';
 part 'restaurant_form_ui.dart';
@@ -267,7 +268,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                     padding: EdgeInsets.only(bottom: 10),
                     child: Text(
                         'ملحوظة مهمة: ده عنوان المتجر المكتوب للعميل بس. ظهور المتجر في الرئيسية بيعتمد على نقطته على الخريطة ومدى التوصيل (قسم "التوصيل والفلوس" اللي فوق)، وعلى وجود أصناف في صفحته.',
-                        style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFFB45309), fontWeight: FontWeight.w600)),
+                        style: TextStyle(fontSize: 12.5, height: 1.5, color: kAmberInk, fontWeight: FontWeight.w600)),
                   ),
                 ],
                     step: 4,

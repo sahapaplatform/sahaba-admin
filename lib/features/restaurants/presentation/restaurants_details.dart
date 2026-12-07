@@ -1,3 +1,5 @@
+import '../../../core/theme/app_colors.dart';
+
 part of 'restaurants_page.dart';
 
 extension on _RestaurantsPageState {
@@ -75,9 +77,9 @@ extension on _RestaurantsPageState {
               margin: const EdgeInsets.only(top: 14),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF4F8F5),
+                color: kFillSoft,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFDDE7E1)),
+                border: Border.all(color: kBorderSoft),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -132,8 +134,8 @@ extension on _RestaurantsPageState {
                 margin: const EdgeInsets.only(top: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    border: Border.all(color: const Color(0xFFF59E0B)),
+                    color: kAmberSoft,
+                    border: Border.all(color: kAmber),
                     borderRadius: BorderRadius.circular(14)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   _warnChips(d, r),
@@ -144,7 +146,7 @@ extension on _RestaurantsPageState {
                           'المتجر مش هيظهر للعملاء لحد ما تحدد نقطته على الخريطة.',
                         if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف لسه.',
                       ].join(' '),
-                      style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF92400E))),
+                      style: const TextStyle(fontSize: 13, height: 1.5, color: kAmberDeep)),
                 ]),
               ),
             card('الحالة', [

@@ -79,12 +79,12 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     }
     return CircleAvatar(
       radius: r,
-      backgroundColor: color ?? const Color(0xFFE3F4EA),
+      backgroundColor: color ?? kBrandSoft,
       child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
-              color: color == null ? const Color(0xFF0F6944) : Colors.white)),
+              color: color == null ? kBrand : Colors.white)),
     );
   }
 

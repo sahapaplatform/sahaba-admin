@@ -1,3 +1,5 @@
+import '../../../core/theme/app_colors.dart';
+
 part of 'restaurants_page.dart';
 
 extension on _RestaurantsPageState {
@@ -63,13 +65,13 @@ extension on _RestaurantsPageState {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                border: Border.all(color: const Color(0xFFF59E0B)),
+                color: kAmberSoft,
+                border: Border.all(color: kAmber),
                 borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.warning_amber_rounded, size: 15, color: Color(0xFFB45309)),
+              const Icon(Icons.warning_amber_rounded, size: 15, color: kAmberInk),
               const SizedBox(width: 4),
-              Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E))),
+              Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kAmberDeep)),
             ]),
           ),
       ]),

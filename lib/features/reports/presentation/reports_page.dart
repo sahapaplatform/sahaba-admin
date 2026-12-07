@@ -3,6 +3,7 @@ import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 import '../../billing/presentation/billing_page.dart' show BillingPage, kMonthsAr;
 import '../../payments/presentation/payments_page.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// مدخل التقارير الواحد (٢ ديسمبر، بطلب أحمد بعد ما حس إنه تايه فيهم):
 /// صفحة هبوط فيها بحث + التقارير متجمعة في ٤ مواضيع (المبيعات / الفلوس / التشغيل / التسويق)،
@@ -218,7 +219,7 @@ class _ReportsPageState extends State<ReportsPage> {
         Container(
           width: width < 60 ? width : 26,
           height: 4 + 90 * h,
-          decoration: BoxDecoration(color: n == max && max > 0 ? const Color(0xFFF08C00) : kBrand.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: n == max && max > 0 ? kWarn : kBrand.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(4)),
         ),
         const SizedBox(height: 3),
         Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
@@ -236,7 +237,7 @@ class _ReportsPageState extends State<ReportsPage> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         StatCard(label: 'أصناف اتباعت', value: '${items.length}', icon: Icons.lunch_dining_outlined, tip: 'عدد الأصناف المختلفة اللي اتباعت في طلبات متسلمة الشهر ده.'),
         StatCard(label: 'إجمالي القطع', value: '$totalQty', icon: Icons.inventory_2_outlined, tip: 'مجموع الكميات المباعة من كل الأصناف في الطلبات المتسلمة.'),
-        StatCard(label: 'إيراد الأصناف', value: money(totalRev), icon: Icons.payments_outlined, color: const Color(0xFF2F9E44), tip: 'مجموع أسعار الأصناف (بعد خصومات الأصناف وقت الطلب) في الطلبات المتسلمة — قبل رسوم التوصيل والخدمة.'),
+        StatCard(label: 'إيراد الأصناف', value: money(totalRev), icon: Icons.payments_outlined, color: kSuccessDeep, tip: 'مجموع أسعار الأصناف (بعد خصومات الأصناف وقت الطلب) في الطلبات المتسلمة — قبل رسوم التوصيل والخدمة.'),
       ]),
       const SizedBox(height: 8),
       if (items.isEmpty) emptyState('مفيش مبيعات متسلمة للمتجر ده في الشهر ده'),
@@ -245,7 +246,7 @@ class _ReportsPageState extends State<ReportsPage> {
         Card(
           child: ListTile(
             dense: true,
-            leading: CircleAvatar(radius: 13, backgroundColor: i == 0 ? const Color(0xFFF08C00).withValues(alpha: 0.15) : kBrand.withValues(alpha: 0.08), child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: i == 0 ? const Color(0xFFF08C00) : kBrand))),
+            leading: CircleAvatar(radius: 13, backgroundColor: i == 0 ? kWarn.withValues(alpha: 0.15) : kBrand.withValues(alpha: 0.08), child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: i == 0 ? kWarn : kBrand))),
             title: Text(items[i]['variant'] == null || '${items[i]['variant']}'.isEmpty ? '${items[i]['name']}' : '${items[i]['name']} (${items[i]['variant']})'),
             subtitle: Text('${items[i]['qty']} قطعة في ${items[i]['orders']} طلب'),
             trailing: Text(money(items[i]['revenue']), style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -261,7 +262,7 @@ class _ReportsPageState extends State<ReportsPage> {
     return [
       if (cur != null)
         Wrap(spacing: 8, runSpacing: 8, children: [
-          StatCard(label: 'دخل ${kMonthsAr[DateTime.parse('${cur['month']}').month - 1]}', value: money(cur['total_income']), icon: Icons.trending_up, color: const Color(0xFF2F9E44), tip: 'دخل سحابة الحقيقي في الشهر: العمولات + رسوم الاشتراكات + رسوم توصيل سحابة + رسوم العميل.'),
+          StatCard(label: 'دخل ${kMonthsAr[DateTime.parse('${cur['month']}').month - 1]}', value: money(cur['total_income']), icon: Icons.trending_up, color: kSuccessDeep, tip: 'دخل سحابة الحقيقي في الشهر: العمولات + رسوم الاشتراكات + رسوم توصيل سحابة + رسوم العميل.'),
           if (prev != null)
             StatCard(label: 'دخل ${kMonthsAr[DateTime.parse('${prev['month']}').month - 1]}', value: money(prev['total_income']), icon: Icons.trending_flat, tip: 'الشهر اللي قبله بنفس القاعدة للمقارنة.'),
           StatCard(label: 'طلبات متسلمة', value: '${cur['delivered_orders']}', icon: Icons.receipt_long_outlined, tip: 'الطلبات المتسلمة في الشهر الحالي — أساس كل الأرقام المالية.'),
@@ -274,7 +275,7 @@ class _ReportsPageState extends State<ReportsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('${kMonthsAr[DateTime.parse('${m['month']}').month - 1]} ${DateTime.parse('${m['month']}').year}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-                Text(money(m['total_income']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2F9E44))),
+                Text(money(m['total_income']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kSuccessDeep)),
               ]),
               const Divider(height: 14),
               _row('العمولات', money(m['commission'])),
@@ -299,7 +300,7 @@ class _ReportsPageState extends State<ReportsPage> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         StatCard(label: 'طلبات الشهر', value: '$totalO', icon: Icons.receipt_long_outlined, tip: 'كل الطلبات اللي اتعملت في الشهر المعروض (بكل حالاتها).'),
         StatCard(label: 'ملغية', value: '$totalC', icon: Icons.cancel_outlined, color: Colors.red.shade700, tip: 'الطلبات اللي حالتها ملغي — من العميل أو المتجر أو انتهاء مهلة الدفع.'),
-        StatCard(label: 'نسبة الإلغاء', value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? const Color(0xFF2F9E44) : Colors.red.shade700, tip: 'الملغي من إجمالي طلبات الشهر بالظبط لرقمين عشريين.'),
+        StatCard(label: 'نسبة الإلغاء', value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : Colors.red.shade700, tip: 'الملغي من إجمالي طلبات الشهر بالظبط لرقمين عشريين.'),
       ]),
       const SizedBox(height: 8),
       if (rs.isEmpty) emptyState('مفيش طلبات في الشهر ده'),
@@ -317,10 +318,10 @@ class _ReportsPageState extends State<ReportsPage> {
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: (numOf(r['cancelled']) == 0 ? const Color(0xFF2F9E44) : Colors.red.shade700).withValues(alpha: 0.09),
+                color: (numOf(r['cancelled']) == 0 ? kSuccessDeep : Colors.red.shade700).withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text('${r['cancel_pct']}%', style: TextStyle(fontWeight: FontWeight.bold, color: numOf(r['cancelled']) == 0 ? const Color(0xFF2F9E44) : Colors.red.shade700)),
+              child: Text('${r['cancel_pct']}%', style: TextStyle(fontWeight: FontWeight.bold, color: numOf(r['cancelled']) == 0 ? kSuccessDeep : Colors.red.shade700)),
             ),
           ),
         ),
@@ -400,7 +401,7 @@ class _ReportsPageState extends State<ReportsPage> {
     final never = ss.where((s) => s['last_order_at'] == null).length;
     return [
       Wrap(spacing: 8, runSpacing: 8, children: [
-        StatCard(label: 'متاجر خاملة', value: '${ss.length}', icon: Icons.snooze_outlined, color: const Color(0xFFF08C00), tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من $_days يوم أو أكتر.'),
+        StatCard(label: 'متاجر خاملة', value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من $_days يوم أو أكتر.'),
         StatCard(label: 'من غير أي طلب خالص', value: '$never', icon: Icons.new_releases_outlined, color: Colors.red.shade700, tip: 'متاجر شغالة معمرها ما استلمت طلب — دي أولوية المتابعة.'),
       ]),
       const SizedBox(height: 8),
@@ -409,7 +410,7 @@ class _ReportsPageState extends State<ReportsPage> {
         Card(
           child: ListTile(
             dense: true,
-            leading: Icon(Icons.storefront_outlined, color: s['last_order_at'] == null ? Colors.red.shade700 : const Color(0xFFF08C00)),
+            leading: Icon(Icons.storefront_outlined, color: s['last_order_at'] == null ? Colors.red.shade700 : kWarn),
             title: Text('#${s['short_no']} ${s['name']}${s['branch_name'] != null ? ' - ${s['branch_name']}' : ''}'),
             subtitle: Text(s['last_order_at'] == null
                 ? 'معمرها ما استلمت طلب'

@@ -5,6 +5,7 @@ import '../../../core/core.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'blocked_phones.dart';
 import '../../couriers/presentation/courier_location.dart';
+import '../../../core/theme/app_colors.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -468,7 +469,7 @@ class _CourierBoxState extends State<_CourierBox> {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: kDangerSoft, borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.'),
                   const SizedBox(height: 6),
@@ -491,7 +492,7 @@ class _CourierBoxState extends State<_CourierBox> {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: kWarnSoft, borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('تغيير أكواد الطلب؟ الكود القديم هيتوقف فورًا، والمطعم هيشوف كود استلام جديد والعميل هيشوف كود تسليم جديد. لازم توصّل الكودين الجديدين لهم.'),
                   const SizedBox(height: 6),
@@ -507,7 +508,7 @@ class _CourierBoxState extends State<_CourierBox> {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: kSuccessSoft, borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('كود الاستلام للمطعم: ${_newCodes!['pickup_code']}   •   كود التسليم للعميل: ${_newCodes!['delivery_code']}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
