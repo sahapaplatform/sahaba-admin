@@ -116,9 +116,32 @@ class _CourierPayViewState extends State<_CourierPayView> {
         width: AppSizes.colMd,
         child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip),
       ),
+      // «رسم التوصيل»: قراءة بس. الرقم ده شرائح courier_pay اللي الأجر بيتحسب
+      // منها فعلًا، والخانة القديمة كانت بتكتب governorates.delivery_fee اللي
+      // مفيش دالة واحدة في الداتابيز بتقراه — يعني تعديل من غير أي أثر.
       SizedBox(
-        width: AppSizes.col,
-        child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip),
+        width: AppSizes.colMd,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(kCourierPayRealDeliveryFee,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                ),
+                infoTip(kCourierPayRealDeliveryFeeTip),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              r.df.text.trim().isEmpty ? '-' : '${r.df.text.trim()} ج.م',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
       SizedBox(
         width: AppSizes.col,

@@ -77,6 +77,10 @@ extension on _FormBodyState {
         value: s.showDeliveryToMerchant,
         onChanged: s.busy ? null : c.setShowDeliveryToMerchant,
       ),
+      Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Text(kShowDeliveryToMerchantAdminNote,
+              style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft))),
       _h(s.isPartner
           ? kPartnerTip
           : s.deliveryBy == 'sahaba'
@@ -104,10 +108,11 @@ extension on _FormBodyState {
                   fontWeight: FontWeight.w600,
                   color: pin == null ? kAmberInk : kInkSoft))),
       // الحقول التلاتة دي بتظهر للتاجر في تطبيقه لما show_delivery_to_merchant
-      // مفتوح. لما يكون مقفول، تطبيق التاجر مش بيشوفهم ولا بيقدر يعدّلهم (الـAPI
-      // بيرد 403 ADMIN_ONLY_FIELD)، فبنخفيهم هنا كمان بدل ما اللوحة تعرض حقول
-      // مش موجودة في التطبيق.
-      if (s.showDeliveryToMerchant) ...[
+      // مفتوح، والـAPI بيرد 403 ADMIN_ONLY_FIELD لما يكون مقفول. السويتش ده
+      // بيتحكم في تطبيق التاجر بس — الأدمن هو اللي بيضبط الأرقام دي، فبتظهر
+      // هنا في كل الحالات. (كانت متخبية ورا السويتش، فمتجر زي #11 كان الأدمن
+      // نفسه مش شايف الحقول اللي بيضبطها.)
+      ...[
         _sub(kDeliveryPriceAndRange),
         const Padding(
             padding: EdgeInsets.only(bottom: AppSpacing.md),

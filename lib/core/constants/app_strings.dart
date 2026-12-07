@@ -694,6 +694,8 @@ const kDeliveryMoment = 'لحظة التسليم';
 const kNoCourierYet = 'لسه مفيش مندوب';
 const kPickupFeeTip = 'مبلغ ثابت عن الاستلام من المتجر.';
 const kDeliveryFeeTip = 'مبلغ ثابت عن التوصيل للعميل. مبيتدفعش في الطلب الفاشل بعد الاستلام.';
+const kCourierPayRealDeliveryFee = 'رسم التوصيل (قراءة بس)';
+const kCourierPayRealDeliveryFeeTip = 'الرقم ده من شرائح courier_pay اللي أجر المندوب بيتحسب منها فعلًا. مش بيتعدّل من هنا. الخانة القديمة كانت بتكتب governorates.delivery_fee، ومفيش أي دالة في الداتابيز بتقرا العمود ده، فالتعديل مكانش بيعمل أي حاجة.';
 const kOrderFee = 'سعر الأوردر (جنيه)';
 const kOrderFeeTip = 'مبلغ ثابت عن كل أوردر مسلّم، زيادة على سعر المسافة والاستلام والتسليم. صفر = مفيش زيادة.';
 const kAvailable = 'متاح';
@@ -1330,6 +1332,7 @@ const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس
 // ===== restaurants: show_delivery_to_merchant =====
 const kShowDeliveryToMerchant = 'حقول التوصيل ظاهرة للتاجر';
 const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيعرض الرسم الثابت وسعر الكيلو وأقصى مسافة ويقدر يعدّلهم. مقفول = مش بيشوفهم ولا بيقدر يعدّلهم (بيرد 403)، والتعديل من اللوحة هنا بس.';
+const kShowDeliveryToMerchantAdminNote = 'السويتش ده بيتحكم في تطبيق التاجر بس: مقفول = التاجر مش شايف حقول التوصيل ومش بيقدر يعدّلها. حقول السعر تحت ظاهرة هنا في لوحة الأدمن في كل الحالات، لأنك اللي بتضبطها.';
 
 // ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
 const kNavFinancialSettings = 'الإعدادات المالية';

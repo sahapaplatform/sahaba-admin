@@ -73,13 +73,13 @@ void main() {
     await _pump(tester);
     // صف افتراضي + صف محافظة = خانتين لسعر الأوردر.
     expect(find.text(kOrderFee), findsNWidgets(2));
-    // ٥ خانات لكل صف.
-    expect(find.byType(TextField), findsNWidgets(10));
+    // ٤ خانات لكل صف — «رسم التوصيل» بقى قراءة بس (شرائح courier_pay).
+    expect(find.byType(TextField), findsNWidgets(8));
     final fees = tester
         .widgetList<TextField>(find.byType(TextField))
         .map((f) => f.controller!.text)
         .toList();
-    expect(fees, ['3', '5', '4', '7', '0', '3.5', '6', '4.5', '8', '2.5']);
+    expect(fees, ['3', '5', '4', '0', '3.5', '6', '4.5', '2.5']);
   });
 
   testWidgets('سعر الأوردر بيتبعت في الـPUT، والصفر بيتحفظ زي أي رقم', (tester) async {
@@ -100,13 +100,13 @@ void main() {
 
   testWidgets('سعر الأوردر المعدّل بيتحفظ، وفاضي بيمنع الحفظ', (tester) async {
     final repo = await _pump(tester);
-    // خانة سعر الأوردر بتاعة الصف الافتراضي هى الخامسة.
-    await tester.enterText(find.byType(TextField).at(4), '12.5');
+    // خانة سعر الأوردر بتاعة الصف الافتراضي هى الرابعة.
+    await tester.enterText(find.byType(TextField).at(3), '12.5');
     await tester.tap(find.byType(FilledButton).first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(repo.saves.single.pay['order_fee'], '12.5');
 
-    await tester.enterText(find.byType(TextField).at(4), '');
+    await tester.enterText(find.byType(TextField).at(3), '');
     await tester.tap(find.byType(FilledButton).first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(repo.saves.length, 1);
