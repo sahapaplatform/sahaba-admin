@@ -1260,3 +1260,14 @@ const kReviewScopeAllStores = 'على كل المتاجر';
 const kRefundsTotal = 'إجمالي المستردات';
 const kLedgerBalancesScope = 'الصناديق دي من غير الطلب المفتوح (لو فيه)';
 const kLedgerEntriesLimit = 'الحركات تحت: آخر ١٠٠ حركة';
+
+// ---- استثناءات أجر المندوب في الحالات غير الناجحة (courier_pay_exception:*) ----
+const kCourierPayExceptionTitle = 'الحالات غير الناجحة (استثناءات)';
+const kCourierPayExceptionTip = 'ده أجر المندوب لما الطلب مايكملش: فشل بعد الاستلام، أو إلغاء بعد الإسناد، أو فشل قبل الاستلام. الأرقام دي منفصلة تمامًا عن سعر التوصيل اللي العميل بيدفعه، ومفيش أي مقارنة بينهم.';
+const kCourierPayExceptionDefault = 'الافتراضي لكل المحافظات';
+const kCourierPayExceptionInherit = 'أي محافظة ملهاش استثناء خاص بيها واخدة الافتراضي ده.';
+const kCourierPayExceptionEmpty = 'الـAPI لسه مش بيرجّع مفاتيح الاستثناءات، فمفيش أرقام تتعرض هنا.';
+const kCourierPayExceptionPickupKm = 'كيلو الاستلام';
+const kCourierPayExceptionPickupFee = 'رسم الاستلام';
+const kCourierPayExceptionOutboundKm = 'كيلو الخروج للعميل';
+const kCourierPayExceptionReturnKm = 'كيلو الرجوع';

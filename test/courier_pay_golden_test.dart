@@ -20,6 +20,13 @@ class _FakeRepo implements CourierPayRepo {
             pay: {'per_km_pickup': '3.5', 'pickup_fee': '6', 'per_km_delivery': '4.5', 'delivery_fee': '8'},
           ),
         ],
+        exDef: {
+          'per_km_pickup': '2',
+          'pickup_fee': '5',
+          'per_km_outbound': '4',
+          'per_km_return': '4',
+        },
+        exRows: <int, Map<String, String>>{},
       );
 
   @override

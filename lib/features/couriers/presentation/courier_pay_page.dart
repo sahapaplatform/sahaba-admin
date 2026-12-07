@@ -122,6 +122,66 @@ class _CourierPayViewState extends State<_CourierPayView> {
     ],
   );
 
+
+  /// استثناءات الحالات غير الناجحة — أرقام مستقلة تمامًا عن سعر التوصيل،
+  /// ومفيش أي مقارنة بينهم (قرار أحمد 2026-12-06). بتتعرض للقراءة بس لحد ما
+  /// `PUT admin/courier-pay` يقبل مفاتيح `courier_pay_exception:*`.
+  Widget _exceptionCard(CourierPayData d) {
+    String line(Map<String, String> r) => [
+      '$kCourierPayExceptionPickupKm: ${r['per_km_pickup'] ?? '-'}',
+      '$kCourierPayExceptionPickupFee: ${r['pickup_fee'] ?? '-'}',
+      '$kCourierPayExceptionOutboundKm: ${r['per_km_outbound'] ?? '-'}',
+      '$kCourierPayExceptionReturnKm: ${r['per_km_return'] ?? '-'}',
+    ].join('  •  ');
+    final govName = {
+      for (final g in d.govs) if (g['id'] is int) g['id'] as int: '${g['name_ar'] ?? g['id']}',
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  kCourierPayExceptionTitle,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: AppText.sizeLg,
+                  ),
+                ),
+                infoTip(kCourierPayExceptionTip),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (d.exDef.isEmpty && d.exRows.isEmpty)
+              Text(
+                kCourierPayExceptionEmpty,
+                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+              )
+            else ...[
+              Text(
+                '$kCourierPayExceptionDefault: ${line(d.exDef)}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                kCourierPayExceptionInherit,
+                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+              ),
+              for (final e in d.exRows.entries)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text('${govName[e.key] ?? e.key}: ${line(e.value)}'),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _card(
     String title,
     Widget head,
@@ -246,6 +306,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
                       onSave: () => _save(0, null, _def!),
                     ),
                     for (final r in d.rows) _govCard(r, d, s.busy),
+                    _exceptionCard(d),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                       child: Align(
