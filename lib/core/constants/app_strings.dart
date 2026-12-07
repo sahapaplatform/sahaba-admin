@@ -1441,6 +1441,7 @@ const kDeliveryNumbersDeliveryFee = 'رسم التسليم';
 const kDeliveryNumbersPickupKm = 'كم للاستلام';
 const kDeliveryNumbersDeliveryKm = 'كم للتسليم';
 const kDeliveryNumbersPartsMissing = 'أجزاء الأجر مش راجعة من السيرفر';
+const kDeliveryNumbersNoPayYet = 'لسه مفيش أجر — الأوردر مش مسلّم';
 const kDeliveryNumbersCommission = 'عمولة';
 const kDeliveryNumbersPlatformDiscount = 'خصم المنصة';
 const kDeliveryNumbersKmMissing = 'كيلومترات ناقصة — الأجر اتحسب بمسافة بديلة';

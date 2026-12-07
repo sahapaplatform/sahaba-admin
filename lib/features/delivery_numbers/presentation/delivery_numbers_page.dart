@@ -120,6 +120,16 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       );
 
   // ===== بالمحافظة =====
+  /// فيه أجر محسوب للأوردر؟ (الأوردر اللي لسه مش مسلّم مفيش له أجر.)
+  bool _hasPay(Map<String, dynamic> r) =>
+      r['courier_pay'] != null ||
+      _hasParts(r['parts'] is Map ? Map<String, dynamic>.from(r['parts'] as Map) : null);
+
+  bool _hasParts(Map<String, dynamic>? p) =>
+      p != null && (p['order_fee'] != null || p['pickup_fee'] != null || p['delivery_fee'] != null);
+
+  String _km(dynamic v) => v == null ? '-' : '$v';
+
   /// الأوردر اتحسب قبل تصحيح البيانات؟ السيرفر ممكن يقولها صريح لكل صف
   /// (`pricing_before_fix`)، وإلا بنقارن وقت الأوردر بوقت التصحيح.
   bool _beforeFix(DeliveryNumbersData page, Map<String, dynamic> r) {
@@ -182,15 +192,19 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       const SizedBox(width: AppSpacing.md),
       Expanded(
         child: _block(kDeliveryNumbersCourierPay, [
-          (kDeliveryNumbersTotal, money(r['courier_pay'])),
-          if (parts != null) ...[
-            (kDeliveryNumbersOrderFee, money(parts['order_fee'])),
-            (kDeliveryNumbersPickupFee, money(parts['pickup_fee'])),
-            (kDeliveryNumbersDeliveryFee, money(parts['delivery_fee'])),
-            (kDeliveryNumbersPickupKm, '${parts['pickup_km'] ?? '-'}'),
-            (kDeliveryNumbersDeliveryKm, '${parts['delivery_km'] ?? '-'}'),
-          ] else
-            (kDeliveryNumbersPartsMissing, ''),
+          // الأوردر اللي لسه مش مسلّم ملهوش أجر محسوب — بنقولها، مش صفر.
+          if (!_hasPay(r)) (kDeliveryNumbersNoPayYet, '')
+          else ...[
+            (kDeliveryNumbersTotal, money(r['courier_pay'])),
+            if (_hasParts(parts)) ...[
+              (kDeliveryNumbersOrderFee, money(parts!['order_fee'])),
+              (kDeliveryNumbersPickupFee, money(parts['pickup_fee'])),
+              (kDeliveryNumbersDeliveryFee, money(parts['delivery_fee'])),
+              (kDeliveryNumbersPickupKm, _km(parts['pickup_km'])),
+              (kDeliveryNumbersDeliveryKm, _km(parts['delivery_km'])),
+            ] else
+              (kDeliveryNumbersPartsMissing, ''),
+          ],
         ]),
       ),
       const SizedBox(width: AppSpacing.md),

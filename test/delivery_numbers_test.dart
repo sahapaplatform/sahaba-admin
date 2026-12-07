@@ -80,4 +80,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(kDeliveryNumbersKmMissing), findsOneWidget);
   });
+
+  testWidgets('الأوردر اللي لسه مش مسلّم بيقول «لسه مفيش أجر» مش صفر', (tester) async {
+    final undelivered = _row()
+      ..['status'] = 'pending'
+      ..['collected_delivery'] = null
+      ..['collected_service'] = null
+      ..['courier_pay'] = null
+      ..['parts'] = {
+        'order_fee': null,
+        'pickup_fee': null,
+        'delivery_fee': null,
+        'pickup_km': null,
+        'delivery_km': null,
+      };
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: DeliveryNumbersPage(repo: _FakeRepo([undelivered])))));
+    await tester.pumpAndSettle();
+    expect(find.text(kDeliveryNumbersNoPayYet), findsOneWidget);
+    expect(find.text(kDeliveryNumbersPartsMissing), findsNothing);
+    expect(find.text(kDeliveryNumbersTotal), findsNothing);
+  });
 }
