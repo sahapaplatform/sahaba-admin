@@ -148,6 +148,45 @@ class PlatformIncomeReport extends StatelessWidget {
                             '${m['delivered_orders']}',
                             color: Colors.black54,
                           ),
+                          const Divider(height: 18),
+                          // استردادات الشهر بمصدرها: اللي اتحمّله المتجر واللي اتحمّلته سحابة.
+                          _row(
+                            'استردادات (إجمالي)',
+                            money(m['refunds_total']),
+                            color: Colors.black54,
+                          ),
+                          _row(
+                            'منها على المتاجر',
+                            money(m['refunds_store']),
+                            color: Colors.black54,
+                          ),
+                          _row(
+                            'منها على سحابة',
+                            money(m['refunds_sahaba']),
+                            color: Colors.black54,
+                          ),
+                          const Divider(height: 18),
+                          // أجر رحلات الإلغاء: مين اتحمّله — من غير أي سطر «صافي».
+                          _row(
+                            'رحلات إلغاء (إجمالي)',
+                            money(m['cancel_trips_total']),
+                            color: Colors.black54,
+                          ),
+                          _row(
+                            'على المتجر',
+                            money(m['cancel_trips_store']),
+                            color: Colors.black54,
+                          ),
+                          _row(
+                            'على العميل',
+                            money(m['cancel_trips_customer']),
+                            color: Colors.black54,
+                          ),
+                          _row(
+                            'على سحابة',
+                            money(m['cancel_trips_sahaba']),
+                            color: Colors.black54,
+                          ),
                         ],
                       ),
                     ),
