@@ -1,0 +1,98 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sahaba_admin/core/constants/app_strings.dart';
+import 'package:sahaba_admin/features/financial_settings/domain/financial_settings.dart';
+
+/// الشاشة دي قراءة بس: القيم بتتنسّق بـmoney()، وكل صف بيقول مفتاحه ومين بيملكه،
+/// والمفتاح اللي مفيش شاشة بتحرره بيتقال عليه صريح.
+void main() {
+  final vals = <String, String>{
+    'fees.customer_pct': '2',
+    'fees.customer_fixed': '3',
+    'fees.gateway_pct': '3',
+    'fees.gateway_fixed': '3',
+    'tax.default_pct': '0',
+    'ads.daily_price': '15',
+    'ads.all_daily_price': '40',
+    'ads.min_days': '3',
+    'ads.block_title': 'مطاعم مميزة',
+    'customer_delivery_max_km': '15',
+    'customer_delivery:default': '{"base":15,"per_km":3}',
+    'customer_delivery:1': '{"base":10,"per_km":3}',
+    'courier_pay_max_km': '15',
+    'courier_pay_missing_km': '3',
+    'courier_pay:default': '{"pickup_fee":5,"per_km_pickup":2,"per_km_delivery":2,"delivery_fee":18}',
+    'merchant_debt_cap': '500',
+    'subscription_grace_days': '7',
+  };
+  final govs = <Map<String, dynamic>>[
+    {'id': 1, 'name_ar': 'القاهرة'},
+    {'id': 2, 'name_ar': 'الجيزة'},
+  ];
+
+  FinRow rowOf(FinancialSettingsSnapshot s, String key) =>
+      s.sections.expand((x) => x.rows).firstWhere((r) => r.key == key);
+
+  test('كل رقم بيتنسّق بـmoney() وبيقول مفتاحه', () {
+    final s = buildFinancialSettings(vals, govs);
+    expect(rowOf(s, 'fees.customer_fixed').value, '3 ج.م');
+    expect(rowOf(s, 'fees.customer_pct').value, '2%');
+    expect(rowOf(s, 'ads.all_daily_price').value, '40 ج.م');
+    expect(rowOf(s, 'ads.min_days').value, '3 يوم');
+    expect(rowOf(s, 'subscription_grace_days').value, '7 يوم');
+    expect(rowOf(s, 'customer_delivery_max_km').value, '15 كم');
+  });
+
+  test('المفتاح اللي مفيش شاشة بتحرره بيتقال عليه صريح ومفيش له زرار تعديل', () {
+    final s = buildFinancialSettings(vals, govs);
+    for (final k in ['ads.daily_price', 'ads.min_days', 'ads.block_title']) {
+      final r = rowOf(s, k);
+      expect(r.ownerPath, isNull, reason: k);
+      expect(r.note, kFinNoEditor, reason: k);
+    }
+    for (final k in ['courier_pay_max_km', 'courier_pay_missing_km']) {
+      final r = rowOf(s, k);
+      expect(r.ownerPath, isNull, reason: k);
+      expect(r.note, kFinNoWritePath, reason: k);
+    }
+    expect(rowOf(s, 'ads.all_daily_price').ownerPath, 'ads-prices');
+    expect(rowOf(s, 'fees.customer_pct').ownerPath, 'settings');
+  });
+
+  test('محافظة من غير مفتاح خاص بتظهر بالقيمة الافتراضية ومكتوب إنها وراثة', () {
+    final s = buildFinancialSettings(vals, govs);
+    final cairo = rowOf(s, 'customer_delivery:1');
+    final giza = rowOf(s, 'customer_delivery:2');
+    expect(cairo.value, '10 ج.م + 3 ج.م/كم');
+    expect(cairo.note, isNull);
+    expect(giza.value, cairo.value.replaceFirst('10 ج.م', '15 ج.م'));
+    expect(giza.note, kFinInheritsDefault);
+  });
+
+  test('أجر المندوب أربع أجزاء، ومفيش أي جمع أو فرق مع سعر العميل', () {
+    final s = buildFinancialSettings(vals, govs);
+    final pay = rowOf(s, 'courier_pay:1');
+    expect(pay.value, contains('5 ج.م'));
+    expect(pay.value, contains('18 ج.م'));
+    expect(pay.value, contains(kFinPayDeliveryFee));
+    for (final r in s.sections.expand((x) => x.rows)) {
+      expect(r.value, isNot(contains('فرق')));
+      expect(r.value, isNot(contains('صافي')));
+      expect(r.value, isNot(contains('ربح')));
+    }
+  });
+
+  test('الشاشة مفيش فيها أي كتابة: مفيش put/del/post على الـAPI', () {
+    final offenders = <String>[];
+    final dir = Directory('lib/features/financial_settings');
+    for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final text = f.readAsStringSync();
+      for (final bad in ['Api.i.put', 'Api.i.del', 'Api.i.post', '.put(']) {
+        if (text.contains(bad)) offenders.add('${f.path}: $bad');
+      }
+    }
+    expect(offenders, isEmpty, reason: 'الإعدادات المالية قراءة بس — أي كتابة لازم تروح لشاشة المفتاح:\n${offenders.join('\n')}');
+  });
+}
