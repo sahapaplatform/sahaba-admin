@@ -30,7 +30,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  # الودجت المشتركة مع لوحة التاجر — مستودع واحد، مفيش نسخة محلية.
+  sahaba_ui:
+    git:
+      url: https://github.com/sahapaplatform/sahaba-ui.git
+      ref: v0.2.1
+  material_ui: 1.11.1
   # بديل GlobalCupertinoLocalizations اللى بقى deprecated فى flutter_localizations.
   cupertino_ui: ^1.1.7
   http: ^1.6.0
