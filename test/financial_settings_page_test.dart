@@ -102,7 +102,8 @@ void main() {
     final repo = FakeFinancialSettingsRepo(buildFinancialSettings(_vals, _govs));
     await _open(tester, repo);
 
-    await tester.tap(find.text('$kEdit · $kNavCustomerFees').first);
+    // مجموعة «رسوم العميل» عنوانها هو نفس اسم الشاشة المالكة، فالزرار «تعديل» بس.
+    await tester.tap(find.text(kEdit).first);
     await tester.pump();
     expect(opened, ['settings']);
 

@@ -83,7 +83,11 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
               if (sec.ownerPath != null)
                 TextButton(
                   onPressed: () => widget.onOpen(sec.ownerPath!),
-                  child: Text('$kEdit · ${_ownerName(sec.ownerPath!)}'),
+                  // اسم الشاشة المالكة بيتكتب بس لما يختلف عن عنوان المجموعة،
+                  // عشان ما نكررش نفس العنوان مرتين في نفس الكارت.
+                  child: Text(_ownerName(sec.ownerPath!) == sec.title
+                      ? kEdit
+                      : '$kEdit · ${_ownerName(sec.ownerPath!)}'),
                 ),
             ]),
             const SizedBox(height: AppSpacing.xs),

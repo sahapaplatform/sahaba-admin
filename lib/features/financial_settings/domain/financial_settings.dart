@@ -175,7 +175,7 @@ String _cdRate(Map<String, String> m) {
 String _payRate(Map<String, String> m) {
   if (m.isEmpty) return kFinDash;
   return '$kFinPayPickup ${_egp(m['pickup_fee'] ?? '')} · '
-      '${_rate(m['per_km_pickup'] ?? '')} $kFinPayPickupPerKm · '
-      '${_rate(m['per_km_delivery'] ?? '')} $kFinPayDeliveryPerKm · '
+      '$kFinPayPickupPerKm ${_rate(m['per_km_pickup'] ?? '')} · '
+      '$kFinPayDeliveryPerKm ${_rate(m['per_km_delivery'] ?? '')} · '
       '$kFinPayDeliveryFee ${_egp(m['delivery_fee'] ?? '')}';
 }
