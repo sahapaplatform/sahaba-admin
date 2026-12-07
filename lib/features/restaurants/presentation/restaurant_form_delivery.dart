@@ -90,6 +90,15 @@ extension on _FormBodyState {
           padding: EdgeInsets.only(bottom: AppSpacing.md),
           child: Text(kDeliveryPriceByGovernorate,
               style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, fontWeight: FontWeight.w600, color: kInkSoft))),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child: _f(kStoreFixedFeeLabel, _feeBase, kStoreFixedFeeTip,
+                kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+            child: _f(kStorePerKmLabel, _feePerKm, kStorePerKmTip,
+                kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
+      ]),
       _f(kStoreMaxKmLabel, _maxKm, kStoreMaxKmTip, kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
       Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
