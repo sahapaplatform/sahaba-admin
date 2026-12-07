@@ -258,7 +258,9 @@ child: TextField(
                     (r['delivery_fee_resolved'] == null ||
                             r['gov_unresolved'] == true)
                         ? kDeliveryPriceGovernorateMissing
-                        : 'سعر التوصيل حسب محافظة المتجر: ${money(r['delivery_fee_resolved'])}',
+                        : 'سعر التوصيل حسب محافظة المتجر: '
+                              '${money(r['delivery_fee_resolved'])}'
+                              '${_perKmSuffix(r)}',
                     color:
                         (r['delivery_fee_resolved'] == null ||
                             r['gov_unresolved'] == true)
@@ -484,4 +486,14 @@ class _AdsStateLineState extends State<AdsStateLine> {
       ),
     );
   }
+}
+
+/// سعر الكيلو اللي بيتحسب على العميل: من تفصيل التسعير اللي الـAPI بيرجّعه،
+/// ولو مش موجود نرجع لسعر الكيلو المخزّن على المتجر. صفر = مفيش سطر زيادة.
+String _perKmSuffix(Map<String, dynamic> r) {
+  final p = r['delivery_pricing'];
+  final perKm = p is Map
+      ? numOf(p['per_km'] ?? r['delivery_per_km'])
+      : numOf(r['delivery_per_km']);
+  return perKm > 0 ? ' + ${money(perKm)} لكل كيلومتر' : '';
 }
