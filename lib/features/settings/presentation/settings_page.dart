@@ -45,6 +45,10 @@ class _SettingsViewState extends State<_SettingsView> {
   final _offerSecs = TextEditingController();
   final _locSecs = TextEditingController();
   final _support = TextEditingController();
+  final _taxPct = TextEditingController();
+  final _accept = TextEditingController();
+  final _grace = TextEditingController();
+  final _debtCap = TextEditingController();
 
   /// controllers الصفوف، مربوطة بـid الصف فى الحالة (مش بالترتيب) عشان
   /// حذف صف من النص ما يلبّسش نص صف على صف تانى.
@@ -60,6 +64,10 @@ class _SettingsViewState extends State<_SettingsView> {
     _offerSecs.dispose();
     _locSecs.dispose();
     _support.dispose();
+    _taxPct.dispose();
+    _accept.dispose();
+    _grace.dispose();
+    _debtCap.dispose();
     for (final r in _rows.values) {
       r.dispose();
     }
@@ -71,12 +79,18 @@ class _SettingsViewState extends State<_SettingsView> {
     if (_seeded || s.vals == null) return;
     _seeded = true;
     final vals = s.vals!;
-    _custPct.text = vals['fees.customer_pct'] ?? '2';
-    _custFixed.text = vals['fees.customer_fixed'] ?? '3';
-    _gwPct.text = vals['fees.gateway_pct'] ?? '2.75';
-    _gwFixed.text = vals['fees.gateway_fixed'] ?? '3';
-    _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
-    _locSecs.text = vals['courier.location_seconds'] ?? '45';
+    // مفيش رقم افتراضى مكتوب فى الكود: القيمة من platform_settings بس.
+    // لو المفتاح مش موجود الحقل بيفضل فاضى، والفاضى مش بيتحفظ.
+    _custPct.text = vals['fees.customer_pct'] ?? '';
+    _custFixed.text = vals['fees.customer_fixed'] ?? '';
+    _gwPct.text = vals['fees.gateway_pct'] ?? '';
+    _gwFixed.text = vals['fees.gateway_fixed'] ?? '';
+    _offerSecs.text = vals['courier.offer_seconds'] ?? '';
+    _locSecs.text = vals['courier.location_seconds'] ?? '';
+    _taxPct.text = vals['tax.default_pct'] ?? '';
+    _accept.text = vals['order_accept_minutes'] ?? '';
+    _grace.text = vals['subscription_grace_days'] ?? '';
+    _debtCap.text = vals['merchant_debt_cap'] ?? '';
     // القيمة بتتخزن نص في platform_settings؛ لو اتكتبت مرة كـ JSON string بترجع بين علامات تنصيص،
     // والتحقق بيرفضها فيبقى الحفظ كله فاشل. بنشيل كل حاجة غير الأرقام وقت التحميل.
     _support.text = (vals['support_whatsapp'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
@@ -105,6 +119,10 @@ class _SettingsViewState extends State<_SettingsView> {
         offerSecs: _offerSecs.text,
         locSecs: _locSecs.text,
         support: _support.text,
+        taxPct: _taxPct.text,
+        acceptMinutes: _accept.text,
+        graceDays: _grace.text,
+        debtCap: _debtCap.text,
         rows: [
           for (final d in s.rows)
             (govId: d.govId, pct: _rows[d.id]!.pct.text, fixed: _rows[d.id]!.fixed.text)
@@ -121,9 +139,16 @@ class _SettingsViewState extends State<_SettingsView> {
       return;
     }
     try {
-      await c.save(inputs);
+      final rejected = await c.save(inputs);
       if (!context.mounted) return;
-      toast(context, kSettingsSaved);
+      // نعيد التهيئة من القيم اللى السيرفر رجّعها بعد الحفظ: الشاشة بتعرض
+      // الحقيقة مش اللى اتكتب فى الحقل.
+      setState(() => _seeded = false);
+      if (rejected.isEmpty) {
+        toast(context, kSettingsSaved);
+      } else {
+        toast(context, '$kSettingsKeysRejected${rejected.join('، ')}', error: true);
+      }
     } catch (e) {
       if (!context.mounted) return;
       toast(context, errText(e), error: true);
@@ -217,6 +242,11 @@ class _SettingsViewState extends State<_SettingsView> {
                     ],
                   ),
                   _card(
+                    kSettingsTaxTitle,
+                    kSettingsTaxTip,
+                    [numField(_taxPct, kSettingsTaxLabel)],
+                  ),
+                  _card(
                     kSettingsPerGovernorateFees,
                     kSettingsPerGovernorateTip,
                     [
@@ -239,6 +269,22 @@ class _SettingsViewState extends State<_SettingsView> {
                     [numField(_locSecs, kSettingsLocationIntervalLabel)],
                   ),
                   _card(
+                    kSettingsAcceptTitle,
+                    kSettingsAcceptTip,
+                    [numField(_accept, kSettingsAcceptLabel)],
+                  ),
+                  _card(
+                    kSettingsSubsTitle,
+                    kSettingsSubsTip,
+                    [
+                      Row(children: [
+                        Expanded(child: numField(_grace, kSettingsGraceLabel)),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: numField(_debtCap, kSettingsDebtCapLabel)),
+                      ]),
+                    ],
+                  ),
+                  _card(
                     kSettingsCourierSupportPhone,
                     kSettingsSupportPhoneTip,
                     [
@@ -249,6 +295,8 @@ class _SettingsViewState extends State<_SettingsView> {
                           decoration: const InputDecoration(labelText: kSettingsSupportPhoneHint)),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(kSettingsEmptyNotSaved, style: const TextStyle(fontSize: AppText.sizeSm)),
                   const SizedBox(height: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: s.busy ? null : () => _save(context, s),

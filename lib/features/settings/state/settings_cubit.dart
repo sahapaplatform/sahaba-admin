@@ -11,6 +11,10 @@ import '../../../core/network/api.dart';
 // المحافظات، وحالة الحفظ. النصوص اللى بيكتبها الأدمن بتفضل فى
 // TextEditingController جوه الشاشة (زى الأول)، والكيوبت بيستقبلها وقت
 // التحقق والحفظ. التحقق وقاعدة "الافتراضى العام + تجاوز لكل محافظة" هنا.
+//
+// الحقول المالية كلها بتتقرا من `platform_settings` عن طريق `admin/settings`
+// ومفيش رقم مالى مكتوب فى الكود كافتراضى: لو المفتاح مش موجود فى السيرفر
+// الحقل بيفضل فاضى، والفاضى مش بيتحفظ (يعنى مش بيكتب قيمة من دماغه).
 
 /// صف تجاوز لمحافظة: المحافظة المختارة + القيم الابتدائية اللى اتقرت من
 /// السيرفر. الكتابة بعد كده بتفضل فى الـcontrollers جوه الشاشة.
@@ -38,6 +42,10 @@ class SettingsInputs {
     required this.locSecs,
     required this.support,
     required this.rows,
+    this.taxPct = '',
+    this.acceptMinutes = '',
+    this.graceDays = '',
+    this.debtCap = '',
   });
 
   final String custPct;
@@ -48,6 +56,18 @@ class SettingsInputs {
   final String locSecs;
   final String support;
   final List<({int? govId, String pct, String fixed})> rows;
+
+  /// tax.default_pct — نسبة الضريبة الافتراضية.
+  final String taxPct;
+
+  /// order_accept_minutes — نافذة قبول المتجر للطلب.
+  final String acceptMinutes;
+
+  /// subscription_grace_days — أيام السماح الافتراضية للاشتراك.
+  final String graceDays;
+
+  /// merchant_debt_cap — سقف مديونية المتجر.
+  final String debtCap;
 }
 
 class SettingsState extends Equatable {
@@ -134,10 +154,11 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   /// بيرجع مفتاح رسالة الخطأ، أو null لو كل القيم سليمة.
   String? validate(SettingsInputs i) {
-    if (!_validNum(i.custPct.trim()) || !_validNum(i.custFixed.trim())) {
+    // الفاضى معناه "مش بغيّره" — مش رقم غلط. الرقم اللى مكتوب لازم يكون سليم.
+    if (!_validOrEmpty(i.custPct) || !_validOrEmpty(i.custFixed)) {
       return kSettingsNumbersInvalid;
     }
-    if (!_validNum(i.gwPct.trim()) || !_validNum(i.gwFixed.trim())) {
+    if (!_validOrEmpty(i.gwPct) || !_validOrEmpty(i.gwFixed)) {
       return kSettingsGatewayFeeInvalid;
     }
     final secs = int.tryParse(i.offerSecs.trim());
@@ -146,6 +167,21 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (locSecs == null || locSecs < 15 || locSecs > 300) return kSettingsLocationIntervalInvalid;
     final sup = i.support.trim().replaceAll(RegExp(r'[\s+]'), '');
     if (sup.isNotEmpty && !RegExp(r'^\d{10,15}$').hasMatch(sup)) return kSettingsSupportPhoneInvalid;
+    if (i.taxPct.trim().isNotEmpty) {
+      final t = num.tryParse(i.taxPct.trim());
+      if (t == null || t < 0 || t > 100) return kSettingsTaxInvalid;
+    }
+    if (i.acceptMinutes.trim().isNotEmpty) {
+      final a = int.tryParse(i.acceptMinutes.trim());
+      if (a == null || a < 1 || a > 120) return kSettingsAcceptMinutesInvalid;
+    }
+    if (i.graceDays.trim().isNotEmpty) {
+      final g = int.tryParse(i.graceDays.trim());
+      if (g == null || g < 0 || g > 90) return kSettingsGraceDaysInvalid;
+    }
+    if (i.debtCap.trim().isNotEmpty && !_validNum(i.debtCap.trim())) {
+      return kSettingsDebtCapInvalid;
+    }
     final seen = <int>{};
     for (final r in i.rows) {
       if (r.govId == null || !_validNum(r.pct.trim()) || !_validNum(r.fixed.trim())) {
@@ -156,28 +192,75 @@ class SettingsCubit extends Cubit<SettingsState> {
     return null;
   }
 
-  /// الحفظ. بيرجع بعد ما السيرفر يرد؛ الشاشة هى اللى بتعرض الرسالة.
-  Future<void> save(SettingsInputs i) async {
-    if (state.busy) return;
+  /// الحفظ. بيرجع مفاتيح السيرفر ما حفظهاش (فاضية = كله اتحفظ).
+  ///
+  /// بعد الـPUT بنقرا الإعدادات تانى من السيرفر ونقارن: الـAPI بيرشّح أي
+  /// مفتاح مش فى قائمة المسموح بـ**سكوت** (بدون خطأ)، فلو مش بنقارن الحفظ
+  /// بيبان ناجح وهو ماحفظش حاجة. القراءة التانية كمان بتخلّى الشاشة تعرض
+  /// القيمة اللى السيرفر شايفها فوراً.
+  Future<List<String>> save(SettingsInputs i) async {
+    if (state.busy) return const [];
     emit(state.copyWith(busy: true));
     try {
+      final body = <String, dynamic>{};
+      void put(String k, String v) {
+        final t = v.trim();
+        if (t.isNotEmpty) body[k] = t;
+      }
+
+      // مفاتيح الأعداد الصحيحة: الفاضى مش بيتبعت (مش بنبعت "null").
+      void putInt(String k, String v) {
+        final n = int.tryParse(v.trim());
+        if (n != null) body[k] = '$n';
+      }
+
       final byGov = {
         for (final r in i.rows) '${r.govId}': {'pct': r.pct.trim(), 'fixed': r.fixed.trim()},
       };
-      await Api.i.put('settings', {
-        'fees.customer_pct': i.custPct.trim(),
-        'fees.customer_fixed': i.custFixed.trim(),
-        'fees.gateway_pct': i.gwPct.trim(),
-        'fees.gateway_fixed': i.gwFixed.trim(),
-        'fees.customer_by_gov': jsonEncode(byGov),
-        'courier.offer_seconds': '${int.tryParse(i.offerSecs.trim())}',
-        'courier.location_seconds': '${int.tryParse(i.locSecs.trim())}',
-        'support_whatsapp': i.support.trim(),
-      });
+      put('fees.customer_pct', i.custPct);
+      put('fees.customer_fixed', i.custFixed);
+      put('fees.gateway_pct', i.gwPct);
+      put('fees.gateway_fixed', i.gwFixed);
+      // JSON مش رقم: بيتخزن كنص، ودايماً بنبعته (فاضى = مسح كل التجاوزات).
+      body['fees.customer_by_gov'] = jsonEncode(byGov);
+      putInt('courier.offer_seconds', i.offerSecs);
+      putInt('courier.location_seconds', i.locSecs);
+      put('support_whatsapp', i.support.trim().replaceAll(RegExp(r'[\s+]'), ''));
+      put('tax.default_pct', i.taxPct);
+      putInt('order_accept_minutes', i.acceptMinutes);
+      putInt('subscription_grace_days', i.graceDays);
+      put('merchant_debt_cap', i.debtCap);
+
+      if (body.isEmpty) return const [];
+      await Api.i.put('settings', body);
+      final fresh = await _readVals();
+      final rejected = <String>[
+        for (final e in body.entries)
+          if (!_same(e.key, '${e.value}', fresh[e.key] ?? '')) e.key
+      ];
+      if (!isClosed) emit(state.copyWith(vals: fresh));
+      return rejected;
     } finally {
       if (!isClosed) emit(state.copyWith(busy: false));
     }
   }
+
+  static Future<Map<String, String>> _readVals() async => _valsOf(await Api.i.get('settings'));
+
+  /// مقارنة القيمة اللى بعتناها باللى السيرفر رجّعه. مفتاح JSON بيتقارن
+  /// بعد الفك (السيرفر ممكن يعيد ترتيب/تنسيق النص).
+  static bool _same(String key, String sent, String got) {
+    if (key == 'fees.customer_by_gov') {
+      try {
+        return jsonEncode(jsonDecode(sent)) == jsonEncode(jsonDecode(got));
+      } catch (_) {
+        return false;
+      }
+    }
+    return sent.trim() == got.trim();
+  }
+
+  static bool _validOrEmpty(String t) => t.trim().isEmpty || _validNum(t.trim());
 
   static bool _validNum(String t) => t.isNotEmpty && num.tryParse(t) != null && num.parse(t) >= 0;
 
