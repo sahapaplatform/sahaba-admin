@@ -1,5 +1,7 @@
 /// Arabic messages for API error codes returned by the backend.
 const kApiErrorsAr = <String, String>{
+    // المتجر عنده حملة نشطة بالفعل — لازم تتقفل أو تخلص قبل حملة تانية.
+    'ACTIVE_CAMPAIGN_EXISTS': 'المتجر ده عنده حملة شغالة بالفعل. اقفل الحملة الحالية أو استنى تخلص قبل ما تعمل حملة جديدة.',
     'LEDGER_IMMUTABLE': 'حركات العهدة مبتتعدلش ولا بتتمسح، سجّل حركة تصحيح',
     'INVALID_STATUS_TRANSITION': 'حالة الطلب مش بتسمح بالعملية دي',
     'COURIER_BUSY': 'المندوب معاه طلب شغال دلوقتي',
