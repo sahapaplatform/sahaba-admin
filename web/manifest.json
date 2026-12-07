@@ -1,11 +1,11 @@
 {
-    "name": "Sahaba",
-    "short_name": "Sahaba",
+    "name": "سحابة",
+    "short_name": "سحابة",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0F6944",
-    "description": "A new Flutter project.",
+    "description": "لوحة تحكم سحابة لإدارة المتاجر والطلبات",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
