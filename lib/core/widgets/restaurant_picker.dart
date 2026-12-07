@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_strings.dart';
 import 'store_search.dart';
+import 'feedback.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_colors.dart';
 
@@ -24,12 +25,13 @@ class RestaurantPicker extends StatelessWidget {
         var q = '';
         return StatefulBuilder(builder: (ctx, set) {
           final shown = restaurants.where((r) => storeMatches(r, q)).take(50).toList();
-          return AlertDialog(
-            title: const Text(kPickStoreWidgets),
-            content: SizedBox(
-              width: AppSizes.square,
-              height: AppSizes.square,
-              child: Column(children: [
+          return FormDialog(
+title: kPickStoreWidgets,
+width: AppSizes.square,
+height: AppSizes.square,
+cancelLabel: kAuditActionCancel,
+onCancel: () => Navigator.pop(ctx),
+child: Column(children: [
                 TextField(
                   autofocus: true,
                   onChanged: (v) => set(() => q = v),
@@ -59,10 +61,7 @@ class RestaurantPicker extends StatelessWidget {
                           child: Text(kNoStoreFound, style: TextStyle(color: kInkMuted))),
                   ]),
                 ),
-              ]),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(kAuditActionCancel))],
-          );
+              ]));
         });
       },
     );

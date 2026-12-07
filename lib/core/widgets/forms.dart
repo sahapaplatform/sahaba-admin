@@ -127,17 +127,13 @@ Future<bool> showForm(BuildContext context, String title, List<Widget> children,
   final r = await showDialogChecked(
     check ?? () => null,
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: width,
-        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children)),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
-      ],
-    ),
+    builder: (c) => FormDialog(
+title: title,
+width: width,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: ok,
+child: Column(mainAxisSize: MainAxisSize.min, children: children)),
   );
   return r == true;
 }

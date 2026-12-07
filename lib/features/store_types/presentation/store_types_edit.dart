@@ -51,12 +51,25 @@ class _StoreTypeEditor extends StatelessWidget {
     );
 
     return BlocBuilder<StoreTypeFormCubit, StoreTypeFormState>(
-      builder: (context, s) => AlertDialog(
-        title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
-        content: SizedBox(
-          width: AppSizes.dialog,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: isNew ? kStoreTypeNew : kStoreTypeEdit,
+width: AppSizes.dialog,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSaved,
+onConfirm: s.uploading || s.busy
+                ? null
+                : () async {
+                    final res = await cubit.save(inputs());
+                    if (res == null || !context.mounted) return;
+                    if (res.$2) {
+                      toast(context, res.$1, error: true);
+                      return;
+                    }
+                    toast(context, res.$1);
+                    Navigator.pop(context, true);
+                  },
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -146,31 +159,7 @@ class _StoreTypeEditor extends StatelessWidget {
                 ),
                 _h(kStoreTypeEnabledTip),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: s.uploading || s.busy
-                ? null
-                : () async {
-                    final res = await cubit.save(inputs());
-                    if (res == null || !context.mounted) return;
-                    if (res.$2) {
-                      toast(context, res.$1, error: true);
-                      return;
-                    }
-                    toast(context, res.$1);
-                    Navigator.pop(context, true);
-                  },
-            child: const Text(kSaved),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }

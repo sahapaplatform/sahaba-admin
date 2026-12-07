@@ -87,18 +87,20 @@ class _OrderDialogView extends StatelessWidget {
     ].where((e) => e != null && '$e'.isNotEmpty).join(kCommaSeparator);
     final status = '${o['status']}';
     final busy = context.select((OrderDialogCubit c) => c.state.busy);
-    return AlertDialog(
-      title: Row(
+    return FormDialog(
+titleWidget: Row(
         children: [
           Text('طلب #${o['order_number']}'),
           const SizedBox(width: AppSpacing.md),
           StatusChip(status),
         ],
       ),
-      content: SizedBox(
-        width: AppSizes.dialogLg,
-        child: SingleChildScrollView(
-          child: Column(
+width:  AppSizes.dialogLg,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context, false),
+child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _row(kAuditActorCustomer, o['customer_name']),
@@ -191,15 +193,6 @@ class _OrderDialogView extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+          ));
   }
 }

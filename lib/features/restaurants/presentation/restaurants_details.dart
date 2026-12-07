@@ -55,26 +55,19 @@ extension on _RestaurantsPageState {
             );
             final v = await showDialog<String>(
               context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text(kAdPriceCustom),
-                content: TextField(
+              builder: (ctx) => FormDialog(
+title: kAdPriceCustom,
+cancelLabel: kAuditActionCancel,
+onCancel: () => Navigator.pop(ctx),
+confirmLabel: kSave,
+onConfirm: () => Navigator.pop(ctx, ctl.text.trim()),
+child: TextField(
                   controller: ctl,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: kDailyPriceLabel,
                   ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text(kAuditActionCancel),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
-                    child: const Text(kSave),
-                  ),
-                ],
-              ),
+                )),
             );
             if (v == null) return;
             try {

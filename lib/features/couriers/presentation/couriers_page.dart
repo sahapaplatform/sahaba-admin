@@ -30,9 +30,13 @@ class _CouriersView extends StatelessWidget {
   Future<void> _showCode(BuildContext context, String name, String code) async {
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text('كود تفعيل $name'),
-        content: Column(
+      builder: (c) => FormDialog(
+title: 'كود تفعيل $name',
+cancelLabel: kCopy,
+onCancel: () => copyText(c, code),
+confirmLabel: kOk,
+onConfirm: () => Navigator.pop(c),
+child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SelectableText(
@@ -46,18 +50,7 @@ class _CouriersView extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             const Text(kCourierCodeOnceTip, textAlign: TextAlign.center),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => copyText(c, code),
-            child: const Text(kCopy),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text(kOk),
-          ),
-        ],
-      ),
+        )),
     );
   }
 
@@ -80,12 +73,13 @@ class _CouriersView extends StatelessWidget {
       builder: (_) => BlocProvider(
         create: (_) => CourierFormCubit(),
         child: Builder(
-          builder: (ctx) => AlertDialog(
-            title: Text(k == null ? kCourierNew : kCourierEdit),
-            content: SizedBox(
-              width: AppSizes.dialogSm,
-              child: SingleChildScrollView(
-                child: Column(
+          builder: (ctx) => FormDialog(
+title: k == null ? kCourierNew : kCourierEdit,
+width: AppSizes.dialogSm,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
@@ -114,20 +108,7 @@ class _CouriersView extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text(kAuditActionCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text(kSave),
-              ),
-            ],
-          ),
+                )),
         ),
       ),
     );

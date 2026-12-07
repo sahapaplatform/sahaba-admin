@@ -89,25 +89,16 @@ class _StoreTypesView extends StatelessWidget {
     final k = s.catCounts['${t['id']}'] ?? 0;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('مسح تصنيف رئيسي "${t['name_ar']}"؟'),
-        content: Text(
+      builder: (ctx) => FormDialog(
+title: 'مسح تصنيف رئيسي "${t['name_ar']}"؟',
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: n == 0 && k == 0 ? kDeleteIt : null,
+child: Text(
           n > 0 || k > 0
               ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
               : kStoreTypeDeleteConfirm,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          if (n == 0 && k == 0)
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(kDeleteIt),
-            ),
-        ],
-      ),
+        )),
     );
     if (ok != true || !context.mounted) return;
     final res = await context.read<StoreTypesCubit>().remove(t);

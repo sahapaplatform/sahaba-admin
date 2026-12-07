@@ -116,12 +116,13 @@ class _DiscountsView extends StatelessWidget {
                   ),
                   if (v != null) IconButton(onPressed: () => put(null), icon: const Icon(Icons.close, size: 18)),
                 ]);
-            return AlertDialog(
-              title: Text(isNew ? kDiscountNew : kDiscountEdit),
-              content: SizedBox(
-                width: AppSizes.dialogMd,
-                child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            return FormDialog(
+title: isNew ? kDiscountNew : kDiscountEdit,
+width: AppSizes.dialogMd,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     DSection(kDiscount, Icons.local_offer_outlined, [
                       if (isNew) ...[
                         const Text(kIncludes, style: TextStyle(fontSize: AppText.sizeXs, fontWeight: FontWeight.w700)),
@@ -262,14 +263,7 @@ class _DiscountsView extends StatelessWidget {
                         title: const Text(kEnabled),
                         value: st.active,
                         onChanged: form.setActive),
-                  ]),
-                ),
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
-              ],
-            );
+                  ]));
           },
         ),
       ),

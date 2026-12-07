@@ -44,11 +44,14 @@ class _BlockedPhonesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(blockedPhonesTitle),
-      content: SizedBox(
-        width: AppSizes.dialogMd,
-        child: BlocBuilder<BlockedPhonesCubit, BlockedPhonesState>(
+    return FormDialog(
+title: blockedPhonesTitle,
+width:  AppSizes.dialogMd,
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context),
+child: BlocBuilder<BlockedPhonesCubit, BlockedPhonesState>(
           builder: (context, st) => Loader<List<Map<String, dynamic>>>(
             future: st.rows,
             onRetry: context.read<BlockedPhonesCubit>().load,
@@ -80,14 +83,6 @@ class _BlockedPhonesView extends StatelessWidget {
               );
             },
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+        ));
   }
 }

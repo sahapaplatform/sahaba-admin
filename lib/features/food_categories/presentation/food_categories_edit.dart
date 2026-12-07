@@ -100,12 +100,14 @@ extension on _FoodCategoriesPageState {
                 if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
               ]);
           final hasImg = imageUrl.startsWith('http');
-          return AlertDialog(
-            title: Text(isNew ? kCategoryNew : kCategoryEdit),
-            content: SizedBox(
-              width: AppSizes.dialog,
-              child: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          return FormDialog(
+title: isNew ? kCategoryNew : kCategoryEdit,
+width: AppSizes.dialog,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: uploading ? null : () => Navigator.pop(ctx, true),
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Center(
                     child: Column(children: [
                       uploading
@@ -188,14 +190,7 @@ extension on _FoodCategoriesPageState {
                       value: active,
                       onChanged: (v) => set(() => active = v)),
                   _FoodCategoriesPageState._h(kCategoryEnabledTip),
-                ]),
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text(kSave)),
-            ],
-          );
+                ]));
         },
       ),
     );

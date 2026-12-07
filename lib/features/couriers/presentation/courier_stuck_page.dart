@@ -76,11 +76,12 @@ class _CourierStuckView extends StatelessWidget {
       () => pick == null ? kPickCourier : null,
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text('إعادة إسناد الطلب #${o['order_number']}'),
-          content: SizedBox(
-            width: AppSizes.panelLg,
-            child: DropdownButtonFormField<String>(
+        builder: (ctx, set) => FormDialog(
+title: 'إعادة إسناد الطلب #${o['order_number']}',
+width: AppSizes.panelLg,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kAssign,
+child: DropdownButtonFormField<String>(
               initialValue: pick,
               isExpanded: true,
               decoration: const InputDecoration(
@@ -96,19 +97,7 @@ class _CourierStuckView extends StatelessWidget {
                   ),
               ],
               onChanged: (v) => set(() => pick = v),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(kAssign),
-            ),
-          ],
-        ),
+            )),
       ),
     );
     if (ok != true || pick == null) return;

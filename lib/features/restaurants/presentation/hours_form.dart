@@ -61,12 +61,14 @@ class _HoursDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HoursCubit, HoursState>(
-      builder: (context, s) => AlertDialog(
-        title: Text('ساعات عمل ${r['name']}'),
-        content: SizedBox(
-          width: AppSizes.square,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: 'ساعات عمل ${r['name']}',
+width: AppSizes.square,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: s.busy ? null : () => _save(context),
+child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SwitchListTile(
@@ -137,20 +139,7 @@ class _HoursDialog extends StatelessWidget {
                   ),
                 ],
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: s.busy ? null : () => _save(context),
-            child: const Text(kSave),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }

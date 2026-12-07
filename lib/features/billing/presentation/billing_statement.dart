@@ -44,16 +44,16 @@ class _BillingStatementView extends StatelessWidget {
         return null;
       },
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(
-          settle
+      builder: (c) => FormDialog(
+title: settle
               ? (balance < 0 ? kRecordStorePayout : kRecordSettlementReceive)
               : kManualAdjustmentTitle,
-        ),
-        content: SizedBox(
-          width: AppSizes.square,
-          child: SingleChildScrollView(
-            child: Column(
+width:  AppSizes.square,
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context),
+child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 HelpText(
@@ -85,20 +85,7 @@ class _BillingStatementView extends StatelessWidget {
                 ),
                 HelpText(settle ? kSettlementNoteExample : kAdjustmentNoteTip),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text(kLog),
-          ),
-        ],
-      ),
+            )),
     );
     if (ok != true) return;
     final res = await cubit.record(
@@ -112,11 +99,13 @@ class _BillingStatementView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = context.select((BillingStatementCubit c) => c.state);
-    return AlertDialog(
-      title: Text('كشف حساب ${r['name']}'),
-      content: SizedBox(
-        width: AppSizes.dialogXl,
-        child: FutureBuilder<Map<String, dynamic>>(
+    return FormDialog(
+title: 'كشف حساب ${r['name']}',
+width: AppSizes.square,
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kLog,
+child: FutureBuilder<Map<String, dynamic>>(
           future: st.data,
           builder: (c, s) {
             if (s.connectionState != ConnectionState.done) {
@@ -266,14 +255,6 @@ class _BillingStatementView extends StatelessWidget {
               ),
             );
           },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+        ));
   }
 }

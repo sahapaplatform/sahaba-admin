@@ -94,9 +94,13 @@ extension on _RestaurantsPageState {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text('كود استقبال ${r['name']}'),
-          content: Column(
+        builder: (c) => FormDialog(
+title: 'كود استقبال ${r['name']}',
+cancelLabel: kCopy,
+onCancel: () => copyText(c, code),
+confirmLabel: kDone,
+onConfirm: () => Navigator.pop(c),
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SelectableText(
@@ -114,18 +118,7 @@ extension on _RestaurantsPageState {
                 style: TextStyle(color: kInkMuted),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => copyText(c, code),
-              child: const Text(kCopy),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text(kDone),
-            ),
-          ],
-        ),
+          )),
       );
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -146,9 +139,13 @@ extension on _RestaurantsPageState {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text('كود لوحة تاجر ${r['name']}'),
-          content: Column(
+        builder: (c) => FormDialog(
+title: 'كود لوحة تاجر ${r['name']}',
+cancelLabel: kCopy,
+onCancel: () => copyText(c, code),
+confirmLabel: kDone,
+onConfirm: () => Navigator.pop(c),
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SelectableText(
@@ -166,18 +163,7 @@ extension on _RestaurantsPageState {
                 style: TextStyle(color: kInkMuted),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => copyText(c, code),
-              child: const Text(kCopy),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text(kDone),
-            ),
-          ],
-        ),
+          )),
       );
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);

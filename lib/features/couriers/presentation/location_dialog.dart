@@ -13,20 +13,12 @@ class LocationDialog extends StatefulWidget {
 class _LocationDialogState extends State<LocationDialog> {
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(kCourierLocation),
-      content: SizedBox(
-        width: AppSizes.dialogLg,
-        child: SingleChildScrollView(
-          child: CourierLocationPanel(widget.orderId),
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+    return FormDialog(
+title: kCourierLocation,
+width:  AppSizes.dialogLg,
+scroll: true,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context),
+child: CourierLocationPanel(widget.orderId));
   }
 }

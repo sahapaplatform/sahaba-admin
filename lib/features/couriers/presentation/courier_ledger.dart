@@ -64,11 +64,12 @@ class _LedgerBody extends StatelessWidget {
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: AppSizes.panelLg,
-            child: Column(
+        builder: (ctx, set) => FormDialog(
+title: title,
+width: AppSizes.panelLg,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kLog,
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -91,19 +92,7 @@ class _LedgerBody extends StatelessWidget {
                     title: const Text(kDeductFromHim),
                   ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(kLog),
-            ),
-          ],
-        ),
+            )),
       ),
     );
     if (ok != true) return;
@@ -120,12 +109,13 @@ class _LedgerBody extends StatelessWidget {
   Widget build(
     BuildContext context,
   ) => BlocBuilder<CourierLedgerCubit, CourierLedgerState>(
-    builder: (context, s) => AlertDialog(
-      title: Text('عهدة ${courier['name']}'),
-      content: SizedBox(
-        width: AppSizes.canvas,
-        height: AppSizes.dialogLg,
-        child: Loader<dynamic>(
+    builder: (context, s) => FormDialog(
+title: 'عهدة ${courier['name']}',
+width: AppSizes.canvas,
+height: AppSizes.dialogLg,
+cancelLabel: kClose,
+onCancel: () => Navigator.pop(context),
+child: Loader<dynamic>(
           future: s.future,
           onRetry: context.read<CourierLedgerCubit>().reload,
           builder: (j) {
@@ -236,14 +226,6 @@ class _LedgerBody extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    ),
+        )),
   );
 }

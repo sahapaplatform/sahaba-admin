@@ -18,9 +18,22 @@ Future<({num amount, String ref, String? paidOn})?> promptFunding(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setLocal) => AlertDialog(
-        title: const Text(kConfirmCollection),
-        content: Column(
+      builder: (ctx, setLocal) => FormDialog(
+title: kConfirmCollection,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kConfirm,
+onConfirm: () {
+              if (ref.text.trim().isEmpty) {
+                setLocal(() => err = kReferenceRequiredTip);
+                return;
+              }
+              if (num.tryParse(amount.text.trim()) == null) {
+                setLocal(() => err = kAmountInvalid);
+                return;
+              }
+              Navigator.pop(ctx, true);
+            },
+child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Align(
@@ -55,28 +68,7 @@ Future<({num amount, String ref, String? paidOn})?> promptFunding(
                 child: Text(err!, style: const TextStyle(color: kDanger)),
               ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (ref.text.trim().isEmpty) {
-                setLocal(() => err = kReferenceRequiredTip);
-                return;
-              }
-              if (num.tryParse(amount.text.trim()) == null) {
-                setLocal(() => err = kAmountInvalid);
-                return;
-              }
-              Navigator.pop(ctx, true);
-            },
-            child: const Text(kConfirm),
-          ),
-        ],
-      ),
+        )),
     ),
   );
   if (ok != true) return null;

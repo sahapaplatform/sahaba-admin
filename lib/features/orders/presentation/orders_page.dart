@@ -51,14 +51,11 @@ class _OrdersView extends StatelessWidget {
     final ctl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text(kCancelOrder),
-        content: TextField(controller: ctl, decoration: const InputDecoration(labelText: kCancelReasonOptional)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kBack)),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text(kCancelOrder)),
-        ],
-      ),
+      builder: (c) => FormDialog(
+title: kCancelOrder,
+cancelLabel: kBack,
+confirmLabel: kCancelOrder,
+child: TextField(controller: ctl, decoration: const InputDecoration(labelText: kCancelReasonOptional))),
     );
     if (ok != true) return;
     final res = await cubit.cancelOrder(o['id'] as String, ctl.text);

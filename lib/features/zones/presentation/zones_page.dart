@@ -45,14 +45,11 @@ class _ZonesView extends StatelessWidget {
   Future<void> _delete(BuildContext context, Map<String, dynamic> z) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('$kZoneDelete "${z['name_ar']}"؟'),
-        content: const Text(kZoneDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kDeleteIt)),
-        ],
-      ),
+      builder: (ctx) => FormDialog(
+title: '$kZoneDelete "${z['name_ar']}"؟',
+cancelLabel: kAuditActionCancel,
+confirmLabel: kDeleteIt,
+child: Text(kZoneDeleteBody)),
     );
     if (ok != true || !context.mounted) return;
     final (msg, isError) = await context.read<ZonesCubit>().remove(z);

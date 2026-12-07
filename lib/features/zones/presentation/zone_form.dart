@@ -67,12 +67,15 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
     final cubit = context.read<ZoneFormCubit>();
     final narrow = isNarrow(context);
     final pts = st.points;
-    return AlertDialog(
-      title: Text(widget.zone == null ? kZoneNew : kZoneEdit),
-      content: SizedBox(
-        width: narrow ? MediaQuery.of(context).size.width : 640,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FormDialog(
+title: widget.zone == null ? kZoneNew : kZoneEdit,
+width: narrow ? MediaQuery.of(context).size.width : AppSizes.canvas,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: _save,
+busy: st.busy,
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: _name,
               maxLength: 60,
@@ -172,18 +175,6 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
               title: Text(st.open ? kZoneOpenLabel : kZoneClosedLabel),
               subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.4)),
             ),
-          ]),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: st.busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-        FilledButton(
-          onPressed: st.busy ? null : _save,
-          child: st.busy
-              ? const AppSpinner(size: AppSizes.spinnerSm)
-              : const Text(kSave),
-        ),
-      ],
-    );
+          ]));
   }
 }

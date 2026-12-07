@@ -254,9 +254,29 @@ class _AdsViewState extends State<_AdsView>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text(kRefund),
-          content: Column(
+        builder: (ctx, setLocal) => FormDialog(
+title: kRefund,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kConfirm,
+onConfirm: () {
+                final v = num.tryParse(amount.text.trim());
+                if (v == null || v <= 0) {
+                  setLocal(() => err = kAmountInvalid);
+                  return;
+                }
+                if (v > remaining) {
+                  setLocal(
+                    () => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})',
+                  );
+                  return;
+                }
+                if (ref.text.trim().isEmpty || reason.text.trim().isEmpty) {
+                  setLocal(() => err = kReferenceAndReasonRequired);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Align(
@@ -287,35 +307,7 @@ class _AdsViewState extends State<_AdsView>
                   child: Text(err!, style: const TextStyle(color: kDanger)),
                 ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final v = num.tryParse(amount.text.trim());
-                if (v == null || v <= 0) {
-                  setLocal(() => err = kAmountInvalid);
-                  return;
-                }
-                if (v > remaining) {
-                  setLocal(
-                    () => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})',
-                  );
-                  return;
-                }
-                if (ref.text.trim().isEmpty || reason.text.trim().isEmpty) {
-                  setLocal(() => err = kReferenceAndReasonRequired);
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text(kConfirm),
-            ),
-          ],
-        ),
+          )),
       ),
     );
     if (ok != true || !mounted) return;
@@ -344,9 +336,22 @@ class _AdsViewState extends State<_AdsView>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text(kCampaignNew),
-          content: Column(
+        builder: (ctx, setLocal) => FormDialog(
+title: kCampaignNew,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kCreate,
+onConfirm: () {
+                if (rid == null || cid == null) {
+                  setLocal(() => err = kPickStoreAndCategory);
+                  return;
+                }
+                if (num.tryParse(days.text.trim()) == null) {
+                  setLocal(() => err = kDaysInvalid);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
@@ -390,28 +395,7 @@ class _AdsViewState extends State<_AdsView>
                   child: Text(err!, style: const TextStyle(color: kDanger)),
                 ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (rid == null || cid == null) {
-                  setLocal(() => err = kPickStoreAndCategory);
-                  return;
-                }
-                if (num.tryParse(days.text.trim()) == null) {
-                  setLocal(() => err = kDaysInvalid);
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text(kCreate),
-            ),
-          ],
-        ),
+          )),
       ),
     );
     if (ok != true || !mounted) return;

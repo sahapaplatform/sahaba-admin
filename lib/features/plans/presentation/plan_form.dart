@@ -132,12 +132,15 @@ class _PlanDialogState extends State<_PlanDialog> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PlanFormCubit, PlanFormState>(
-      builder: (context, st) => AlertDialog(
-        title: Text(_cubit.plan == null ? kPlanNew : kPlanEdit),
-        content: SizedBox(
-          width: AppSizes.dialogLg,
-          child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      builder: (context, st) => FormDialog(
+title: _cubit.plan == null ? kPlanNew : kPlanEdit,
+width: AppSizes.dialogLg,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+onCancel: st.busy ? null : () => Navigator.pop(context, false),
+confirmLabel: kSave,
+onConfirm: st.busy ? null : _save,
+child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const HelpText(kPlansIntroTip),
               const SectionTitle(kPlanDataSection, kPlanInternalNameTip),
               _field(_name, kPlanNameAr, kPlanNameHint, number: false),
@@ -200,14 +203,7 @@ class _PlanDialogState extends State<_PlanDialog> {
                   subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: AppText.sizeXs)),
                   value: st.online,
                   onChanged: _cubit.setOnline),
-            ]),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: st.busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-          FilledButton(onPressed: st.busy ? null : _save, child: const Text(kSave)),
-        ],
-      ),
+            ])),
     );
   }
 }

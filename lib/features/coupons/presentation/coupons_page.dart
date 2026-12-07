@@ -211,12 +211,13 @@ class _CouponEditor extends StatelessWidget {
     final cubit = context.read<CouponFormCubit>();
     final rs = restaurants;
     return BlocBuilder<CouponFormCubit, CouponFormState>(
-      builder: (context, s) => AlertDialog(
-        title: Text(coupon == null ? kCouponsNew : kCouponsEdit),
-        content: SizedBox(
-          width: AppSizes.square,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: coupon == null ? kCouponsNew : kCouponsEdit,
+width: AppSizes.square,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -311,20 +312,7 @@ class _CouponEditor extends StatelessWidget {
                   onChanged: cubit.setActive,
                 ),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(kSave),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }
