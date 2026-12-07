@@ -177,5 +177,6 @@ String _payRate(Map<String, String> m) {
   return '$kFinPayPickup ${_egp(m['pickup_fee'] ?? '')} · '
       '$kFinPayPickupPerKm ${_rate(m['per_km_pickup'] ?? '')} · '
       '$kFinPayDeliveryPerKm ${_rate(m['per_km_delivery'] ?? '')} · '
-      '$kFinPayDeliveryFee ${_egp(m['delivery_fee'] ?? '')}';
+      '$kFinPayDeliveryFee ${_egp(m['delivery_fee'] ?? '')} · '
+      '$kFinPayOrderFee ${_egp(m['order_fee'] ?? '')}';
 }

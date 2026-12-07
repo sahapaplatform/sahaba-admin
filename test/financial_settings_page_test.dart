@@ -31,7 +31,7 @@ final _vals = <String, String>{
   'ads.block_title': 'مطاعم مميزة',
   'customer_delivery_max_km': '15',
   'customer_delivery:default': '{"base":15,"per_km":3}',
-  'courier_pay:default': '{"pickup_fee":5,"per_km_pickup":2,"per_km_delivery":2,"delivery_fee":18}',
+  'courier_pay:default': '{"pickup_fee":5,"per_km_pickup":2,"per_km_delivery":2,"delivery_fee":18,"order_fee":7}',
   'merchant_debt_cap': '500',
   'subscription_grace_days': '7',
 };

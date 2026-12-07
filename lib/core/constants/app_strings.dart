@@ -1352,11 +1352,12 @@ const kFinGroupCustomerDelivery = 'توصيل العميل — لكل محافظ
 const kFinGroupCustomerDeliveryTip =
     'ده سعر العميل بس لما سحابة هي اللي بتوصّل: مبلغ ثابت + سعر لكل كم. أجر المندوب في قسم تاني بحساب مختلف — مفيش مقارنة بينهم.';
 const kFinGroupCourierPay = 'أجر المندوب — لكل محافظة';
-const kFinGroupCourierPayTip = 'ده أجر المندوب: استلام + سعر الكيلو + أجر التوصيل. مش سعر العميل.';
+const kFinGroupCourierPayTip = 'ده أجر المندوب: استلام + سعر الكيلو + أجر التوصيل + سعر الأوردر. مش سعر العميل.';
 const kFinPayPickup = 'استلام';
 const kFinPayPickupPerKm = 'استلام';
 const kFinPayDeliveryPerKm = 'توصيل';
 const kFinPayDeliveryFee = 'أجر التوصيل';
+const kFinPayOrderFee = 'سعر الأوردر';
 
 const kFinGroupLimits = 'حدود ومديونية';
 const kFinGroupLimitsTip = 'سقف مديونية المتجر، وأيام السماح بعد انتهاء الاشتراك.';
