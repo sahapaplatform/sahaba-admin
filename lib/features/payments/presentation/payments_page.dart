@@ -122,7 +122,7 @@ class _PaymentsView extends StatelessWidget {
                                   // عدّاد «تحتاج مراجعة» من السيرفر: كل الدفعات على المنصة،
                                   // مش المتجر المختار فى الفلتر.
                                   label: Text(e.key == 'under_review'
-                                      ? '${e.value} (${payload.reviewCount})'
+                                      ? '${e.value} (${payload.reviewCount}) $kReviewScopeAllStores'
                                       : e.value),
                                   selected: s.statusFilter == e.key,
                                   onSelected: (_) => c.setFilter(e.key)),
@@ -157,6 +157,12 @@ class _PaymentsView extends StatelessWidget {
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.sm),
                                     child: Row(children: [
+                                      // المبلغ اللي هيرجع فعلاً هو received_amount لو موجود،
+                                      // مش amount اللي مكتوب فوق بخط عريض (قرار 2026-12-07).
+                                      Text(
+                                        '$kRefundWillReturn ${money(p['received_amount'] ?? p['amount'])}',
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
                                       const Spacer(),
                                       FilledButton.tonalIcon(
                                         onPressed: () => _refund(context, p),
