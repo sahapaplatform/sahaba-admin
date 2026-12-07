@@ -189,6 +189,30 @@ class CourierPayCubit extends Cubit<CourierPayState> {
     }
   }
 
+  /// حفظ سعر الأرجل غير الناجحة. [govId] = null للافتراضي.
+  /// بعد الحفظ بنعمل reload عشان اللي على الشاشة يبقى اللي على السيرفر.
+  Future<(String, bool)?> saveException({
+    int? govId,
+    required Map<String, String> ex,
+  }) async {
+    if (state.busy) return null;
+    final keys = ['per_km_pickup', 'pickup_fee', 'per_km_outbound', 'per_km_return'];
+    if (!keys.every((k) => _ok(ex[k]))) {
+      return (kCourierPayExceptionNumbersInvalid, true);
+    }
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.saveException(govId: govId, ex: ex);
+      _repo.clearCache();
+      return (kSaved, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      emit(state.copyWith(busy: false));
+      reload();
+    }
+  }
+
   /// بيشيل الصف، ولو كان متسجل بيمسح تجاوز المحافظة من السيرفر الأول.
   /// بيرجع رسالة لو حصل خطأ (الصف بيفضل مكانه وقتها).
   Future<(String, bool)?> remove(int key) async {
