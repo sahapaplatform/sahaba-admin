@@ -31,9 +31,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
-
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
+  # بديل GlobalCupertinoLocalizations اللى بقى deprecated فى flutter_localizations.
+  cupertino_ui: ^1.1.7
   http: ^1.6.0
   shared_preferences: ^2.5.6
   intl: ^0.20.3
@@ -48,7 +47,6 @@ dependencies:
   flutter_bloc: ^9.1.2
   equatable: ^3.0.0
 
-  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
