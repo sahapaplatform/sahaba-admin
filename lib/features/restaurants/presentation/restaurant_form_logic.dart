@@ -21,11 +21,35 @@ extension on _FormBodyState {
   }
 
   /// بيجمّع نصوص الحقول ويسلّمها للكوبيت: التحقق والحفظ والـAPI كلهم هناك.
+  /// عنوان القسم اللي فيه كل حقل، عشان نفتحه لو كان مقفول والحقل طلع ناقص.
+  static const _sectionOf = <String, String>{
+    'name': kBasicsSection,
+    'gov': kStoreLocation,
+    'storeType': kTaxonomySection,
+  };
+
   Future<void> _save() async {
     final c = context.read<RestaurantFormCubit>();
+    _fieldErrors.clear();
     final res = await c.save(_draft(), existing: widget.r, logoPend: _logoPend, coverPend: _coverPend);
     if (!mounted) return;
     if (!res.ok) {
+      // الحقول الناقصة بتتعلّم نفسها (إطار + رسالة تحتها)، والقسم بيتفتح لو كان مقفول،
+      // والشاشة بتروح على أول حقل. الرسالة العامة بتفضل للحاجات اللي ملهاش حقل.
+      _fieldErrors.addAll(res.fields);
+      if (_fieldErrors.isNotEmpty) {
+        _fieldErrors.keys.map((f) => _sectionOf[f]).whereType<String>().forEach(c.openSection);
+        _bump();
+        // بعد ما الأقسام تتفتح والحقول تترسم، نروح على أول حقل ناقص.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final ctx = _keyOf(_fieldErrors.keys.first)?.currentContext;
+          if (ctx != null) {
+            Scrollable.ensureVisible(ctx,
+                duration: const Duration(milliseconds: 250), alignment: 0.1);
+          }
+        });
+      }
       toast(context, res.error!, error: true);
       return;
     }

@@ -21,8 +21,15 @@ extension on _FormBodyState {
       );
 
   Widget _f(String l, TextEditingController c, String help,
-          {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
+          {bool ltr = false,
+          TextInputType? kb,
+          int? maxLength,
+          String? hint,
+          ValueChanged<String>? onChanged,
+          Key? key,
+          String? error}) =>
       Padding(
+        key: key,
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: TextField(
           controller: c,
@@ -34,6 +41,7 @@ extension on _FormBodyState {
               label: fieldLabel(l, help),
               hintText: hint,
               hintStyle: TextStyle(color: kLine),
+              errorText: error,
               counterText: '',
               filled: true,
               fillColor: kWhite,
