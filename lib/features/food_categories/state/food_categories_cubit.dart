@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/widgets/store_search.dart';
 
 // ===================== التصنيفات الفرعية =====================
@@ -17,6 +18,7 @@ class FoodCategoriesState extends Equatable {
     this.rs = const [],
     this.links = const [],
     this.counts = const {},
+    this.prices = const {},
     this.typeFilter,
     this.q = '',
   });
@@ -29,6 +31,9 @@ class FoodCategoriesState extends Equatable {
 
   /// عدد المتاجر المربوطة بكل تصنيف.
   final Map<String, int> counts;
+
+  /// أسعار الإعلانات من `GET admin/ads/prices` (سعر كل تصنيف + سعر كل التصنيفات).
+  final Map<String, dynamic> prices;
   final String? typeFilter;
   final String q;
 
@@ -39,6 +44,7 @@ class FoodCategoriesState extends Equatable {
     List<Map<String, dynamic>>? rs,
     List<Map<String, dynamic>>? links,
     Map<String, int>? counts,
+    Map<String, dynamic>? prices,
     String? typeFilter,
     bool clearTypeFilter = false,
     String? q,
@@ -50,12 +56,13 @@ class FoodCategoriesState extends Equatable {
         rs: rs ?? this.rs,
         links: links ?? this.links,
         counts: counts ?? this.counts,
+        prices: prices ?? this.prices,
         typeFilter: clearTypeFilter ? null : (typeFilter ?? this.typeFilter),
         q: q ?? this.q,
       );
 
   @override
-  List<Object?> get props => [future, list, types, rs, links, counts, typeFilter, q];
+  List<Object?> get props => [future, list, types, rs, links, counts, prices, typeFilter, q];
 }
 
 class FoodCategoriesCubit extends Cubit<FoodCategoriesState> {
@@ -73,7 +80,35 @@ class FoodCategoriesCubit extends Cubit<FoodCategoriesState> {
     _loadLinks();
     _loadRestaurants();
     _loadTypes();
+    _loadAdsPrices();
     return f;
+  }
+
+  /// أسعار الإعلانات: الأرقام تيجى من السيرفر زى ما هى، مفيش سعر مكتوب فى الكود.
+  void _loadAdsPrices() => Api.i.get('ads/prices').then((j) {
+        if (isClosed || j is! Map) return;
+        emit(state.copyWith(prices: j.cast<String, dynamic>()));
+      }).catchError((_) {});
+
+  /// سعر اليوم الفعّال لتصنيف: سعره الخاص لو موجود، وإلا السعر العام.
+  num? categoryAdsPrice(String id) {
+    final l = state.prices['categories'];
+    if (l is List) {
+      for (final c in l) {
+        if (c is Map && '${c['id']}' == id) {
+          final v = c['effective_price'] ?? c['daily_price'];
+          if (v != null) return numOf(v);
+        }
+      }
+    }
+    final g = state.prices['daily_price'];
+    return g == null ? null : numOf(g);
+  }
+
+  /// سعر حملة «كل التصنيفات» (من إعدادات المنصة).
+  num? allAdsPrice() {
+    final v = state.prices['all_daily_price'];
+    return v == null ? null : numOf(v);
   }
 
   void _loadLinks() => Api.i.get('restaurant-food-categories').then((j) {

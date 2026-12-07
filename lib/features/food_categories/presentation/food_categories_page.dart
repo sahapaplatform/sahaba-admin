@@ -39,6 +39,20 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
 
   String _typeName(Map<String, dynamic> c) => _cubit.typeName(c);
 
+  /// سطر سعر اليوم للتصنيف — الرقم من `GET admin/ads/prices` مش مكتوب فى الكود.
+  String _adsPriceLine(Map<String, dynamic> c) {
+    final p = _cubit.categoryAdsPrice('${c['id']}');
+    return '$kCategoryAdsPrice: ${p == null ? kAdsPriceEmptyHint : money(p)}';
+  }
+
+  /// سطر حملة «كل التصنيفات» — من إعدادات المنصة.
+  String _allAdsPriceLine() {
+    final p = _cubit.allAdsPrice();
+    return '$kAllCategoriesAdsPrice: '
+        '${p == null ? kAdsPriceEmptyHint : '${money(p)}/$kAdsRequestDays'} '
+        '($kFromPlatformSettings)';
+  }
+
   void _load() => _cubit.load();
 
   Future<bool> _guard(Future<void> Function() fn, {String? done}) async {
@@ -147,16 +161,28 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                         child: ResTile(
                           leading: _avatar(c),
                           title: Text('${c['label']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            [
-                              if (_typeName(c).isNotEmpty) 'النوع: ${_typeName(c)}',
-                              if ('${c['name_ar'] ?? ''}' != '${c['label']}' && '${c['name_ar'] ?? ''}'.isNotEmpty)
-                                'عرض: ${c['name_ar']}',
-                              if ('${c['name_en'] ?? ''}'.isNotEmpty) '${c['name_en']}',
-                              'ترتيب ${c['sort_order'] ?? 0}',
-                              '${st.counts['${c['id']}'] ?? 0} متجر',
-                              _when(c),
-                            ].join('  •  '),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                [
+                                  if (_typeName(c).isNotEmpty) 'النوع: ${_typeName(c)}',
+                                  if ('${c['name_ar'] ?? ''}' != '${c['label']}' && '${c['name_ar'] ?? ''}'.isNotEmpty)
+                                    'عرض: ${c['name_ar']}',
+                                  if ('${c['name_en'] ?? ''}'.isNotEmpty) '${c['name_en']}',
+                                  'ترتيب ${c['sort_order'] ?? 0}',
+                                  '${st.counts['${c['id']}'] ?? 0} متجر',
+                                  _when(c),
+                                ].join('  •  '),
+                              ),
+                              if (st.prices.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(_adsPriceLine(c),
+                                    style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                                Text(_allAdsPriceLine(),
+                                    style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                              ],
+                            ],
                           ),
                           actions: [
                             Switch(

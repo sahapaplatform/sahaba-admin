@@ -205,6 +205,10 @@ child: TextField(
                   sw(kHideAccountsCard, 'accounts_card_hidden'),
                   sw(kHideSubscriptionCard, 'subscription_card_hidden'),
                   sw(kAdsEnabled, 'ads_enabled'),
+                  _AdsStateLine(
+                    enabled: r['ads_enabled'] == true,
+                    restaurantId: '${r['id']}',
+                  ),
                 ]),
                 card(kNavGroupOps, [
                   _info(
@@ -410,5 +414,71 @@ child: TextField(
         ? (h == 'closed' ? kDayOffTodaySuffix : ' (النهاردة $h)')
         : '';
     return 'عند العميل: مقفول - ${rs.join(kCommaSeparator)}$hs';
+  }
+}
+
+
+/// سطر الإعلانات في بطاقة المتجر: مفتاح التاجر + هل فيه حملة نشطة.
+/// الاتنين مستقلين: `ads_pick` مش بتشترط `ads_enabled`، فالحملة النشطة بتظهر
+/// للعميل ما دام المتجر مستقبل طلبات وفاتح — فالسطر بيقول الاتنين مع بعض.
+/// الأرقام من `GET admin/ads/campaigns?restaurant_id=&status=active`.
+class _AdsStateLine extends StatefulWidget {
+  final bool enabled;
+  final String restaurantId;
+  const _AdsStateLine({required this.enabled, required this.restaurantId});
+
+  @override
+  State<_AdsStateLine> createState() => _AdsStateLineState();
+}
+
+class _AdsStateLineState extends State<_AdsStateLine> {
+  List<Map<String, dynamic>>? _campaigns;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final l = await AdsApi.i
+          .campaigns(restaurantId: widget.restaurantId, status: 'active');
+      if (mounted) setState(() => _campaigns = l);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  String get _campaignText {
+    if (_failed) return kAdsCampaignUnknown;
+    final l = _campaigns;
+    if (l == null) return kAdsCampaignChecking;
+    if (l.isEmpty) return kAdsNoActiveCampaign;
+    final c = l.first;
+    return '$kAdsActiveCampaign (${money(c['total_amount'])}، '
+        '${c['days_used'] ?? 0}/${c['days_purchased'] ?? 0} $kAdsRequestDays)';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sw = widget.enabled ? kAdsSwitchOn : kAdsSwitchOff;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.campaign_outlined, size: 18, color: kInkSoft),
+          AppSpacing.hGapSm,
+          Expanded(
+            child: Text(
+              '$kAdsStatusLine: $sw · $_campaignText',
+              style: const TextStyle(fontSize: AppText.sizeSm, height: 1.5, color: kInkSoft),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
