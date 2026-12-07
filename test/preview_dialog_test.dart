@@ -11,7 +11,10 @@ import 'package:sahaba_admin/core/theme/app_spacing.dart';
 import 'package:sahaba_admin/core/widgets/feedback.dart';
 import 'package:sahaba_admin/core/widgets/loader.dart';
 
+import 'test_fonts.dart';
+
 Future<void> _shot(WidgetTester tester, Widget dialog, String name) async {
+  await loadTestFonts();
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(560, 520);
   addTearDown(tester.view.reset);
