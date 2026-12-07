@@ -79,12 +79,12 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     }
     return CircleAvatar(
       radius: r,
-      backgroundColor: color ?? const Color(0xFFE3F4EA),
-      child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
+      backgroundColor: color ?? kBrandSoft,
+      child: Text(name.isEmpty ? kQuestionMark : name.substring(0, 1),
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
-              color: color == null ? const Color(0xFF0F6944) : Colors.white)),
+              color: color == null ? kBrand : Colors.white)),
     );
   }
 
@@ -105,7 +105,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
       for (final t in list)
         if (t['is_active'] == true) '${t['name_ar'] ?? t['name_en'] ?? ''}'
     ];
-    return on.isEmpty ? 'مفيش أي نوع مفعّل' : on.join('، ');
+    return on.isEmpty ? kStoreTypesNoneEnabled : on.join(kCommaSeparator);
   }
 
   Future<void> _reload() async {
@@ -125,16 +125,16 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
         title: Text('مسح تصنيف رئيسي "${t['name_ar']}"؟'),
         content: Text(n > 0 || k > 0
             ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
-            : 'المسح نهائي. النوع مفيهوش متاجر ولا تصنيفات، فيتعمله مسح عادي.'),
+            : kStoreTypeDeleteConfirm),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
           if (n == 0 && k == 0)
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('امسح')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kDeleteIt)),
         ],
       ),
     );
     if (ok == true) {
-      await _guard(() => Api.i.remove('store-types', t['id'] as String), done: 'اتمسح');
+      await _guard(() => Api.i.remove('store-types', t['id'] as String), done: kDeleted);
     }
   }
 
@@ -143,21 +143,21 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('التصنيفات الرئيسية', actions: [
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف رئيسي')),
+        PageHeader(kNavStoreTypes, actions: [
+          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text(kAuditEntityStoreType)),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
             future: _f,
             onRetry: _load,
             builder: (list) {
-              if (list.isEmpty) return emptyPage('مفيش تصنيفات رئيسية لسه');
+              if (list.isEmpty) return emptyPage(kStoreTypesEmpty);
               return ListView(padding: pagePad(context), children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'التصنيف الرئيسي هو نوع المتجر (مطاعم، ماركت، صيدلية، إلكترونيات، ملابس...). كل متجر بيتحط تحت تصنيف رئيسي واحد من فورم المتجر، وكل تصنيف فرعي (برجر، بيتزا...) بيتبع تصنيف رئيسي واحد، فالمتجر مايختارش غير تصنيفات تصنيفه الرئيسي. في الرئيسية عند العميل الشريط بيظهر لما يبقى فيه أكتر من تصنيف رئيسي مفعّل، وبيعرض متاجر وتصنيفات التصنيف المختار بس. '
+                      kStoreTypesIntroTip +
                       'المفعّل دلوقتي: ${_activeNames(list)}.',
                       style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
@@ -172,7 +172,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
                           'ترتيب ${t['sort_order'] ?? 0}',
                           '${_restCounts['${t['id']}'] ?? 0} متجر',
                           '${_catCounts['${t['id']}'] ?? 0} تصنيف',
-                          if (t['is_active'] != true) 'مقفول',
+                          if (t['is_active'] != true) kDisabled,
                         ].join('  •  '),
                       ),
                       actions: [
@@ -180,16 +180,16 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
                           value: t['is_active'] == true,
                           onChanged: (v) =>
                               _guard(() => Api.i.update('store-types', t['id'] as String, {'is_active': v}),
-                                  done: v ? 'اتفعّل' : 'اتقفل'),
+                                  done: v ? kActivated : kDeactivated),
                         ),
                         IconButton(
                             onPressed: () => _edit(t),
                             icon: const Icon(Icons.edit_outlined),
-                            tooltip: 'تعديل'),
+                            tooltip: kEdit),
                         IconButton(
                             onPressed: () => _confirmDelete(t),
                             icon: const Icon(Icons.delete_outline),
-                            tooltip: 'مسح'),
+                            tooltip: kClear),
                       ],
                     ),
                   ),

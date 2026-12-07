@@ -90,12 +90,12 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     }
     return CircleAvatar(
       radius: r,
-      backgroundColor: color ?? const Color(0xFFE3F4EA),
-      child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
+      backgroundColor: color ?? kBrandSoft,
+      child: Text(name.isEmpty ? kQuestionMark : name.substring(0, 1),
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
-              color: color == null ? const Color(0xFF0F6944) : Colors.white)),
+              color: color == null ? kBrand : Colors.white)),
     );
   }
 
@@ -106,8 +106,8 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
 
   String _when(Map<String, dynamic> d) {
     final s = d['starts_at'], e = d['ends_at'];
-    if (s == null && e == null) return 'دايماً';
-    return '${s == null ? 'من الآن' : 'من ${dOnly(s)}'}  ${e == null ? 'بدون نهاية' : 'إلى ${dOnly(e)}'}';
+    if (s == null && e == null) return kAlways;
+    return '${s == null ? kFromNow : 'من ${dOnly(s)}'}  ${e == null ? kNoEndDate : 'إلى ${dOnly(e)}'}';
   }
 
   /// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
@@ -129,10 +129,10 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('التصنيفات الفرعية', actions: [
-          SearchBox(hint: 'ابحث بالاسم أو برقم متجر', onChanged: (v) => setState(() => _q = v)),
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('تصنيف فرعي جديد')),
+        PageHeader(kNavFoodCategories, actions: [
+          SearchBox(hint: kCategorySearchHint, onChanged: (v) => setState(() => _q = v)),
+          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text(kCategoryNew)),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
@@ -140,7 +140,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
             onRetry: _load,
             builder: (list) {
               _list = list;
-              if (list.isEmpty) return emptyPage('مفيش تصنيفات لسه');
+              if (list.isEmpty) return emptyPage(kCategoriesEmpty);
               final qq = _q.trim().toLowerCase();
               final storeIds = {for (final r in _rs) if (qq.isNotEmpty && storeMatches(r, _q)) '${r['id']}'};
               final linked = {for (final l in _links) if (storeIds.contains('${l['restaurant_id']}')) '${l['category_id']}'};
@@ -155,7 +155,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
-                      'دي التصنيفات الفرعية: الدواير اللي بتظهر في الرئيسية عند العميل تحت شريط التصنيفات الرئيسية، وبتفلتر المتاجر (زي طلبات). مش هي أقسام المنتجات (مشروبات، سندوتشات...) جوه كل متجر - دي من شاشة "المنتجات". ربط المتاجر بالتصنيفات بيتعمل من فورم المتجر. كل تصنيف فرعي بيتبع تصنيف رئيسي واحد (مطاعم، ماركت، صيدلية...) من شاشة "التصنيفات الرئيسية"، والعميل بيشوف تصنيفات التصنيف اللي هو واقف عليه بس.',
+                      kCategoriesIntroTip,
                       style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
                 if (_types.length > 1)
@@ -163,12 +163,12 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Wrap(spacing: 8, runSpacing: 8, children: [
                       FilterChip(
-                          label: const Text('كل الأنواع'),
+                          label: const Text(kAllTypes),
                           selected: _typeFilter == null,
                           onSelected: (_) => setState(() => _typeFilter = null)),
                       for (final t in _types)
                         FilterChip(
-                            label: Text('${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}'),
+                            label: Text('${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : kClosedSuffix}'),
                             selected: _typeFilter == '${t['id']}',
                             onSelected: (_) => setState(() => _typeFilter = '${t['id']}')),
                     ]),

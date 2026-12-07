@@ -64,22 +64,22 @@ class _PlanFormState extends State<PlanForm> {
       ]);
 
   String? _validate() {
-    if (_name.text.trim().isEmpty) return 'اسم الباقة مطلوب';
+    if (_name.text.trim().isEmpty) return kPlanNameRequired;
     for (final c in [_price, _pct, _fixed, _min, _capFee, _annual, _grace, _prio, _sort, _term, _cap, _items]) {
-      if (c.text.trim().isNotEmpty && num.tryParse(c.text.trim()) == null) return 'فيه خانة رقمية مكتوب فيها حاجة مش رقم';
+      if (c.text.trim().isNotEmpty && num.tryParse(c.text.trim()) == null) return kPlanNumberFieldInvalid;
     }
-    if ((_n(_pct) ?? 0) > 100 || (_n(_annual) ?? 0) > 100) return 'النسبة لازم تكون بين 0 و 100';
+    if ((_n(_pct) ?? 0) > 100 || (_n(_annual) ?? 0) > 100) return kPlanPercentInvalid;
     for (final c in [_price, _pct, _fixed, _min, _capFee, _annual, _grace]) {
-      if ((_n(c) ?? 0) < 0) return 'مفيش أرقام بالسالب';
+      if ((_n(c) ?? 0) < 0) return kNoNegativeNumbers;
     }
-    if (_cap.text.trim().isNotEmpty && (_n(_cap) ?? 0) < 1) return 'سقف الطلبات لازم يكون 1 أو أكتر (أو سيبه فاضي)';
-    if (_items.text.trim().isNotEmpty && (_n(_items) ?? 0) < 1) return 'أقصى عدد منتجات لازم يكون 1 أو أكتر (أو سيبه فاضي)';
+    if (_cap.text.trim().isNotEmpty && (_n(_cap) ?? 0) < 1) return kPlanCapInvalid;
+    if (_items.text.trim().isNotEmpty && (_n(_items) ?? 0) < 1) return kPlanMaxProductsInvalid;
     final term = _n(_term) ?? 1;
-    if (term < 1 || term > 60) return 'مدة الاشتراك الافتراضية من 1 إلى 60 شهر';
-    if ((_n(_grace) ?? 0) > 60) return 'أيام السماح لحد 60 يوم';
+    if (term < 1 || term > 60) return kPlanDefaultMonthsInvalid;
+    if ((_n(_grace) ?? 0) > 60) return kPlanGraceMax;
     for (final c in [_bColor, _bText]) {
       final t = c.text.trim();
-      if (t.isNotEmpty && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(t)) return 'اللون لازم يكون كود زي #0F6944';
+      if (t.isNotEmpty && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(t)) return kColorHexInvalid;
     }
     return null;
   }
@@ -140,86 +140,86 @@ class _PlanFormState extends State<PlanForm> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.plan == null ? 'باقة جديدة' : 'تعديل الباقة'),
+      title: Text(widget.plan == null ? kPlanNew : kPlanEdit),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const HelpText('الباقة هي اتفاق بيتسجل على المتجر: بيدفع كام، وبيتحاسب إزاي، وبياخد إيه. كل الأرقام من عندك وتقدر تعدلها في أي وقت (التعديل بيسري على الاشتراكات الجديدة والتجديد، والاشتراكات الشغالة بتفضل بشروطها اللي اتفقتوا عليها).'),
-            const SectionTitle('بيانات الباقة', 'الاسم اللي هتشوفه إنت في الأدمن.'),
-            _field(_name, 'اسم الباقة (عربي) *', 'مثال: الباقة الأساسية. بيظهر في قائمة الخطط وعند تعيين الاشتراك.', number: false),
-            _field(_nameEn, 'اسم الباقة (إنجليزي)', 'اختياري. للاستخدام لو احتجنا نعرض الاسم بالإنجليزي.', number: false),
-            _field(_desc, 'وصف', 'اختياري. ملاحظة داخلية تفكرك الباقة دي لمين.', number: false),
-            _field(_sort, 'الترتيب في القائمة', 'رقم صغير يظهر أول. سيبه فاضي لو مش فارق.'),
+            const HelpText(kPlansIntroTip),
+            const SectionTitle(kPlanDataSection, kPlanInternalNameTip),
+            _field(_name, kPlanNameAr, kPlanNameHint, number: false),
+            _field(_nameEn, kPlanNameEn, kPlanNameEnTip, number: false),
+            _field(_desc, kDescription, kPlanNoteTip, number: false),
+            _field(_sort, kPlanListOrder, kPlanListOrderTip),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('مفعّلة'),
-                subtitle: const Text('لو قفلتها مش هتظهر عند تعيين اشتراك جديد، لكن المتاجر المشتركة فيها فعلا بتكمل عادي.',
+                title: const Text(kPlanActive),
+                subtitle: const Text(kPlanActiveToggleTip,
                     style: TextStyle(fontSize: 12)),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v)),
-            const SectionTitle('طريقة الحساب', 'ده أهم اختيار: المتجر هيتحاسب إزاي.'),
+            const SectionTitle(kPlanBillingType, kPlanTypeTip),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'نوع الباقة', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: kPlanType, border: OutlineInputBorder()),
               items: [for (final e in kBillingTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _type = v ?? 'flat_monthly'),
             ),
             HelpText(kBillingTypeHelp[_type] ?? ''),
             if (_hasFlat)
-              _field(_price, 'السعر الشهري (ج.م)', 'بيتحسب على المدة كلها وقت بدء الاشتراك أو تجديده. سيبه 0 لو الباقة من غير اشتراك مدفوع (زي الباقة الأساسية).'),
+              _field(_price, kPlanMonthlyPrice, kPlanSubscriptionFeeTip),
             if (_hasPct)
-              _field(_pct, 'النسبة من سعر الأكل (%)', 'بتتحسب على كل طلب يتسلّم فقط. مثال: 5 يعني 5%. الطلب الملغي مفيش عليه حاجة.'),
+              _field(_pct, kPlanFoodPercent, kPlanCommissionTip),
             if (_type == 'percent_plus_fixed')
-              _field(_fixed, 'مبلغ ثابت على كل طلب (ج.م)', 'بيتضاف على كل طلب يتسلّم فوق النسبة.'),
-            _field(_min, 'حد أدنى شهري (ج.م)', 'اختياري. لو إجمالي النسب والرسوم في الشهر أقل منه، الفرق بيتضاف لحساب المتجر في آخر الشهر (بيتحسب بالتناسب لو الاشتراك بدأ أو اتغير في نص الشهر). سيبه 0 لو مش عايزه.'),
-            const SectionTitle('سقف الطلبات الشهري (اختياري)', 'تحدد أقصى عدد طلبات في الشهر للباقة دي. سيب الخانة فاضية لو مفيش سقف.'),
-            _field(_cap, 'أقصى عدد طلبات في الشهر', 'بيتعد كل الطلبات غير الملغية من أول الشهر (أو من بداية الاشتراك لو بدأ في نص الشهر).'),
+              _field(_fixed, kPlanFixedPerOrder, kPlanAddedAbovePercent),
+            _field(_min, kPlanMinMonthly, kPlanMinMonthlyTip),
+            const SectionTitle(kPlanMonthlyCap, kPlanMaxOrdersTip),
+            _field(_cap, kPlanMaxOrdersMonth, kPlanOrderCapTip),
             if (_cap.text.trim().isNotEmpty) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _capMode,
-                decoration: const InputDecoration(labelText: 'لما السقف يخلص', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: kPlanWhenCapReached, border: OutlineInputBorder()),
                 items: const [
-                  DropdownMenuItem(value: 'block', child: Text('المتجر يقفل للطلبات الجديدة')),
-                  DropdownMenuItem(value: 'per_order_fee', child: Text('يكمل ويدفع رسم على كل طلب زيادة')),
+                  DropdownMenuItem(value: 'block', child: Text(kPlanOverCapBlock)),
+                  DropdownMenuItem(value: 'per_order_fee', child: Text(kPlanOverCapPayFee)),
                 ],
                 onChanged: (v) => setState(() => _capMode = v ?? 'block'),
               ),
               HelpText(_capMode == 'block'
-                  ? 'المتجر مش بيستقبل طلبات جديدة لحد الشهر الجديد، والعملاء يشوفوه مقفول. الطلب الملغي بيفضي مكان.'
-                  : 'المتجر بيكمل شغل عادي، وكل طلب بعد السقف بيتسجل عليه الرسم اللي تحدده تحت لما يتسلّم.'),
-              if (_capMode == 'per_order_fee') _field(_capFee, 'الرسم على كل طلب فوق السقف (ج.م)', 'بيتسجل على الطلب لما يتسلّم.'),
+                  ? kPlanOverCapBlockTip
+                  : kPlanOverCapContinueTip),
+              if (_capMode == 'per_order_fee') _field(_capFee, kPlanOverCapFee, kPlanRecordedOnDelivery),
             ],
-            const SectionTitle('المدة والتجديد', 'بتتحدد وقت تعيين الاشتراك، والأرقام هنا هي الافتراضي.'),
-            _field(_term, 'مدة الاشتراك الافتراضية (بالشهور)', 'بتظهر مختارة تلقائيا لما تعين الباقة لمتجر. تقدر تغيرها وقتها.'),
+            const SectionTitle(kPlanDurationSection, kPlanDefaultsTip),
+            _field(_term, kPlanDefaultMonths, kPlanDefaultPickTip),
             if (_hasFlat)
-              _field(_annual, 'خصم الاشتراك السنوي (%)', 'بينطبق لما المدة 12 شهر أو أكتر. مثال: 10 يعني السنة بسعر 10.8 شهر. سيبه 0 لو مفيش خصم.'),
-            _field(_grace, 'أيام سماح بعد النهاية', 'عدد الأيام اللي المتجر يفضل فيها شغال بعد انتهاء الاشتراك قبل ما يتقفل. الافتراضي 0 يعني يتقفل فورا.'),
+              _field(_annual, kPlanYearlyDiscount, kPlanYearlyDiscountTip),
+            _field(_grace, kPlanGraceDays, kPlanGraceDaysTip),
             const Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: Text('التجديد التلقائي ملغي: الاشتراك بيتجدد يدوي من شاشة الاشتراكات.',
+                child: Text(kPlanAutoRenewOff,
                     style: TextStyle(fontSize: 12, color: Colors.grey))),
-            const SectionTitle('مميزات الباقة', 'اللي المتجر بياخده من الباقة دي. كلها اختيارية. بتسري على المتاجر المشتركة فورا.'),
-            _field(_bAr, 'شارة الباقة (عربي)', 'نص يظهر على كارت المتجر في موقع العميل، جنب الشارة العادية. فاضي = مفيش شارة. مثال: مميز.', number: false),
-            _field(_bEn, 'شارة الباقة (إنجليزي)', 'نفس الشارة للعميل اللي بيستخدم الإنجليزي.', number: false),
-            _field(_bColor, 'لون خلفية الشارة', 'كود لون زي #0F6944. فاضي = لون الموقع الافتراضي.', number: false),
-            _field(_bText, 'لون نص الشارة', 'كود لون زي #FFFFFF. فاضي = أبيض.', number: false),
-            _field(_prio, 'أولوية الظهور في الرئيسية', 'رقم أكبر = المتجر يظهر أعلى في القايمة (قبل الأقرب). 0 = ترتيب عادي حسب المسافة.'),
-            _field(_items, 'أقصى عدد منتجات', 'فاضي = من غير حد. لو المتجر وصل للحد مش هيقدر يضيف منتج جديد.'),
+            const SectionTitle(kPlanFeatures, kPlanFeaturesTip),
+            _field(_bAr, kPlanBadgeAr, kPlanBadgeTextTip, number: false),
+            _field(_bEn, kPlanBadgeEn, kPlanBadgeEnTip, number: false),
+            _field(_bColor, kPlanBadgeBg, kPlanBadgeBgTip, number: false),
+            _field(_bText, kBadgeTextColor, kPlanBadgeTextColorTip, number: false),
+            _field(_prio, kPlanHomePriority, kPlanHomePriorityTip),
+            _field(_items, kPlanMaxProducts, kPlanMaxProductsEmptyTip),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('الدفع أونلاين (فيزا ومحفظة)'),
-                subtitle: const Text('لو قفلته، المتجر بياخد كاش بس مهما كانت إعدادات الدفع بتاعته.', style: TextStyle(fontSize: 12)),
+                title: const Text(kOnlinePaymentLabel),
+                subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: 12)),
                 value: _online,
                 onChanged: (v) => setState(() => _online = v)),
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('إلغاء')),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('حفظ')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
+        FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
       ],
     );
   }

@@ -3,27 +3,27 @@ import '../../../core/core.dart';
 
 /// أسماء أنواع حركات العهدة والصناديق بالعربي (مصدر واحد لكل شاشات المناديب).
 const kEntryTypeAr = <String, String>{
-  'paid_to_store': 'دفع للمتجر عند الاستلام',
-  'collected_food': 'تحصيل فلوس الأكل من العميل',
-  'collected_fees': 'تحصيل رسوم التوصيل والخدمة',
-  'courier_pay': 'أجر المندوب',
-  'store_refund': 'المتجر رجّع فلوس الأكل',
-  'float': 'عهدة بداية (صرفتها له)',
-  'settlement_received': 'استلمت منه في التسوية',
-  'settlement_paid': 'صرفت له في التسوية',
-  'adjustment': 'تصحيح',
+  'paid_to_store': kPaidStoreOnPickup,
+  'collected_food': kCollectFoodCash,
+  'collected_fees': kCollectDeliveryAndService,
+  'courier_pay': kNavCourierPay,
+  'store_refund': kStoreRefundedFood,
+  'float': kOpeningCustodyPaid,
+  'settlement_received': kReceivedInSettlement,
+  'settlement_paid': kPaidInSettlement,
+  'adjustment': kCorrection,
 };
 
 const kBucketAr = <String, String>{
-  'order_money': 'فلوس الأكل',
-  'sahaba_fee': 'رسوم سحابة',
-  'courier_pay': 'أجر المندوب',
+  'order_money': kFoodCashBox,
+  'sahaba_fee': kSahabaFeesBox,
+  'courier_pay': kNavCourierPay,
 };
 
 /// الرصيد الصافي بجملة مفهومة: موجب = معاه فلوس لسحابة، سالب = سحابة مدينة له.
 String netLabel(dynamic net) {
   final n = numOf(net);
-  if (n == 0) return 'متصفّي';
+  if (n == 0) return kSettled;
   return n > 0 ? 'معاه لسحابة ${money(n)}' : 'سحابة مدينة له ${money(-n)}';
 }
 
@@ -53,9 +53,9 @@ class BalanceBoxes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      _box('فلوس الأكل', b['order_money'], 'اللي دفعه للمتجر واللي حصّله من العميل على الأكل، ومعاها العهدة اللي صرفتها له. الصفر معناه الأكل متساوي.'),
-      _box('رسوم سحابة', b['sahaba_fee'], 'رسوم التوصيل والخدمة اللي حصّلها كاش من العملاء. دي فلوس سحابة معاه.'),
-      _box('أجر المندوب', b['courier_pay'], 'اللي سحابة مدينة بيه له عن الطلبات المقفولة (بالسالب).'),
+      _box(kFoodCashBox, b['order_money'], kCustodyIntroTip),
+      _box(kSahabaFeesBox, b['sahaba_fee'], kDeliveryServiceCollectedTip),
+      _box(kNavCourierPay, b['courier_pay'], kSahabaOwesTip),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(color: netColor(b['net']).withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),

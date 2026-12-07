@@ -37,14 +37,14 @@ extension on _FoodCategoriesPageState {
     }
 
     String? check() {
-      if (label.text.trim().isEmpty) return 'اكتب الاسم الداخلي';
+      if (label.text.trim().isEmpty) return kInternalNameEmpty;
       if (nameAr.text.trim().isEmpty && nameEn.text.trim().isEmpty && imageUrl.trim().isEmpty) {
-        return 'لازم صورة أو اسم عرض (عربي أو إنجليزي) واحد على الأقل';
+        return kCategoryNeedsImageOrName;
       }
-      final cErr = BadgeStyleControls.colorError(color.text, 'اللون');
+      final cErr = BadgeStyleControls.colorError(color.text, kColor);
       if (cErr != null) return cErr;
-      if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
-      if (int.tryParse(sort.text.trim()) == null) return 'الترتيب رقم';
+      if (starts != null && ends != null && !ends!.isAfter(starts!)) return kEndAfterStart;
+      if (int.tryParse(sort.text.trim()) == null) return kSortMustBeNumber;
       return null;
     }
 
@@ -53,7 +53,7 @@ extension on _FoodCategoriesPageState {
       if (r.isEmpty) return;
       final bytes = await r.first.readAsBytes();
       if (bytes.length > 20 * 1024 * 1024) {
-        toast(context, 'الصورة أكبر من 20 ميجا', error: true);
+        toast(context, kImageTooLarge, error: true);
         return;
       }
       set(() => uploading = true);
@@ -61,7 +61,7 @@ extension on _FoodCategoriesPageState {
         // ضغط في المتصفح قبل الرفع: أقصى مقاس 512px وجودة ~85% زي ما المستخدم طلب
         final prepared = await prepareImage(bytes, maxDim: 512);
         if (prepared == null) {
-          toast(context, 'الملف ده مش صورة نقراها. جرّب jpg أو png أو webp', error: true);
+          toast(context, kNotAnImage, error: true);
           return;
         }
         imageUrl = await Api.i.uploadCategoryImage(prepared.ext, prepared.bytes);
@@ -89,16 +89,16 @@ extension on _FoodCategoriesPageState {
                       lastDate: DateTime.now().add(const Duration(days: 3650)),
                     );
                     if (d != null) {
-                      set(() => put(DateTime(d.year, d.month, d.day, lbl == 'ينتهي' ? 23 : 0, lbl == 'ينتهي' ? 59 : 0)));
+                      set(() => put(DateTime(d.year, d.month, d.day, lbl == kEnds ? 23 : 0, lbl == kEnds ? 59 : 0)));
                     }
                   },
-                  child: const Text('اختيار تاريخ'),
+                  child: const Text(kPickDate),
                 ),
                 if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
               ]);
           final hasImg = imageUrl.startsWith('http');
           return AlertDialog(
-            title: Text(isNew ? 'تصنيف فرعي جديد' : 'تعديل التصنيف الفرعي'),
+            title: Text(isNew ? kCategoryNew : kCategoryEdit),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -120,77 +120,77 @@ extension on _FoodCategoriesPageState {
                         OutlinedButton.icon(
                           onPressed: uploading ? null : () => pick(set),
                           icon: const Icon(Icons.upload_outlined, size: 18),
-                          label: Text(hasImg ? 'تغيير الصورة' : 'رفع صورة'),
+                          label: Text(hasImg ? kChangeImage : kUploadImage),
                         ),
                         if (hasImg && !uploading)
-                          TextButton(onPressed: () => set(() => imageUrl = ''), child: const Text('إزالة')),
+                          TextButton(onPressed: () => set(() => imageUrl = ''), child: const Text(kRemove)),
                       ]),
                     ]),
                   ),
-                  _FoodCategoriesPageState._h('صورة الدايرة اللي بتظهر للعميل. بتترفع من الموبايل أو الكمبيوتر وبتتضغط لوحدها قبل الرفع. لازم صورة أو اسم عرض واحد على الأقل.'),
+                  _FoodCategoriesPageState._h(kCategoryImageTip),
                   TextField(
                       controller: label,
-                      decoration: const InputDecoration(labelText: 'الاسم الداخلي (مطلوب)')),
-                  _FoodCategoriesPageState._h('اسم داخلي للأدمن بس، مش بيظهر للعميل في أي حتة. بيفرّق التصنيفات عن بعضها في القايمة دي.'),
+                      decoration: const InputDecoration(labelText: kInternalNameLabel)),
+                  _FoodCategoriesPageState._h(kInternalNameTip),
                   TextField(
                       controller: nameAr,
-                      decoration: const InputDecoration(labelText: 'اسم العرض بالعربي (اختياري)')),
-                  _FoodCategoriesPageState._h('الاسم اللي بيتحكت تحت الدايرة عند العميل. سيبه فاضي لو عايز دايرة بصورة بس.'),
+                      decoration: const InputDecoration(labelText: kDisplayNameAr)),
+                  _FoodCategoriesPageState._h(kDisplayNameTip),
                   TextField(
                       controller: nameEn,
-                      decoration: const InputDecoration(labelText: 'اسم العرض بالإنجليزي (اختياري)')),
-                  _FoodCategoriesPageState._h('بيظهر لما العميل بيستخدم التطبيق بالإنجليزي. لو فاضي بيستخدم العربي.'),
+                      decoration: const InputDecoration(labelText: kDisplayNameEn)),
+                  _FoodCategoriesPageState._h(kDisplayNameEnTip),
                   DropdownButtonFormField<String?>(
                     initialValue: parentId,
-                    decoration: const InputDecoration(labelText: 'تابع لتصنيف رئيسي؟ (اختياري)'),
+                    decoration: const InputDecoration(labelText: kParentCategoryLabel),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('لا - تصنيف رئيسي مستقل')),
+                      const DropdownMenuItem(value: null, child: Text(kIndependentCategory)),
                       for (final p in _list.where((x) => !notParent.contains('${x['id']}')))
                         DropdownMenuItem(value: '${p['id']}', child: Text('تابع لـ ${p['label']}')),
                     ],
                     onChanged: (v) => set(() => parentId = v),
                   ),
-                  _FoodCategoriesPageState._h('لو التصنيف ده فرع من تصنيف أكبر، اختار الرئيسي هنا (زي "بيتزا" تابعة لـ "إيطالي"). سيبه "لا" لو ده تصنيف مستقل - وده الأغلب. التابع بيظهر في كاروسيل الرئيسية لوحده زي أي تصنيف، والربط ده للتنظيم بس.'),
+                  _FoodCategoriesPageState._h(kParentCategoryTip),
                   DropdownButtonFormField<String>(
                     initialValue: _types.any((t) => '${t['id']}' == storeTypeId) ? storeTypeId : null,
-                    decoration: const InputDecoration(labelText: 'تابع للتصنيف الرئيسي'),
+                    decoration: const InputDecoration(labelText: kParentCategorySection),
                     items: [
                       for (final t in _types)
                         DropdownMenuItem(
                             value: '${t['id']}',
                             child: Text(
-                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}')),
+                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : kClosedSuffix}')),
                     ],
                     onChanged: (v) => set(() => storeTypeId = v),
                   ),
-                  _FoodCategoriesPageState._h('التصنيف الفرعي ده بيتبع تصنيف رئيسي واحد (مطاعم، ماركت، صيدلية...). ميتربطش بمتاجر من تصنيف رئيسي تاني، وبيظهر للعميل تحت شريط التصنيفات الرئيسية جوه التصنيف ده بس. التصنيفات الرئيسية بتتظبط من شاشة "التصنيفات الرئيسية".'),
+                  _FoodCategoriesPageState._h(kCategoryStoreTypeTip),
                   TextField(
                       controller: alt,
-                      decoration: const InputDecoration(labelText: 'نص بديل للصورة (اختياري)')),
-                  _FoodCategoriesPageState._h('وصف الصورة اللي بيتقال لقارئ الشاشة أو لو الصورة متحملتش.'),
+                      decoration: const InputDecoration(labelText: kImageAltLabel)),
+                  _FoodCategoriesPageState._h(kImageAltTip),
                   TextField(
                       controller: color,
                       textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: 'لون الدايرة (اختياري)', hintText: '#0F6944')),
-                  _FoodCategoriesPageState._h('لون خلفية الدايرة وحرف الاسم لما ميكونش فيه صورة. كود hex زي #0F6944.'),
-                  numField(sort, 'الترتيب'),
-                  _FoodCategoriesPageState._h('الأصغر يظهر الأول في الكاروسيل وفي الشبكة.'),
+                      decoration: const InputDecoration(labelText: kCategoryColorLabel, hintText: '#0F6944')),
+                  _FoodCategoriesPageState._h(kCategoryColorTip),
+                  numField(sort, kSortOrder),
+                  _FoodCategoriesPageState._h(kCategoriesSortTip),
                   const SizedBox(height: 4),
-                  when('يبدأ', starts, (v) => starts = v),
-                  when('ينتهي', ends, (v) => ends = v),
-                  _FoodCategoriesPageState._h('جدولة اختيارية: التصنيف يظهر من تاريخ البداية ويختفي بعد النهاية. سيبهم "مش محدد" = يظهر دايماً.'),
+                  when(kStarts, starts, (v) => starts = v),
+                  when(kEnds, ends, (v) => ends = v),
+                  _FoodCategoriesPageState._h(kCategoryScheduleTip),
                   SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('مفعّل'),
+                      title: const Text(kEnabled),
                       value: active,
                       onChanged: (v) => set(() => active = v)),
-                  _FoodCategoriesPageState._h('لو مقفول، التصنيف بيختفي من الرئيسية فوراً من غير ما يتمسح ولا يفصل من المتاجر.'),
+                  _FoodCategoriesPageState._h(kCategoryEnabledTip),
                 ]),
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text(kSave)),
             ],
           );
         },
@@ -217,16 +217,16 @@ extension on _FoodCategoriesPageState {
       } else {
         await Api.i.update('food-categories', c['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
     if (!okSave && mounted) _edit(c, body);
   }
 
   Future<void> _del(Map<String, dynamic> c) async {
     final n = _counts['${c['id']}'] ?? 0;
     if (!await confirmDialog(context, 'مسح التصنيف "${c['label']}"؟${n > 0 ? ' هيتحذف من $n متجر.' : ''}',
-        ok: 'مسح')) {
+        ok: kClear)) {
       return;
     }
-    _guard(() => Api.i.remove('food-categories', c['id'] as String), done: 'اتمسح');
+    _guard(() => Api.i.remove('food-categories', c['id'] as String), done: kDeleted);
   }
 }

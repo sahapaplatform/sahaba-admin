@@ -25,11 +25,11 @@ extension on _RestaurantsPageState {
     final yes = await confirmDialog(
         context,
         'أرشفة "${r['name']}"؟ هيتشال من الموقع ومن اختيارات العملاء، وبياناته وطلباته بتفضل محفوظة وتقدر ترجعه في أي وقت.',
-        ok: 'أرشفة');
+        ok: kArchive);
     if (!yes) return;
     try {
       await Api.i.post('restaurants/${r['id']}/archive', {});
-      if (mounted) toast(context, 'اتأرشف');
+      if (mounted) toast(context, kArchived);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -37,11 +37,11 @@ extension on _RestaurantsPageState {
   }
 
   Future<void> _restore(Map<String, dynamic> r) async {
-    final yes = await confirmDialog(context, 'استرجاع "${r['name']}"؟ هيرجع يظهر للعملاء تاني.', ok: 'استرجاع');
+    final yes = await confirmDialog(context, 'استرجاع "${r['name']}"؟ هيرجع يظهر للعملاء تاني.', ok: kRestore);
     if (!yes) return;
     try {
       await Api.i.post('restaurants/${r['id']}/restore', {});
-      if (mounted) toast(context, 'اتسترجع');
+      if (mounted) toast(context, kRestored);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -51,13 +51,13 @@ extension on _RestaurantsPageState {
   Future<void> _hardDelete(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
-        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. '
-        'لو عليها أي سجل مالي، الأرشفة هي الطريقة الآمنة.',
-        ok: 'حذف نهائي');
+        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. ' +
+        kArchiveSafeTip,
+        ok: kDeletePermanently);
     if (!yes) return;
     try {
       await Api.i.remove('restaurants', r['id'] as String);
-      if (mounted) toast(context, 'اتحذف');
+      if (mounted) toast(context, kDeleteDone);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -86,12 +86,12 @@ extension on _RestaurantsPageState {
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
             const SizedBox(height: 12),
-            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته لصاحب المتجر.',
+            const Text(kStoreCodeOnceTip,
                 style: TextStyle(color: Colors.grey)),
           ]),
           actions: [
-            TextButton(onPressed: () => copyText(c, code), child: const Text('نسخ')),
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تم')),
+            TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text(kDone)),
           ],
         ),
       );
@@ -103,8 +103,8 @@ extension on _RestaurantsPageState {
   Future<void> _rotateReception(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
-        'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. '
-        'أجهزة الاستقبال المفتوحة دلوقتي هتفضل شغالة لحد ما تتعاد تفعيلها. تكمل؟');
+        'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. ' +
+        kStoreDeactivateConfirm);
     if (!yes) return;
     try {
       final code = await Api.i.rotateReceptionCode(r['id'] as String);
@@ -118,12 +118,12 @@ extension on _RestaurantsPageState {
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
             const SizedBox(height: 12),
-            const Text('الكود بيظهر مرة واحدة بس. انسخه وابعته للمطعم لتطبيق الاستقبال.',
+            const Text(kReceptionCodeOnceTip,
                 style: TextStyle(color: Colors.grey)),
           ]),
           actions: [
-            TextButton(onPressed: () => copyText(c, code), child: const Text('نسخ')),
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تم')),
+            TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text(kDone)),
           ],
         ),
       );

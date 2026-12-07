@@ -101,7 +101,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
     if (id == null) return;
     final code = _c.text.trim();
     if (code.length < 6) {
-      setState(() => _err = 'اكتب الـ٦ أرقام كلها');
+      setState(() => _err = kEnterSixDigits);
       return;
     }
     setState(() {
@@ -161,7 +161,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('التحقق بخطوتين')),
+      appBar: AppBar(title: const Text(kShellMfa)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
@@ -177,19 +177,19 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                       ? [
                           const Icon(Icons.verified_user, size: 48),
                           const SizedBox(height: 14),
-                          const Text('التحقق بخطوتين مفعّل',
+                          const Text(kTwoFactorEnabled,
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                           const SizedBox(height: 10),
                           Text(
-                            'الحساب ده محمى بكلمة السر + كود من تطبيق المصادقة'
+                            kTwoFactorProtected +
                             '${_onName != null && _onName!.isNotEmpty ? ' (${_onName!})' : ''}.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(height: 1.7),
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'لو عايز تفعّله من جديد (موبايل جديد مثلاً)، عطّله الأول وبعدها سجّل عامل جديد.',
+                            kTwoFactorReEnrollHint,
                             textAlign: TextAlign.center,
                             style: TextStyle(height: 1.7, color: Colors.grey.shade700),
                           ),
@@ -204,12 +204,12 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                             style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(46)),
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text('تمام'),
+                            child: const Text(kOk),
                           ),
                           const SizedBox(height: 6),
                           TextButton(
                             onPressed: _busy ? null : _disable,
-                            child: const Text('تعطيل التحقق بخطوتين'),
+                            child: const Text(kDisableTwoFactor),
                           ),
                           const SizedBox(height: 10),
                         ]
@@ -217,12 +217,12 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                       ? [
                           const Icon(Icons.check_circle, size: 48),
                           const SizedBox(height: 14),
-                          const Text('التحقق بخطوتين اتفعّل',
+                          const Text(kTwoFactorActivated,
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                           const SizedBox(height: 10),
                           const Text(
-                            'من هنا ورايح، الدخول على اللوحة هيبقى كلمة السر + الكود اللي في تطبيق المصادقة.',
+                            kTwoFactorFutureHint,
                             textAlign: TextAlign.center,
                             style: TextStyle(height: 1.7),
                           ),
@@ -231,21 +231,21 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                             style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(46)),
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text('تمام'),
+                            child: const Text(kOk),
                           ),
                           const SizedBox(height: 10),
                         ]
                       : [
-                          const Text('١) افتح Google Authenticator على موبايلك.',
+                          const Text(kEnrollStep1,
                               style: TextStyle(fontWeight: FontWeight.bold, height: 1.6)),
                           const SizedBox(height: 12),
-                          const Text('٢) اختار «إضافة حساب» ثم «امسح كود QR» وصوّر الكود ده:',
+                          const Text(kEnrollStep2,
                               style: TextStyle(height: 1.6)),
                           const SizedBox(height: 18),
                           Center(child: _qr()),
                           const SizedBox(height: 18),
                           Text(
-                            'مش عارف تصوّره؟ اختار «إدخال مفتاح الإعداد» واكتب المفتاح ده:',
+                            kEnrollManualKey,
                             textAlign: TextAlign.center,
                             style: TextStyle(height: 1.6, color: Colors.grey.shade700),
                           ),
@@ -269,7 +269,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                             ),
                           ),
                           const SizedBox(height: 24),
-                          const Text('٣) اكتب الـ٦ أرقام اللي هيظهرلك عشان نتأكد إن الإعداد مظبوط:',
+                          const Text(kEnrollStep3,
                               style: TextStyle(height: 1.6)),
                           const SizedBox(height: 12),
                           TextField(
@@ -303,12 +303,12 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                                     height: 18,
                                     width: 18,
                                     child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Text('تأكيد وتفعيل'),
+                                : const Text(kConfirmAndEnable),
                           ),
                           const SizedBox(height: 6),
                           TextButton(
                             onPressed: _busy ? null : _cancel,
-                            child: const Text('إلغاء'),
+                            child: const Text(kAuditActionCancel),
                           ),
                           const SizedBox(height: 10),
                         ],

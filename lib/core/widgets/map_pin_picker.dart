@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import '../theme/app_colors.dart';
 
 /// خريطة بدبوس ثابت في النص: المستخدم بيحرّك الخريطة تحت الدبوس
 /// أو بيضغط على مكان عشان الدبوس يروح له. بتنادي [onChanged] بالنقطة الجديدة.
@@ -67,7 +68,7 @@ class MapPinPickerState extends State<MapPinPicker> {
           const IgnorePointer(
               child: Padding(
                   padding: EdgeInsets.only(bottom: 36),
-                  child: Icon(Icons.location_on, size: 46, color: Color(0xFF0F6944)))),
+                  child: Icon(Icons.location_on, size: 46, color: kBrand))),
         ]),
       ),
     );

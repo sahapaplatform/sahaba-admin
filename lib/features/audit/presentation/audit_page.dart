@@ -32,43 +32,43 @@ class _AuditPageState extends State<AuditPage> {
   }
 
   static const _actor = {
-    'platform_admin': 'أدمن',
-    'restaurant_app': 'تطبيق المتجر',
-    'system': 'النظام',
-    'customer': 'العميل',
+    'platform_admin': kAuditActorAdmin,
+    'restaurant_app': kAuditEntityStoreApp,
+    'system': kAuditActorSystem,
+    'customer': kAuditActorCustomer,
   };
 
   static const _verbs = {
-    'created': 'إضافة',
-    'updated': 'تعديل',
-    'deleted': 'حذف',
-    'linked': 'ربط',
-    'unlinked': 'فك ربط',
-    'activated': 'تفعيل',
-    'deactivated': 'إيقاف',
-    'cancelled': 'إلغاء',
-    'canceled': 'إلغاء',
+    'created': kAdd,
+    'updated': kEdit,
+    'deleted': kDelete,
+    'linked': kAuditActionLink,
+    'unlinked': kAuditActionUnlink,
+    'activated': kAuditActionActivate,
+    'deactivated': kAuditActionStop,
+    'cancelled': kAuditActionCancel,
+    'canceled': kAuditActionCancel,
   };
 
   static const _things = {
-    'restaurants': 'متجر',
-    'restaurant': 'متجر',
-    'store_types': 'تصنيف رئيسي',
-    'store_type': 'تصنيف رئيسي',
-    'food_categories': 'تصنيف',
-    'food_category': 'تصنيف',
-    'restaurant_food_category': 'تصنيف لمتجر',
-    'coupons': 'كوبون',
-    'discounts': 'خصم',
-    'plans': 'خطة',
-    'subscriptions': 'اشتراك',
-    'restaurant_subscription': 'اشتراك',
-    'billing_entry': 'حركة حساب',
-    'categories': 'قسم منتجات',
-    'menu_items': 'منتج',
-    'orders': 'طلب',
-    'modifier_groups': 'مجموعة إضافات',
-    'modifiers': 'إضافة',
+    'restaurants': kAuditEntityStore,
+    'restaurant': kAuditEntityStore,
+    'store_types': kAuditEntityStoreType,
+    'store_type': kAuditEntityStoreType,
+    'food_categories': kAuditEntityCategory,
+    'food_category': kAuditEntityCategory,
+    'restaurant_food_category': kAuditEntityStoreCategory,
+    'coupons': kAuditEntityCoupon,
+    'discounts': kAuditEntityDiscount,
+    'plans': kAuditEntityPlan,
+    'subscriptions': kAuditEntitySubscription,
+    'restaurant_subscription': kAuditEntitySubscription,
+    'billing_entry': kAuditEntityLedger,
+    'categories': kAuditEntityProductCategory,
+    'menu_items': kAuditEntityProduct,
+    'orders': kAuditEntityOrder,
+    'modifier_groups': kAuditEntityModifierGroup,
+    'modifiers': kAdd,
   };
 
   /// "restaurants_created" -> "إضافة متجر". Unknown codes stay as they are.
@@ -95,7 +95,7 @@ class _AuditPageState extends State<AuditPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('سجل العمليات', actions: [
+      PageHeader(kNavAudit, actions: [
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -110,7 +110,7 @@ class _AuditPageState extends State<AuditPage> {
           future: _f,
           onRetry: _load,
           builder: (ls) => ls.isEmpty
-              ? emptyPage('السجل فاضي')
+              ? emptyPage(kAuditEmpty)
               : ListView.separated(
                   padding: pagePad(context, top: 16),
                   itemCount: ls.length,

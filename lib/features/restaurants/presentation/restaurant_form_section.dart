@@ -25,9 +25,9 @@ class _SectionState extends State<_Section> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: _open ? const EdgeInsets.fromLTRB(16, 14, 16, 8) : const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F8F5),
+        color: kFillSoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDE7E1)),
+        border: Border.all(color: kBorderSoft),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         InkWell(

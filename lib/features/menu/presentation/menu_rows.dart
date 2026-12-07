@@ -27,17 +27,17 @@ extension on _MenuPageState {
           if (single)
             Text(money(it['base_price']), style: const TextStyle(fontWeight: FontWeight.w600))
           else ...[
-            const Text('أحجام', style: TextStyle(color: Colors.grey)),
+            const Text(kSizes, style: TextStyle(color: Colors.grey)),
             IconButton(
-                onPressed: () => _editVariant(it), icon: const Icon(Icons.add, size: 20), tooltip: 'حجم جديد'),
+                onPressed: () => _editVariant(it), icon: const Icon(Icons.add, size: 20), tooltip: kSizeNew),
           ],
           const SizedBox(width: 8),
           Switch(
             value: it['is_available'] == true,
             onChanged: (v) => _guard(() => Api.i.update('items', it['id'] as String, {'is_available': v})),
           ),
-          IconButton(onPressed: () => _editItem(cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: 'تعديل'),
-          IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: 'مسح'),
+          IconButton(onPressed: () => _editItem(cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: kEdit),
+          IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: kClear),
         ],
       ),
       if (!single)

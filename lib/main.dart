@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'core/config/config.dart';
 import 'core/network/api.dart';
+import 'core/constants/app_strings.dart';
 
 /// Chat apps fetch every shared link to build a preview, and Supabase's verify
 /// endpoint burns the recovery token on the first fetch — so the person who
@@ -52,7 +53,7 @@ String? _linkErrorFromUrl() {
     if ((q['error_code'] ?? '').isNotEmpty || (q['error_description'] ?? '').isNotEmpty) {
       // ignore: deprecated_member_use
       html.window.history.replaceState(null, '', '/');
-      return 'اللينك ده منتهي أو اتستخدم قبل كده. اطلب لينك جديد من «نسيت كلمة السر؟» تحت.';
+      return kExpiredLinkHint;
     }
   } catch (_) {}
   return null;

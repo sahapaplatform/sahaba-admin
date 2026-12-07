@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import '../../../core/theme/app_colors.dart';
 
 class OverviewPage extends StatefulWidget {
   final void Function(int) goTo;
@@ -70,8 +71,8 @@ class _OverviewPageState extends State<OverviewPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('نظرة عامة', actions: [
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+      PageHeader(kNavOverview, actions: [
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
       ]),
       Expanded(
         child: Loader<Map<String, List<Map<String, dynamic>>>>(
@@ -110,24 +111,24 @@ class _OverviewPageState extends State<OverviewPage> {
 
             return ListView(padding: pagePad(context, top: 16), children: [
               Wrap(spacing: 14, runSpacing: 14, children: [
-                _stat('متاجر شغالة', '$active / ${rs.length}', Icons.storefront,
-                    tip: 'المتاجر اللي حالتها شغالة دلوقتي من إجمالي المتاجر المسجلة.',
+                _stat(kOverviewActiveStores, '$active / ${rs.length}', Icons.storefront,
+                    tip: kOverviewActiveStoresTip,
                     onTap: () => widget.goTo(2)),
-                _stat('طلبات جديدة', '$newCount', Icons.notifications_active,
-                    color: const Color(0xFF1971C2),
-                    tip: 'طلبات لسه مستنية المتجر يقبلها. دوس للذهاب لشاشة الطلبات.',
+                _stat(kOverviewNewOrders, '$newCount', Icons.notifications_active,
+                    color: kInfoBlue,
+                    tip: kOverviewNewOrdersTip,
                     onTap: () => widget.goTo(1)),
-                _stat('طلبات النهارده', '$todayCount', Icons.receipt_long,
-                    color: const Color(0xFF7048E8),
-                    tip: 'كل طلبات النهارده بكل حالاتها. دوس للذهاب لشاشة الطلبات.',
+                _stat(kOverviewTodayOrders, '$todayCount', Icons.receipt_long,
+                    color: kPurple,
+                    tip: kOverviewTodayOrdersAllTip,
                     onTap: () => widget.goTo(1)),
-                _stat('إيراد النهارده', money(revenue), Icons.payments, color: const Color(0xFF2F9E44),
-                    tip: 'إجمالي طلبات النهارده (ما عدا الملغي) — رقم تشغيلي سريع. الأرقام المالية المعتمدة في شاشة التقارير المالية.'),
+                _stat(kOverviewTodayRevenue, money(revenue), Icons.payments, color: kSuccessDeep,
+                    tip: kOverviewTodayOrdersTip),
               ]),
               const SizedBox(height: 24),
               _cols(context, [
-                DSection('آخر الطلبات', Icons.receipt_long_outlined, [
-                  if (os.isEmpty) const Text('مفيش طلبات'),
+                DSection(kOverviewLatestOrders, Icons.receipt_long_outlined, [
+                  if (os.isEmpty) const Text(kNoOrders),
                   for (final o in os.take(8))
                     ListTile(
                       dense: true,
@@ -136,22 +137,22 @@ class _OverviewPageState extends State<OverviewPage> {
                       subtitle: Text('${dt(o['created_at'])}  •  ${money(o['total'])}'),
                       trailing: StatusChip('${o['status']}'),
                     ),
-                ], hint: 'أحدث 8 طلبات على المنصة بالحالة والإجمالي. كروت الطلبات فوق بتوديك لشاشة الطلبات كاملة.'),
-                DSection('اشتراكات قربت تخلص أو منتهية', Icons.event_busy_outlined, [
-                  if (soon.isEmpty) const Text('كل الاشتراكات سليمة'),
+                ], hint: kOverviewLatestOrdersTip),
+                DSection(kOverviewExpiringSubs, Icons.event_busy_outlined, [
+                  if (soon.isEmpty) const Text(kOverviewSubsHealthy),
                   for (final s in soon)
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.warning_amber, color: Color(0xFFF08C00)),
+                      leading: const Icon(Icons.warning_amber, color: kWarn),
                       title: Text('${s['name']}'),
                       subtitle: Text(s['end'] == null
-                          ? 'مفيش اشتراك'
+                          ? kOverviewNoSubscription
                           : ((s['end'] as DateTime).isBefore(now)
                               ? 'انتهى ${dOnly(s['end'].toString())}'
                               : 'ينتهي ${dOnly(s['end'].toString())}')),
                     ),
-                ], hint: 'المتاجر اللي اشتراكها خلص أو فاضل عليه 30 يوم أو أقل — جدد قبل ما المتجر يقفل استقبال الطلبات.'),
+                ], hint: kOverviewExpiringSubsTip),
               ]),
             ]);
           },

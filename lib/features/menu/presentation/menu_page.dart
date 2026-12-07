@@ -81,8 +81,8 @@ class _MenuPageState extends State<MenuPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المنتجات - أقسام المنتجات', actions: [
-        SearchBox(hint: 'ابحث باسم المنتج أو القسم', onChanged: (v) => setState(() => _q = v)),
+      PageHeader(kMenuPageTitle, actions: [
+        SearchBox(hint: kMenuSearchHint, onChanged: (v) => setState(() => _q = v)),
         RestaurantPicker(
             restaurants: _rs,
             value: _rid,
@@ -92,22 +92,22 @@ class _MenuPageState extends State<MenuPage> {
               _load();
             }),
         const SizedBox(width: 8),
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text('قسم جديد')),
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+        FilledButton.icon(onPressed: _rid == null ? null : () => _editCat(), icon: const Icon(Icons.add), label: const Text(kSectionNew)),
       ]),
       Expanded(
         child: _rid == null
-            ? emptyPage('اختار متجر')
+            ? emptyPage(kPickStore)
             : Loader<_MenuData>(
                 future: _f,
                 onRetry: _load,
                 builder: (d) {
-                  if (d.cats.isEmpty) return emptyPage('مفيش أقسام لسه. ضيف قسم.');
+                  if (d.cats.isEmpty) return emptyPage(kMenuEmptySections);
                   return ListView(padding: pagePad(context), children: [
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                          'دي أقسام المنتجات جوه صفحة المتجر (زي: سندوتشات، مشروبات، حلويات) وبتظهر كشريط أقسام بيعمل سكرول للقسم. مش هي "التصنيفات" (برجر، بيتزا...) اللي بتظهر على الكارت وبتفلتر المتاجر في الرئيسية - دي بتتظبط من "التصنيفات" في القايمة الجانبية وبتتربط بالمتجر من فورم المتجر.',
+                          kMenuIntroTip,
                           style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                     ),
                     for (final cat in d.cats.where((c) =>
@@ -128,16 +128,16 @@ class _MenuPageState extends State<MenuPage> {
                                   const SizedBox(width: 10),
                                 ],
                                 Expanded(
-                                    child: Text('${cat['name']}${cat['is_active'] == false ? '  (مخفي)' : ''}',
+                                    child: Text('${cat['name']}${cat['is_active'] == false ? kHiddenSuffix : ''}',
                                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                                 IconButton(
                                     onPressed: () => _editItem(cat),
                                     icon: const Icon(Icons.add_circle_outline),
-                                    tooltip: 'صنف جديد'),
+                                    tooltip: kItemNew),
                                 IconButton(
-                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل القسم'),
+                                    onPressed: () => _editCat(cat), icon: const Icon(Icons.edit_outlined), tooltip: kSectionEdit),
                                 IconButton(
-                                    onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: 'مسح'),
+                                    onPressed: () => _delCat(cat), icon: const Icon(Icons.delete_outline), tooltip: kClear),
                               ]),
                               const Divider(height: 8),
                               for (final it in d.items.where((i) =>
@@ -149,7 +149,7 @@ class _MenuPageState extends State<MenuPage> {
                               if (!d.items.any((i) => i['category_id'] == cat['id']))
                                 const Padding(
                                     padding: EdgeInsets.all(8),
-                                    child: Text('مفيش أصناف', style: TextStyle(color: Colors.grey))),
+                                    child: Text(kMenuEmptyItems, style: TextStyle(color: Colors.grey))),
                             ]),
                           ),
                         ),

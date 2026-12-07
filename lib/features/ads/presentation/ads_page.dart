@@ -43,15 +43,15 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
   String _status(String s) {
     switch (s) {
       case 'active':
-        return 'شغالة';
+        return kRunning;
       case 'pending':
-        return 'مستنية تحصيل';
+        return kAwaitingCollection;
       case 'finished':
-        return 'خلصت';
+        return kFinished;
       case 'refunded':
-        return 'مستردة';
+        return kPayRefunded;
       case 'cancelled':
-        return 'ملغية';
+        return kCancelledF;
       default:
         return s;
     }
@@ -63,7 +63,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
       children: [
         TabBar(
           controller: _t,
-          tabs: const [Tab(text: 'الحملات'), Tab(text: 'الدفتر'), Tab(text: 'الإعدادات')],
+          tabs: const [Tab(text: kCampaigns), Tab(text: kLedger), Tab(text: kNavGroupSettings)],
         ),
         Expanded(
           child: TabBarView(
@@ -87,7 +87,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               FilledButton.icon(
                 onPressed: () => _newCampaign(),
                 icon: const Icon(Icons.add),
-                label: const Text('حملة جديدة'),
+                label: const Text(kCampaignNew),
               ),
             ],
           ),
@@ -104,7 +104,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               }
               final l = snap.data ?? const [];
               if (l.isEmpty) {
-                return const Center(child: Text('مفيش حملات لسه'));
+                return const Center(child: Text(kCampaignsEmpty));
               }
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
@@ -145,11 +145,11 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             const SizedBox(height: 8),
             Row(
               children: [
-                OutlinedButton(onPressed: () => _fund(c), child: const Text('تحصيل')),
+                OutlinedButton(onPressed: () => _fund(c), child: const Text(kCollect)),
                 const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => _refund(c), child: const Text('استرداد')),
+                OutlinedButton(onPressed: () => _refund(c), child: const Text(kRefund)),
                 const SizedBox(width: 8),
-                TextButton(onPressed: () => _ledgerSheet(c), child: const Text('الدفتر')),
+                TextButton(onPressed: () => _ledgerSheet(c), child: const Text(kLedger)),
               ],
             ),
           ],
@@ -170,7 +170,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('تأكيد تحصيل'),
+          title: const Text(kConfirmCollection),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -180,15 +180,15 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'المبلغ المحصّل'),
+                decoration: const InputDecoration(labelText: kCollectedAmount),
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: 'المرجع (رقم التحويل أو الإيصال) — إجبارى'),
+                decoration: const InputDecoration(labelText: kReferenceRequired),
               ),
               TextField(
                 controller: paidOn,
-                decoration: const InputDecoration(labelText: 'تاريخ التحصيل (اختيارى) YYYY-MM-DD'),
+                decoration: const InputDecoration(labelText: kCollectionDateHint),
               ),
               if (err != null) Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -197,20 +197,20 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
             FilledButton(
               onPressed: () {
                 if (ref.text.trim().isEmpty) {
-                  setLocal(() => err = 'المرجع إجبارى — مفيش تحصيل من غيره');
+                  setLocal(() => err = kReferenceRequiredTip);
                   return;
                 }
                 if (num.tryParse(amount.text.trim()) == null) {
-                  setLocal(() => err = 'اكتب مبلغ صحيح');
+                  setLocal(() => err = kAmountInvalid);
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('تأكيد'),
+              child: const Text(kConfirm),
             ),
           ],
         ),
@@ -225,7 +225,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         paidOn: paidOn.text.trim().isEmpty ? null : paidOn.text.trim(),
       );
       if (!mounted) return;
-      toast(context, 'اتسجل التحصيل');
+      toast(context, kCollectionLogged);
       setState(() {});
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -243,7 +243,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('استرداد'),
+          title: const Text(kRefund),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -252,15 +252,15 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'مبلغ الاسترداد'),
+                decoration: const InputDecoration(labelText: kRefundAmount),
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: 'المرجع — إجبارى'),
+                decoration: const InputDecoration(labelText: kReferenceRequiredShort),
               ),
               TextField(
                 controller: reason,
-                decoration: const InputDecoration(labelText: 'السبب — إجبارى'),
+                decoration: const InputDecoration(labelText: kReasonRequiredDash),
               ),
               if (err != null) Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -269,12 +269,12 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
             FilledButton(
               onPressed: () {
                 final v = num.tryParse(amount.text.trim());
                 if (v == null || v <= 0) {
-                  setLocal(() => err = 'اكتب مبلغ صحيح');
+                  setLocal(() => err = kAmountInvalid);
                   return;
                 }
                 if (v > remaining) {
@@ -282,12 +282,12 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
                   return;
                 }
                 if (ref.text.trim().isEmpty || reason.text.trim().isEmpty) {
-                  setLocal(() => err = 'المرجع والسبب إجباريين');
+                  setLocal(() => err = kReferenceAndReasonRequired);
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('تأكيد'),
+              child: const Text(kConfirm),
             ),
           ],
         ),
@@ -302,7 +302,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         reason: reason.text.trim(),
       );
       if (!mounted) return;
-      toast(context, 'اتسجل الاسترداد');
+      toast(context, kRefundLogged);
       setState(() {});
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -312,7 +312,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
   // ---------------- حملة جديدة ----------------
   Future<void> _newCampaign() async {
     if (_stores.isEmpty || _cats.isEmpty) {
-      toast(context, 'لسه بيحمّل المتاجر والتصنيفات', error: true);
+      toast(context, kLoadingStores, error: true);
       return;
     }
     String? rid;
@@ -323,13 +323,13 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('حملة جديدة'),
+          title: const Text(kCampaignNew),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 value: rid,
-                decoration: const InputDecoration(labelText: 'المتجر'),
+                decoration: const InputDecoration(labelText: kStore),
                 items: _stores
                     .map((s) => DropdownMenuItem<String>(value: '${s['id']}', child: Text('${s['name'] ?? '-'}')))
                     .toList(),
@@ -337,7 +337,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               ),
               DropdownButtonFormField<String>(
                 value: cid,
-                decoration: const InputDecoration(labelText: 'التصنيف'),
+                decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: _cats
                     .map((s) => DropdownMenuItem<String>(
                           value: '${s['id']}',
@@ -349,7 +349,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
               TextField(
                 controller: days,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'عدد الأيام'),
+                decoration: const InputDecoration(labelText: kDaysCount),
               ),
               if (err != null) Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -358,20 +358,20 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
             FilledButton(
               onPressed: () {
                 if (rid == null || cid == null) {
-                  setLocal(() => err = 'اختار المتجر والتصنيف');
+                  setLocal(() => err = kPickStoreAndCategory);
                   return;
                 }
                 if (num.tryParse(days.text.trim()) == null) {
-                  setLocal(() => err = 'اكتب عدد أيام صحيح');
+                  setLocal(() => err = kDaysInvalid);
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('إنشاء'),
+              child: const Text(kCreate),
             ),
           ],
         ),
@@ -381,7 +381,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
     try {
       await AdsApi.i.createCampaign(restaurantId: rid!, categoryId: cid!, days: num.parse(days.text.trim()).toInt());
       if (!mounted) return;
-      toast(context, 'اتعملت الحملة');
+      toast(context, kCampaignCreated);
       setState(() {});
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -398,7 +398,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
         }
         if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
-        if (l.isEmpty) return const Center(child: Text('الدفتر فاضى'));
+        if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: l.length,
@@ -445,7 +445,7 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
             SizedBox(
               height: 320,
               child: entries.isEmpty
-                  ? const Center(child: Text('مفيش قيود'))
+                  ? const Center(child: Text(kNoEntries))
                   : ListView.separated(
                       itemCount: entries.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
@@ -481,25 +481,25 @@ class _AdsPageState extends State<AdsPage> with SingleTickerProviderStateMixin {
           children: [
             Card(
               child: ListTile(
-                title: const Text('سعر اليوم'),
+                title: const Text(kDailyPrice),
                 trailing: Text(_money(c['daily_price'])),
               ),
             ),
             Card(
               child: ListTile(
-                title: const Text('أقل عدد أيام للحملة'),
+                title: const Text(kAdsMinDays),
                 trailing: Text('${c['min_days'] ?? '-'}'),
               ),
             ),
             Card(
               child: ListTile(
-                title: const Text('متاجر عندها سعر خاص'),
+                title: const Text(kStoresWithCustomPrice),
                 trailing: Text('${c['stores_with_own_price'] ?? 0}'),
               ),
             ),
             const Padding(
               padding: EdgeInsets.all(12),
-              child: Text('تعديل السعر العام من شاشة الإعدادات، والسعر الخاص من كارت المتجر.'),
+              child: Text(kAdsPriceTip),
             ),
           ],
         );

@@ -7,8 +7,8 @@ extension on _RestaurantsPageState {
     final typeName = d.typeNameOf(r);
     final place = d.place(r);
     final subText = s == null
-        ? 'مفيش اشتراك'
-        : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}';
+        ? kOverviewNoSubscription
+        : '${s['plan_name_snapshot']}  •  ${expired ? kEnded : kEnds} ${dOnly(s['ends_at'])}';
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -33,8 +33,8 @@ extension on _RestaurantsPageState {
             // الفرعية اتشالوا من الكارت (موجودين في صفحة التفاصيل) عشان القايمة تبقى خفيفة.
             _info(Icons.category_outlined,
                 [
-                  if (typeName != null) typeName else 'مفيش تصنيف رئيسي',
-                  if (d.catsOf(r).isEmpty) 'مفيش تصنيف فرعي',
+                  if (typeName != null) typeName else kNoStoreType,
+                  if (d.catsOf(r).isEmpty) kNoCategory,
                   if (place.isNotEmpty) place,
                 ].join('  •  '),
                 color: (typeName == null || d.catsOf(r).isEmpty) ? Colors.orange.shade800 : null),
@@ -42,11 +42,11 @@ extension on _RestaurantsPageState {
                 color: expired ? Colors.red.shade800 : null),
             if (r['is_partner'] == true || r['delivery_by'] == 'sahaba')
               _info(Icons.handshake_outlined,
-                  r['is_partner'] == true ? 'شريك: التوصيل والتحصيل بواسطة سحابة' : 'التوصيل بواسطة سحابة',
+                  r['is_partner'] == true ? kPartnerDeliveryLabel : kDeliveryBySahaba,
                   color: kBrand),
             if (r['archived_at'] == null) _warnChips(d, r),
             if (!custOpen && r['archived_at'] == null)
-              _info(Icons.visibility_off_outlined, 'مقفول عند العميل', color: Colors.red.shade800),
+              _info(Icons.visibility_off_outlined, kClosedForCustomer, color: Colors.red.shade800),
           ]),
         ),
       ),
@@ -63,13 +63,13 @@ extension on _RestaurantsPageState {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                border: Border.all(color: const Color(0xFFF59E0B)),
+                color: kAmberSoft,
+                border: Border.all(color: kAmber),
                 borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.warning_amber_rounded, size: 15, color: Color(0xFFB45309)),
+              const Icon(Icons.warning_amber_rounded, size: 15, color: kAmberInk),
               const SizedBox(width: 4),
-              Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E))),
+              Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kAmberDeep)),
             ]),
           ),
       ]),

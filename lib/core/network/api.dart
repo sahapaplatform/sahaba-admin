@@ -2,22 +2,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config.dart';
-import '../constants/api_errors.dart';
+import '../constants/app_strings.dart';
+import '../models/auth_session.dart';
+import 'api_exception.dart';
+export 'api_exception.dart';
 
-class ApiException implements Exception {
-  final String code;
-  final int status;
 
-  /// Seconds the server asked us to wait before another try, when it said so.
-  final int? waitSeconds;
-  ApiException(this.code, this.status, {this.waitSeconds});
-  String get message {
-    if (code == 'RATE_LIMITED' && waitSeconds != null) return rateLimitText(waitSeconds!);
-    return kApiErrorsAr[code] ?? 'خطأ: $code';
-  }
-  @override
-  String toString() => message;
-}
 
 /// The "you can only request this after N seconds" wait Supabase sends with a
 /// 429, read from the body so the screen can name the exact time to wait.
@@ -96,10 +86,10 @@ class Api {
   }
 
   void _apply(Map<String, dynamic> j) {
-    _token = j['access_token'] as String?;
-    _refresh = j['refresh_token'] as String?;
-    final ex = (j['expires_in'] as num?)?.toInt() ?? 3000;
-    _exp = DateTime.now().add(Duration(seconds: ex - 60));
+    final s = AuthSession.fromJson(j);
+    _token = s.accessToken;
+    _refresh = s.refreshToken;
+    _exp = DateTime.now().add(Duration(seconds: s.expiresIn - 60));
   }
 
   Future<void> login(String mail, String pw) async {
@@ -362,7 +352,7 @@ class Api {
       r = await http.post(
         Uri.parse('$supaUrl/auth/v1/factors'),
         headers: _authHeaders,
-        body: jsonEncode({'factor_type': 'totp', 'friendly_name': 'لوحة تحكم سحابة'}),
+        body: jsonEncode({'factor_type': 'totp', 'friendly_name': kCloudDashboardTitle}),
       );
     } catch (_) {
       throw ApiException('network', 0);

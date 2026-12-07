@@ -34,7 +34,7 @@ class _AdminAppState extends State<AdminApp> {
       setState(() {
         _in = false;
         _recovery = null;
-        _notice = 'انتهت الجلسة، سجّل الدخول من جديد';
+        _notice = kSessionExpired;
       });
     };
   }
@@ -48,7 +48,7 @@ class _AdminAppState extends State<AdminApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'سحابة',
+      title: kAppName,
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'common_widgets.dart';
 import 'forms.dart';
+import '../constants/app_strings.dart';
 
 /// Shared controls for every admin-styled chip/badge (branch chip, discount badge, ...):
 /// optional custom text (AR/EN), background color + opacity, text color, optional font
@@ -35,11 +36,11 @@ class BadgeStyleControls extends StatelessWidget {
   const BadgeStyleControls({
     super.key,
     this.textAr,
-    this.textArLabel = 'النص بالعربي',
+    this.textArLabel = kBadgeTextArWidgets,
     this.textArHelp,
     this.textArHint,
     this.textEn,
-    this.textEnLabel = 'النص بالإنجليزي',
+    this.textEnLabel = kBadgeTextEnWidgets,
     this.textEnHelp,
     this.textMaxLength = 60,
     required this.bgColor,
@@ -123,13 +124,13 @@ class BadgeStyleControls extends StatelessWidget {
                   onChanged: (_) => onChanged(),
                   textDirection: TextDirection.ltr,
                   decoration: const InputDecoration(
-                      labelText: 'الكود', hintText: '#RRGGBB', filled: true, fillColor: Colors.white, border: OutlineInputBorder()))),
+                      labelText: kCode, hintText: '#RRGGBB', filled: true, fillColor: Colors.white, border: OutlineInputBorder()))),
           TextButton(
               onPressed: () {
                 c.text = '';
                 onChanged();
               },
-              child: const Text('الافتراضي')),
+              child: const Text(kDefault)),
         ],
       );
 
@@ -168,7 +169,7 @@ class BadgeStyleControls extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               decoration: BoxDecoration(
                   border: Border.all(color: Colors.black26), borderRadius: BorderRadius.circular(9)),
-              child: Text('مفيش نص - مش هتظهر',
+              child: Text(kBadgeNoTextHidden,
                   style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 12.5)),
             )
           else
@@ -179,37 +180,37 @@ class BadgeStyleControls extends StatelessWidget {
             ),
           const SizedBox(width: 10),
           Expanded(
-              child: Text('معاينة مباشرة زي ما هتظهر للعميل',
+              child: Text(kBadgeLivePreview,
                   style: TextStyle(fontSize: 13, height: 1.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600))),
         ]),
       ),
       if (textAr != null) _textField(textAr!, textArLabel, textArHelp, textArHint, false),
       if (textEn != null) _textField(textEn!, textEnLabel, textEnHelp, null, true),
       if (onFontWeight != null) ...[
-        _label('سمك الخط', 'اختار سمك خط النص جوه الخانة. الافتراضي 800 زي الشكل الحالي.'),
+        _label(kFontWeightLabel, kFontWeightHint),
         Padding(
           padding: const EdgeInsets.only(bottom: 18),
           child: DropdownButtonFormField<int>(
             initialValue: fontWeight ?? 800,
             decoration: const InputDecoration(
-                labelText: 'سمك الخط', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+                labelText: kFontWeightLabel, filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
             items: const [
-              DropdownMenuItem(value: 400, child: Text('عادي (400)')),
-              DropdownMenuItem(value: 500, child: Text('متوسط (500)')),
-              DropdownMenuItem(value: 600, child: Text('نص تخين (600)')),
-              DropdownMenuItem(value: 700, child: Text('تخين (700)')),
-              DropdownMenuItem(value: 800, child: Text('تخين قوي (800) — الافتراضي')),
-              DropdownMenuItem(value: 900, child: Text('أتخن حاجة (900)')),
+              DropdownMenuItem(value: 400, child: Text(kWeight400)),
+              DropdownMenuItem(value: 500, child: Text(kWeight500)),
+              DropdownMenuItem(value: 600, child: Text(kWeight600)),
+              DropdownMenuItem(value: 700, child: Text(kWeight700)),
+              DropdownMenuItem(value: 800, child: Text(kWeight800Default)),
+              DropdownMenuItem(value: 900, child: Text(kWeight900)),
             ],
             onChanged: (v) => onFontWeight!(v ?? 800),
           ),
         ),
       ],
-      _label('لون النص', 'اختار لون جاهز أو اكتب الكود بنفسك. فاضي = اللون الافتراضي.'),
+      _label(kTextColor, kColorHint),
       Padding(padding: const EdgeInsets.only(bottom: 18), child: _swatches(textColor, fgPresets)),
-      _label('لون الخلفية', 'اختار لون جاهز أو اكتب الكود بنفسك. فاضي = اللون الافتراضي.'),
+      _label(kBackgroundColor, kColorHint),
       Padding(padding: const EdgeInsets.only(bottom: 18), child: _swatches(bgColor, bgPresets)),
-      _label('شفافية الخلفية', 'حرّك الشريط: 100% لون كامل، وكل ما تقلل الرقم الخلفية بتبقى أشفاف. الشفافية على الخلفية بس، النص بيفضل واضح.'),
+      _label(kBackgroundOpacity, kOpacityHint),
       Padding(
         padding: const EdgeInsets.only(bottom: 18),
         child: Row(children: [

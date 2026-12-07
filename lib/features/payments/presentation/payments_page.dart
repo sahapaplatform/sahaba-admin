@@ -34,13 +34,13 @@ class _PaymentsPageState extends State<PaymentsPage> {
     return '';
   }
 
-  static const _st = {'paid': 'ناجحة', 'failed': 'فاشلة', 'pending': 'معلّقة', 'refunded': 'مستردة'};
+  static const _st = {'paid': kPaySuccess, 'failed': kPayFailed, 'pending': kPayPending, 'refunded': kPayRefunded};
 
   /// أسباب فشل الدفع الشائعة بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
   String _failAr(String r) => const {
-        'customer_cancelled': 'العميل لغى الدفع',
-        'expired': 'انتهت مهلة الدفع (30 دقيقة)',
-        'method_switched': 'العميل غيّر وسيلة الدفع',
+        'customer_cancelled': kPayCustomerCancelled,
+        'expired': kPayTimeout,
+        'method_switched': kPayCustomerChangedMethod,
       }[r] ?? r;
 
   Widget _statusPill(String s) {
@@ -84,11 +84,11 @@ class _PaymentsPageState extends State<PaymentsPage> {
                   _rid = v;
                   _load();
                 }),
-            IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+            IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
           ]),
         )
       else
-        PageHeader('سجل المدفوعات', actions: [
+        PageHeader(kPaymentsLog, actions: [
           RestaurantPicker(
               restaurants: _rs,
               value: _rid,
@@ -105,17 +105,17 @@ class _PaymentsPageState extends State<PaymentsPage> {
           builder: (ps) {
             final filtered = _stFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == _stFilter).toList();
             return ListView(padding: pagePad(context, top: 16), children: [
-              DSection('سجل المدفوعات', Icons.account_balance_wallet_outlined, [
+              DSection(kPaymentsLog, Icons.account_balance_wallet_outlined, [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('الكل'), selected: _stFilter == 'all', onSelected: (_) => setState(() => _stFilter = 'all')),
+                    ChoiceChip(label: const Text(kAll), selected: _stFilter == 'all', onSelected: (_) => setState(() => _stFilter = 'all')),
                     for (final e in _st.entries)
                       ChoiceChip(label: Text(e.value), selected: _stFilter == e.key, onSelected: (_) => setState(() => _stFilter = e.key)),
                   ]),
                 ),
                 if (filtered.isEmpty)
-                  emptyState(_stFilter == 'all' ? 'مفيش مدفوعات إلكترونية' : 'مفيش مدفوعات بالحالة دي')
+                  emptyState(_stFilter == 'all' ? kPayEmpty : kPayEmptyStatus)
                 else
                   for (final p in filtered)
                     Card(
@@ -133,7 +133,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                         ]),
                       ),
                     ),
-              ], hint: 'ناجحة = الفلوس اتقبضت. فاشلة = محاولة الدفع ما تمتش والعميل مش متخصم منه. معلّقة = لسه في انتظار الدفع وبتتلغي تلقائيا بعد 30 دقيقة. مستردة = المبلغ رجع للعميل على نفس وسيلة الدفع.'),
+              ], hint: kPayStatusesTip),
             ]);
           },
         ),

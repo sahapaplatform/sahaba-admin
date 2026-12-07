@@ -46,12 +46,12 @@ class _DiscountsPageState extends State<DiscountsPage> {
   }
 
   String _rname(dynamic id) =>
-      id == null ? 'كل المتاجر' : _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
+      id == null ? kAllStores : _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
 
   String _when(Map<String, dynamic> d) {
     final s = d['starts_at'], e = d['ends_at'];
-    if (s == null && e == null) return 'بدون موعد';
-    return '${s == null ? 'من الآن' : 'من ${dOnly(s)}'}  ${e == null ? 'بدون نهاية' : 'إلى ${dOnly(e)}'}';
+    if (s == null && e == null) return kNoSchedule;
+    return '${s == null ? kFromNow : 'من ${dOnly(s)}'}  ${e == null ? kNoEndDate : 'إلى ${dOnly(e)}'}';
   }
 
   Future<void> _edit([Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
@@ -85,17 +85,17 @@ class _DiscountsPageState extends State<DiscountsPage> {
 
     String? check() {
       final v = num.tryParse(value.text.trim());
-      if (v == null || v <= 0) return 'اكتب قيمة الخصم';
-      if (type == 'percentage' && v > 99) return 'النسبة لازم تكون من 1 لـ 99';
+      if (v == null || v <= 0) return kDiscountValueEmpty;
+      if (type == 'percentage' && v > 99) return kPercentRangeInvalid;
       for (final c in [minOrder, maxDisc]) {
         final t = c.text.trim();
-        if (t.isNotEmpty && ((num.tryParse(t) ?? 0) <= 0)) return 'الحد الأدنى والحد الأقصى لازم يكونوا رقم أكبر من صفر (أو سيبهم فاضيين)';
+        if (t.isNotEmpty && ((num.tryParse(t) ?? 0) <= 0)) return kDiscountLimitsInvalid;
       }
-      if (starts != null && ends != null && !ends!.isAfter(starts!)) return 'تاريخ النهاية لازم يكون بعد البداية';
-      if (rid != null && !wholeMenu && chosen.isEmpty) return 'اختار منتج واحد على الأقل أو خلّيه على كل المنتجات';
-      final bgErr = BadgeStyleControls.colorError(bgHex.text, 'لون الشارة');
+      if (starts != null && ends != null && !ends!.isAfter(starts!)) return kEndAfterStart;
+      if (rid != null && !wholeMenu && chosen.isEmpty) return kDiscountProductsRequired;
+      final bgErr = BadgeStyleControls.colorError(bgHex.text, kBadgeColor);
       if (bgErr != null) return bgErr;
-      final fgErr = BadgeStyleControls.colorError(fgHex.text, 'لون النص');
+      final fgErr = BadgeStyleControls.colorError(fgHex.text, kTextColor);
       if (fgErr != null) return fgErr;
       return null;
     }
@@ -132,21 +132,21 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       firstDate: DateTime.now().subtract(const Duration(days: 365)),
                       lastDate: DateTime.now().add(const Duration(days: 3650)),
                     );
-                    if (d != null) set(() => put(DateTime(d.year, d.month, d.day, label == 'ينتهي' ? 23 : 0, label == 'ينتهي' ? 59 : 0)));
+                    if (d != null) set(() => put(DateTime(d.year, d.month, d.day, label == kEnds ? 23 : 0, label == kEnds ? 59 : 0)));
                   },
-                  child: const Text('اختيار تاريخ'),
+                  child: const Text(kPickDate),
                 ),
                 if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
               ]);
           return AlertDialog(
-            title: Text(isNew ? 'خصم جديد' : 'تعديل الخصم'),
+            title: Text(isNew ? kDiscountNew : kDiscountEdit),
             content: SizedBox(
               width: 460,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  DSection('الخصم', Icons.local_offer_outlined, [
+                  DSection(kDiscount, Icons.local_offer_outlined, [
                     if (isNew) ...[
-                      const Text('يشمل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      const Text(kIncludes, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       RestaurantPicker(
                         restaurants: _rs,
@@ -165,37 +165,37 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text('يشمل: ${_rname(rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
                     const SizedBox(height: 8),
-                    TextField(controller: title, decoration: const InputDecoration(labelText: 'اسم داخلي (اختياري)')),
+                    TextField(controller: title, decoration: const InputDecoration(labelText: kInternalNameOptional)),
                     const SizedBox(height: 10),
                     SegmentedButton<String>(
                       segments: const [
-                        ButtonSegment(value: 'percentage', label: Text('نسبة %')),
-                        ButtonSegment(value: 'fixed_amount', label: Text('مبلغ ثابت')),
+                        ButtonSegment(value: 'percentage', label: Text(kPercentLabel)),
+                        ButtonSegment(value: 'fixed_amount', label: Text(kFixedAmount)),
                       ],
                       selected: {type},
                       onSelectionChanged: (s) => set(() => type = s.first),
                     ),
                     const SizedBox(height: 4),
-                    numField(value, type == 'percentage' ? 'نسبة الخصم (1 - 99)' : 'قيمة الخصم من سعر كل منتج (ج.م)'),
+                    numField(value, type == 'percentage' ? kDiscountPercent : kDiscountFixedPerItem),
                     DropdownButtonFormField<String>(
                       initialValue: fundedBy,
                       isExpanded: true,
-                      decoration: InputDecoration(label: fieldLabel('صاحب الخصم', 'يحدد الشعار الذي يظهر على كارت الخصم داخل صفحة المطعم')),
+                      decoration: InputDecoration(label: fieldLabel(kDiscountFundedBy, kDiscountFundedByTip)),
                       items: const [
-                        DropdownMenuItem<String>(value: 'restaurant', child: Text('المطعم (شعار المطعم)')),
-                        DropdownMenuItem<String>(value: 'platform', child: Text('سحابة (شعار سحابة)')),
+                        DropdownMenuItem<String>(value: 'restaurant', child: Text(kFundedByStore)),
+                        DropdownMenuItem<String>(value: 'platform', child: Text(kFundedBySahaba)),
                       ],
                       onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
                     ),
                   ], step: 1),
-                  DSection('المنتجات', Icons.restaurant_menu_outlined, [
+                  DSection(kNavGroupProducts, Icons.restaurant_menu_outlined, [
                         if (rid == null)
-                          const Text('الخصم هيتطبق على كل منتجات كل المتاجر.', style: TextStyle(fontSize: 12.5))
+                          const Text(kDiscountAllStoresTip, style: TextStyle(fontSize: 12.5))
                         else ...[
                           SegmentedButton<bool>(
                             segments: const [
-                              ButtonSegment(value: true, label: Text('كل المنتجات')),
-                              ButtonSegment(value: false, label: Text('منتجات مختارة')),
+                              ButtonSegment(value: true, label: Text(kAllProducts)),
+                              ButtonSegment(value: false, label: Text(kSelectedProducts)),
                             ],
                             selected: {wholeMenu},
                             onSelectionChanged: (s) => set(() => wholeMenu = s.first),
@@ -205,12 +205,12 @@ class _DiscountsPageState extends State<DiscountsPage> {
                             if (itemsFor != rid)
                               const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
                             else if (items.isEmpty)
-                              const Padding(padding: EdgeInsets.all(8), child: Text('المتجر ده مفيهوش منتجات'))
+                              const Padding(padding: EdgeInsets.all(8), child: Text(kStoreNoProducts))
                             else ...[
                               TextField(
                                 onChanged: (v) => set(() => itemQ = v),
                                 decoration: const InputDecoration(
-                                    hintText: 'ابحث في المنتجات',
+                                    hintText: kSearchProducts,
                                     prefixIcon: Icon(Icons.search, size: 20),
                                     isDense: true,
                                     border: OutlineInputBorder()),
@@ -222,8 +222,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
                                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
                                 TextButton(
                                     onPressed: () => set(() => chosen.addAll(items.map((it) => it['id'] as String))),
-                                    child: const Text('اختيار الكل')),
-                                TextButton(onPressed: () => set(() => chosen.clear()), child: const Text('مسح')),
+                                    child: const Text(kSelectAll)),
+                                TextButton(onPressed: () => set(() => chosen.clear()), child: const Text(kClear)),
                               ]),
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxHeight: 220),
@@ -239,36 +239,36 @@ class _DiscountsPageState extends State<DiscountsPage> {
                                   if (shownItems.isEmpty)
                                     const Padding(
                                         padding: EdgeInsets.all(8),
-                                        child: Text('مفيش منتج بالاسم ده', style: TextStyle(color: Colors.grey))),
+                                        child: Text(kNoProductByName, style: TextStyle(color: Colors.grey))),
                                 ]),
                               ),
                             ],
                           ],
                         ],
                       ], step: 2,
-                      hint: 'اختار منتجات معينة يتطبق عليها الخصم، أو خلّيه على كل المنتجات. في الأوردر الخصم بيتحسب على الأصناف المختارة بس.'),
-                  DSection('الشروط', Icons.rule_outlined, [
+                      hint: kDiscountProductsTip),
+                  DSection(kConditions, Icons.rule_outlined, [
                         TextField(
                           controller: minOrder,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(label: fieldLabel('حد أدنى', 'اختياري: الخصم يتطبق بس لو إجمالي الأصناف وصل المبلغ ده (ج.م)')),
+                          decoration: InputDecoration(label: fieldLabel(kMin, kDiscountMinTip)),
                         ),
                         TextField(
                           controller: maxDisc,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(label: fieldLabel('حد أقصى', 'اختياري: أكبر مبلغ يخصمه هذا الخصم من الطلب الواحد (ج.م)')),
+                          decoration: InputDecoration(label: fieldLabel(kMax, kDiscountMaxTip)),
                         ),
                         const SizedBox(height: 6),
-                        when('يبدأ', starts, (v) => starts = v),
-                        when('ينتهي', ends, (v) => ends = v),
+                        when(kStarts, starts, (v) => starts = v),
+                        when(kEnds, ends, (v) => ends = v),
                       ], collapsed: true,
-                      hint: 'شروط اختيارية: حد أدنى لإجمالي الأصناف عشان الخصم يتطبق، وحد أقصى لمبلغ الخصم في الطلب الواحد، ومواعيد بداية ونهاية.'),
-                  DSection('الشارة', Icons.style_outlined, [
-                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: 'نص الشارة بالعربي (فاضي = تلقائي)')),
-                        TextField(controller: labelEn, decoration: const InputDecoration(labelText: 'نص الشارة بالإنجليزي (فاضي = تلقائي)')),
+                      hint: kDiscountConditionsTip),
+                  DSection(kBadge, Icons.style_outlined, [
+                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextArAuto)),
+                        TextField(controller: labelEn, decoration: const InputDecoration(labelText: kBadgeTextEn)),
                         const SizedBox(height: 10),
                         BadgeStyleControls(
-                          previewText: labelAr.text.trim().isEmpty ? 'خصم' : labelAr.text.trim(),
+                          previewText: labelAr.text.trim().isEmpty ? kAuditEntityDiscount : labelAr.text.trim(),
                           bgColor: bgHex,
                           bgOpacity: bgOpacity,
                           onBgOpacity: (v) => set(() => bgOpacity = v),
@@ -280,14 +280,14 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           onChanged: () => set(() {}),
                         ),
                       ], collapsed: true,
-                      hint: 'نص الشارة هو اللي العميل بيقراه على كارت المتجر وصفحته. فاضي = نص تلقائي من قيمة الخصم.'),
-                  SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('مفعّل'), value: active, onChanged: (v) => set(() => active = v)),
+                      hint: kBadgeTextAutoTip),
+                  SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text(kEnabled), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
             ],
           );
         },
@@ -321,13 +321,13 @@ class _DiscountsPageState extends State<DiscountsPage> {
       } else {
         await Api.i.update('discounts', c['id'] as String, body);
       }
-    }, done: 'اتحفظ');
+    }, done: kSaved);
     if (!okSave && mounted) _edit(c, {'restaurant_id': rid, ...body});
   }
 
   Future<void> _del(Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح الخصم؟', ok: 'مسح')) return;
-    _guard(() => Api.i.remove('discounts', c['id'] as String), done: 'اتمسح');
+    if (!await confirmDialog(context, kDiscountDeleteConfirm, ok: kClear)) return;
+    _guard(() => Api.i.remove('discounts', c['id'] as String), done: kDeleted);
   }
 
   Future<void> _reload() async {
@@ -343,17 +343,17 @@ class _DiscountsPageState extends State<DiscountsPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('الخصومات', actions: [
+        PageHeader(kNavDiscounts, actions: [
           infoTip(
-              'كل خصم مفعّل بيظهر كشارة على كارت المتجر وفي صفحته: أول 3 شارات بتظهر والباقي بيتلم في شارة "+N". نص الشارة اللي بتكتبه هو اللي العميل بيقراه، والخصم نفسه بيتطبق على أسعار الأصناف اللي تختارها (أو كل المنتجات). خانة "صاحب الخصم" تحدد الشعار على كارت الخصم داخل صفحة المطعم (شعار المطعم أو شعار سحابة).'),
-          SearchBox(hint: 'ابحث بالعنوان أو رقم المتجر', onChanged: (v) => setState(() => _q = v)),
+              kDiscountsIntroTip),
+          SearchBox(hint: kDiscountsSearchHint, onChanged: (v) => setState(() => _q = v)),
           RestaurantPicker(
               restaurants: _rs,
               value: _rid,
               onChanged: (v) => setState(() => _rid = v)),
           const SizedBox(width: 8),
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text('خصم')),
+          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+          FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text(kAuditEntityDiscount)),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
@@ -369,7 +369,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       (r.isNotEmpty && storeMatches(r.first, _q));
                 }).toList();
               }
-              if (list.isEmpty) return emptyPage('مفيش خصومات');
+              if (list.isEmpty) return emptyPage(kDiscountsEmpty);
               return ListView(padding: pagePad(context), children: [
                 for (final d in list)
                   Card(
@@ -378,7 +378,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? 'كل المنتجات' : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? 'ممول من سحابة' : 'ممول من المطعم'}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
+                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
                       actions: [
                         Switch(
                           value: d['is_active'] == true,

@@ -10,10 +10,10 @@ class RefundsPage extends StatefulWidget {
 }
 
 const _statusAr = {
-  'pending': 'مستني',
-  'processing': 'بيتنفذ',
-  'succeeded': 'اتسترد',
-  'failed': 'فشل',
+  'pending': kWaiting,
+  'processing': kInProgress,
+  'succeeded': kRefundedDone,
+  'failed': kFailed,
 };
 
 class _RefundsPageState extends State<RefundsPage> {
@@ -33,7 +33,7 @@ class _RefundsPageState extends State<RefundsPage> {
     setState(() => _busy = true);
     try {
       await Api.i.post('refunds/${r['id']}/retry', {});
-      if (mounted) toast(context, 'اتبعت للاسترداد تاني');
+      if (mounted) toast(context, kRefundResent);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -49,7 +49,7 @@ class _RefundsPageState extends State<RefundsPage> {
       child: ListTile(
         title: Text('طلب #${r['order_number']}  •  ${r['amount']} ج.م'),
         subtitle: Text('${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}'),
-        trailing: failed ? TextButton(onPressed: _busy ? null : () => _retry(r), child: const Text('إعادة المحاولة')) : null,
+        trailing: failed ? TextButton(onPressed: _busy ? null : () => _retry(r), child: const Text(kRetry)) : null,
       ),
     );
   }
@@ -57,14 +57,14 @@ class _RefundsPageState extends State<RefundsPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الاستردادات', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      PageHeader(kNavRefunds, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       Expanded(
         child: Loader<dynamic>(
           future: _f,
           onRetry: _load,
           builder: (j) {
             final rows = ((j as Map)['refunds'] as List).cast<Map<String, dynamic>>();
-            if (rows.isEmpty) return emptyState('مفيش استردادات لسه.');
+            if (rows.isEmpty) return emptyState(kRefundsEmpty);
             return ListView(padding: pagePad(context, top: 8), children: [for (final r in rows) _card(r)]);
           },
         ),

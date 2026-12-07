@@ -48,17 +48,17 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? '  (موقوف)' : ''}',
+          Text('#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? kSuspendedSuffix : ''}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           Wrap(children: [
-            _stat('اتسندله', '${k['assigned']}'),
-            _stat('سلّم', '$delivered', color: Colors.green.shade700),
-            _stat('فشل', '$failed', color: failed > 0 ? Colors.red.shade700 : null),
-            _stat('اتلغى', '${k['cancelled']}'),
-            _stat('نسبة النجاح', rate),
-            _stat('متوسط الوصول للمتجر', _min(k['avg_to_store_min'])),
-            _stat('متوسط الاستلام للعميل', _min(k['avg_delivery_min'])),
-            _stat('إجمالي الأجر', '${k['earnings']} ج.م'),
+            _stat(kAssigned, '${k['assigned']}'),
+            _stat(kDelivered, '$delivered', color: Colors.green.shade700),
+            _stat(kFailed, '$failed', color: failed > 0 ? Colors.red.shade700 : null),
+            _stat(kCancelled, '${k['cancelled']}'),
+            _stat(kSuccessRate, rate),
+            _stat(kAvgStoreArrival, _min(k['avg_to_store_min'])),
+            _stat(kAvgCustomerPickup, _min(k['avg_delivery_min'])),
+            _stat(kCourierTotalPay, '${k['earnings']} ج.م'),
           ]),
         ]),
       ),
@@ -68,13 +68,13 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('أداء المناديب', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      PageHeader(kNavCourierPerformance, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       Padding(
         padding: pagePad(context, top: 0),
         child: Wrap(spacing: 8, children: [
           for (final d in const [1, 7, 30])
             ChoiceChip(
-              label: Text(d == 1 ? 'النهاردة' : 'آخر $d يوم'),
+              label: Text(d == 1 ? kToday : 'آخر $d يوم'),
               selected: _days == d,
               onSelected: (_) {
                 _days = d;
@@ -89,12 +89,12 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
           onRetry: _load,
           builder: (j) {
             final rows = ((j as Map)['couriers'] as List).cast<Map<String, dynamic>>();
-            if (rows.isEmpty) return emptyState('مفيش مناديب لسه.');
+            if (rows.isEmpty) return emptyState(kCouriersEmpty);
             return ListView(padding: pagePad(context, top: 8), children: [
               for (final r in rows) _card(r),
               const Padding(
                 padding: EdgeInsets.all(8),
-                child: Text('الأرقام من الطلبات اللي اتسندت للمندوب في الفترة دي. الطلب اللي اتنقل لمندوب تاني بيتحسب على المندوب الأخير. مفيش تقييم من العملاء لسه.',
+                child: Text(kCourierPerformanceTip,
                     style: TextStyle(fontSize: 12, color: Colors.black54)),
               ),
             ]);

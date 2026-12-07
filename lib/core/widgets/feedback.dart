@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../network/api.dart';
+import '../theme/app_colors.dart';
+import '../constants/app_strings.dart';
 
 OverlayEntry? _toastEntry;
 
@@ -20,7 +22,7 @@ void toast(BuildContext c, String m, {bool error = false}) {
       child: IgnorePointer(
         child: Center(
           child: Material(
-            color: error ? Colors.red.shade700 : const Color(0xFF323232),
+            color: error ? Colors.red.shade700 : kInk,
             borderRadius: BorderRadius.circular(10),
             elevation: 6,
             child: Container(
@@ -54,15 +56,15 @@ Future<bool?> showDialogChecked(String? Function() check,
   }
 }
 
-String errText(Object e) => e is ApiException ? e.message : 'حصل خطأ غير متوقع';
+String errText(Object e) => e is ApiException ? e.message : kUnexpectedError;
 
-Future<bool> confirmDialog(BuildContext c, String msg, {String ok = 'تأكيد'}) async {
+Future<bool> confirmDialog(BuildContext c, String msg, {String ok = kConfirm}) async {
   final r = await showDialog<bool>(
     context: c,
     builder: (_) => AlertDialog(
       content: Text(msg),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
       ],
     ),
@@ -72,6 +74,6 @@ Future<bool> confirmDialog(BuildContext c, String msg, {String ok = 'تأكيد'
 
 Future<void> copyText(BuildContext c, String t) async {
   await Clipboard.setData(ClipboardData(text: t));
-  if (c.mounted) toast(c, 'اتنسخ');
+  if (c.mounted) toast(c, kCopied);
 }
 

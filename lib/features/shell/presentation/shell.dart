@@ -248,8 +248,8 @@ class _ShellState extends State<Shell> {
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
         child: Center(
           child: labels
-              ? Image.asset('assets/images/logo-horizontal.png', height: 44, semanticLabel: 'سحابة')
-              : Image.asset('assets/images/logo-icon.png', height: 32, width: 32, semanticLabel: 'سحابة'),
+              ? Image.asset('assets/images/logo-horizontal.png', height: 44, semanticLabel: kAppName)
+              : Image.asset('assets/images/logo-icon.png', height: 32, width: 32, semanticLabel: kAppName),
         ),
       );
 
@@ -278,12 +278,12 @@ class _ShellState extends State<Shell> {
               const Divider(height: 1),
               ListTile(
                   leading: const Icon(Icons.security),
-                  title: const Text('التحقق بخطوتين'),
+                  title: const Text(kShellMfa),
                   onTap: () {
                     Navigator.pop(context);
                     _openMfa();
                   }),
-              ListTile(leading: const Icon(Icons.logout), title: const Text('خروج'), onTap: widget.onLogout),
+              ListTile(leading: const Icon(Icons.logout), title: const Text(kLogout), onTap: widget.onLogout),
             ]),
           ),
         ),
@@ -307,11 +307,11 @@ class _ShellState extends State<Shell> {
                   ? TextButton.icon(
                       onPressed: _openMfa,
                       icon: const Icon(Icons.security, size: 18),
-                      label: const Text('التحقق بخطوتين'))
+                      label: const Text(kShellMfa))
                   : IconButton(
                       onPressed: _openMfa,
                       icon: const Icon(Icons.security),
-                      tooltip: 'التحقق بخطوتين'),
+                      tooltip: kShellMfa),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -319,8 +319,8 @@ class _ShellState extends State<Shell> {
                   ? TextButton.icon(
                       onPressed: widget.onLogout,
                       icon: const Icon(Icons.logout, size: 18),
-                      label: const Text('خروج'))
-                  : IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: 'خروج'),
+                      label: const Text(kLogout))
+                  : IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: kLogout),
             ),
           ]),
         ),
