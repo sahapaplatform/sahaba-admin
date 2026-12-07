@@ -1308,3 +1308,54 @@ const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس
 // ===== restaurants: show_delivery_to_merchant =====
 const kShowDeliveryToMerchant = 'حقول التوصيل ظاهرة للتاجر';
 const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيعرض الرسم الثابت وسعر الكيلو وأقصى مسافة ويقدر يعدّلهم. مقفول = مش بيشوفهم ولا بيقدر يعدّلهم (بيرد 403)، والتعديل من اللوحة هنا بس.';
+
+// ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
+const kNavFinancialSettings = 'الإعدادات المالية';
+const kFinReadOnlyNote =
+    'الشاشة دي للقراءة بس. كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه.';
+const kFinKeyLabel = 'المفتاح';
+const kFinNoEditor = 'مفيش شاشة تعديل لسه';
+const kFinInheritsDefault = 'بياخد القيمة الافتراضية';
+const kFinDefaultRate = 'القيمة الافتراضية';
+const kFinMaxKm = 'أقصى مسافة';
+const kFinMissingKm = 'المسافة الناقصة تُحسب كـ';
+
+const kFinGroupFees = 'رسوم العميل';
+const kFinGroupFeesTip = 'اللي العميل بيدفعه على الطلب: نسبة من قيمة الطلب + مبلغ ثابت. الرسوم المخصصة لمحافظة بتستبدل الاتنين للمحافظة دي.';
+const kFinCustomerPct = 'نسبة رسوم العميل';
+const kFinCustomerFixed = 'رسم العميل الثابت لكل طلب';
+const kFinCustomerByGov = 'رسوم مخصصة لمحافظة';
+const kFinCustomerByGovNone = 'مفيش — كل المحافظات على النسبة والثابت فوق';
+String kFinCustomerByGovCount(int n) => '$n محافظة برسوم مختلفة';
+
+const kFinGroupGateway = 'رسوم البوابة';
+const kFinGroupGatewayTip = 'رسوم بوابة الدفع: نسبة + مبلغ ثابت على كل عملية.';
+const kFinGatewayPct = 'نسبة رسوم البوابة';
+const kFinGatewayFixed = 'رسم البوابة الثابت';
+
+const kFinGroupTax = 'الضريبة';
+const kFinGroupTaxTip = 'نسبة الضريبة الافتراضية على الفاتورة. صفر = مفيش ضريبة.';
+const kFinTaxPct = 'نسبة الضريبة';
+
+const kFinGroupAds = 'الإعلانات';
+const kFinGroupAdsTip = 'سعر يوم الإعلان لتصنيف واحد، وسعر بلوك كل التصنيفات، وأقل عدد أيام قبل ما الإعلان ينشر.';
+const kFinAdsDailyPrice = 'سعر اليوم لتصنيف واحد';
+const kFinAdsAllPrice = 'سعر اليوم لكل التصنيفات';
+const kFinAdsMinDays = 'أقل عدد أيام للإعلان';
+const kFinAdsBlockTitle = 'عنوان بلوك الإعلانات';
+const kFinAdsBlockTitleEmpty = 'بدون عنوان';
+
+const kFinGroupCustomerDelivery = 'توصيل العميل — لكل محافظة';
+const kFinGroupCustomerDeliveryTip =
+    'ده سعر العميل بس لما سحابة هي اللي بتوصّل: مبلغ ثابت + سعر لكل كم. أجر المندوب في قسم تاني بحساب مختلف — مفيش مقارنة بينهم.';
+const kFinGroupCourierPay = 'أجر المندوب — لكل محافظة';
+const kFinGroupCourierPayTip = 'ده أجر المندوب: استلام + سعر الكيلو + أجر التوصيل. مش سعر العميل.';
+const kFinPayPickup = 'استلام';
+const kFinPayPickupPerKm = 'استلام';
+const kFinPayDeliveryPerKm = 'توصيل';
+const kFinPayDeliveryFee = 'أجر التوصيل';
+
+const kFinGroupLimits = 'حدود ومديونية';
+const kFinGroupLimitsTip = 'سقف مديونية المتجر، وأيام السماح بعد انتهاء الاشتراك.';
+const kFinDebtCap = 'سقف مديونية المتجر';
+const kFinGraceDays = 'أيام السماح بعد انتهاء الاشتراك';

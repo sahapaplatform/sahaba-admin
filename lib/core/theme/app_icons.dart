@@ -28,6 +28,7 @@ abstract final class AppIcons {
   static const navAds = Icons.campaign_outlined;
   static const navAdsPrices = Icons.sell_outlined;
   static const navSettings = Icons.tune;
+  static const navFinancialSettings = Icons.account_balance_wallet_outlined;
 
   // إجراءات
   static const add = Icons.add;

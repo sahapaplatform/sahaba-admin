@@ -21,6 +21,7 @@ import '../features/plans/presentation/plans_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/financial_settings/presentation/financial_settings_page.dart';
 import '../features/store_types/presentation/store_types_page.dart';
 import '../features/zones/presentation/zones_page.dart';
 import '../core/constants/app_strings.dart';
@@ -66,6 +67,8 @@ final List<AppRoute> appRoutes = [
   AppRoute('audit', kNavAudit, kNavGroupAdmin, AppIcons.navAudit, (k, _) => AuditPage(key: k)),
   AppRoute('ads', kNavGroupAds, kNavGroupAds, AppIcons.navAds, (k, _) => AdsPage(key: k)),
   AppRoute('ads-prices', kNavAdsPrices, kNavGroupAds, AppIcons.navAdsPrices, (k, _) => AdsPricesPage(key: k)),
+  AppRoute('financial-settings', kNavFinancialSettings, kNavGroupSettings, AppIcons.navFinancialSettings,
+      (k, go) => FinancialSettingsPage(key: k, onOpen: (p) => go(routeIndex(p)))),
   AppRoute('settings', kNavCustomerFees, kNavGroupSettings, AppIcons.navSettings, (k, _) => SettingsPage(key: k)),
 ];
 
