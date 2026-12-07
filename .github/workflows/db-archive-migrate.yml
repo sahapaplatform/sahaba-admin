@@ -1,0 +1,27 @@
+name: db-archive-migrate
+# ترحيل لمرة واحدة: بينقل أرشيف اختبارات الداتابيز من Drive لـSupabase Storage باسم ثابت.
+# بيتشغّل بالإيد من تبويب Actions بس. مابيطبعش أى مفتاح ومابيعملش أى تعديل على Drive.
+on:
+  workflow_dispatch:
+    inputs:
+      object:
+        description: اسم الملف فى bucket db-tests (ثابت، ممنوع يتغيّر بعد الرفع)
+        required: true
+      drive_file:
+        description: Drive file id للنسخة اللى هتترحّل
+        required: true
+      drive_sha:
+        description: sha256 بتاع نفس النسخة
+        required: true
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ارفع الأرشيف على Supabase Storage
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+          DB_ARCHIVE_ID: ${{ inputs.drive_file }}
+          DB_ARCHIVE_SHA256: ${{ inputs.drive_sha }}
+        run: bash tool/db_archive_upload.sh "${{ inputs.object }}"
