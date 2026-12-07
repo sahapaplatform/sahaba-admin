@@ -18,10 +18,11 @@ void main() {
         'delivery_fees': 640.0,
         'customer_fees': 180.0,
         'courier_payout': 1450.0,
+        'delivery_net': -810.0,
         'payment_fees': 210.5,
         'tax_collected': 88.0,
         'delivered_orders': 96,
-        'total_income': 2370.0,
+        'total_income': 3180.0,
       },
       {
         'month': '2026-11-01',
@@ -30,10 +31,11 @@ void main() {
         'delivery_fees': 980.0,
         'customer_fees': 240.0,
         'courier_payout': 2600.0,
+        'delivery_net': -1620.0,
         'payment_fees': 315.25,
         'tax_collected': 140.0,
         'delivered_orders': 148,
-        'total_income': 3070.5,
+        'total_income': 4690.5,
       },
     ];
     await tester.pumpWidget(MaterialApp(

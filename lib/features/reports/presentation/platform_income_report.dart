@@ -5,8 +5,14 @@ import '../../../core/theme/app_colors.dart';
 import '../../billing/presentation/billing_page.dart' show kMonthsAr;
 
 /// تقرير «دخل المنصة»: كروت الشهر الحالى واللى قبله، وتحته كل شهر بسطوره
-/// (عمولة، اشتراكات، توصيل، رسوم عملاء، سالب أجر مندوبين، والصافى) عشان لو
-/// الرقم نزل يبان سببه. قراءة بس، والبيانات جاية جاهزة من private.report_platform_income.
+/// عشان لو الرقم نزل يبان سببه. قراءة بس، والبيانات جاية جاهزة من
+/// private.report_platform_income.
+///
+/// معنى الحقول من نسخة الدالة الحالية:
+/// - total_income = العمولة + رسوم الاشتراكات + رسوم العملاء (دخل المنصة الصافي،
+///   وبيتقري من السيرفر زى ما هو — الواجهة مابتحسبهوش).
+/// - رسوم التوصيل فلوس محصّلة بتتقال للمندوب، مش دخل: بتتعرض سطر pass-through،
+///   وأجر المندوبين سطر تكلفة، وصافى السطر هو delivery_net (ممكن يكون سالب).
 ///
 /// اتفصل من reports_page.dart عشان يبقى قابل للعرض لوحده فى تست السكرين شوت.
 class PlatformIncomeReport extends StatelessWidget {
@@ -15,13 +21,24 @@ class PlatformIncomeReport extends StatelessWidget {
   /// الشهور كما هى من الـapi، أى ترتيب — بنرتبها الأحدث الأول هنا.
   final List<Map<String, dynamic>> months;
 
-  Widget _row(String title, String value, {Color? color}) => Padding(
+  Widget _row(String title, String value, {Color? color, bool bold = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         child: Row(children: [
-          Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
-          Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: color)),
+          Expanded(
+              child: Text(title,
+                  style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w600))),
+          Text(value,
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.w800 : FontWeight.bold, color: color)),
         ]),
       );
+
+  /// صافى سطر التوصيل: من السيرفر، وبالحساب لو الرد لسه قديم.
+  static num _deliveryNet(Map<String, dynamic> m) {
+    final v = m['delivery_net'];
+    if (v != null) return numOf(v);
+    return numOf(m['delivery_fees']) - numOf(m['courier_payout']);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,14 +82,24 @@ class PlatformIncomeReport extends StatelessWidget {
                         fontWeight: FontWeight.bold, fontSize: 16, color: kSuccessDeep)),
               ]),
               const Divider(height: 14),
+              // دخل المنصة: التلاتة دول بس هما اللى بيدخلوا فى total_income.
               _row(kCommissions, money(m['commission'])),
               _row(kLedgerSubscriptionFeeB, money(m['subscription_fees'])),
-              _row(kLedgerDeliveryFee, money(m['delivery_fees'])),
               _row(kNavCustomerFees, money(m['customer_fees'])),
-              // أجر المندوبين بيخصم من دخل المنصة، فبيتعرض بالسالب عشان نزول الرقم يبان سببه.
-              _row('سالب أجر المندوبين', '-${money(numOf(m['courier_payout']))}',
+              // الصافى جاي من السيرفر زى ما هو، مش مجموع فى الواجهة.
+              _row('الصافي', money(m['total_income']),
+                  color: kSuccessDeep, bold: true),
+              const Divider(height: 18),
+              // سطر التوصيل لوحده: فلوس محصّلة بتتقال للمندوب، فمش دخل.
+              _row('رسوم التوصيل (المحصّل)', money(m['delivery_fees']),
+                  color: Colors.black54),
+              _row('أجر المندوبين (تكلفة)', '-${money(numOf(m['courier_payout']))}',
                   color: Colors.red.shade700),
-              _row('الصافي', money(m['total_income']), color: kSuccessDeep),
+              // delivery_net من السيرفر؛ لو الرد قديم ومفيهوش الحقل بنحسبه من السطرين.
+              _row('صافي التوصيل', money(_deliveryNet(m)),
+                  color: numOf(_deliveryNet(m)) < 0 ? Colors.red.shade700 : kSuccessDeep,
+                  bold: true),
+              const Divider(height: 18),
               _row(kGatewayFeesCollected, money(m['payment_fees']), color: Colors.black54),
               _row(kTaxCollected, money(m['tax_collected']), color: Colors.black54),
               _row(kReportDeliveredOrders, '${m['delivered_orders']}', color: Colors.black54),
