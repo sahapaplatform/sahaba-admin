@@ -90,19 +90,21 @@ class FoodCategoriesCubit extends Cubit<FoodCategoriesState> {
         emit(state.copyWith(prices: j.cast<String, dynamic>()));
       }).catchError((_) {});
 
-  /// سعر اليوم الفعّال لتصنيف: سعره الخاص لو موجود، وإلا السعر العام.
+  /// سعر اليوم الخاص بالتصنيف. `null` = مفيش سعر خاص، بيرجع للسعر العام.
+  ///
+  /// مش بنستخدم `effective_price` هنا: ده سعر محسوب بيرجع لسعر المنصة لما
+  /// التصنيف مالوش سعر، فكان بيعرض ٤٠ ج.م كأنه سعر التصنيف (خطأ أحمد 15:47).
   num? categoryAdsPrice(String id) {
     final l = state.prices['categories'];
     if (l is List) {
       for (final c in l) {
         if (c is Map && '${c['id']}' == id) {
-          final v = c['effective_price'] ?? c['daily_price'];
-          if (v != null) return numOf(v);
+          final v = c['daily_price'];
+          return v == null ? null : numOf(v);
         }
       }
     }
-    final g = state.prices['daily_price'];
-    return g == null ? null : numOf(g);
+    return null;
   }
 
   /// سعر حملة «كل التصنيفات» (من إعدادات المنصة).
