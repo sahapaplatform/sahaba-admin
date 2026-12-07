@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
+import '../domain/courier_box_repo.dart';
 
 const Object _unset = Object();
 
@@ -55,12 +56,13 @@ class CourierBoxState extends Equatable {
 /// كل الدوال اللى بترجع (رسالة، هل هى خطأ؟) الويدجت بيطلّعها toast.
 class CourierBoxCubit extends Cubit<CourierBoxState> {
   final String orderId;
+  final CourierBoxRepo _repo;
 
-  CourierBoxCubit(this.orderId) : super(CourierBoxState(future: _fetch(orderId)));
+  CourierBoxCubit(this.orderId, {CourierBoxRepo? repo})
+      : _repo = repo ?? const ApiCourierBoxRepo(),
+        super(CourierBoxState(future: (repo ?? const ApiCourierBoxRepo()).info(orderId)));
 
-  static Future<dynamic> _fetch(String id) => Api.i.get('orders/$id/courier-info');
-
-  void reload() => emit(state.copyWith(future: _fetch(orderId)));
+  void reload() => emit(state.copyWith(future: _repo.info(orderId)));
 
   void toggleMap() => emit(state.copyWith(showMap: !state.showMap));
 
@@ -81,9 +83,7 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
   /// بيجيب المندوبين الفاضيين ويفتح الاختيار. بيرجع رسالة لو مفيش ولا واحد.
   Future<(String, bool)?> assign(String? currentId) async {
     try {
-      final j = await Api.i.get('couriers') as Map;
-      final list = (j['couriers'] as List)
-          .cast<Map<String, dynamic>>()
+      final list = (await _repo.couriers())
           .where((k) => k['is_active'] == true && k['current_order_id'] == null && k['id'] != currentId)
           .toList();
       if (list.isEmpty) return (kNoFreeCourier, true);
@@ -96,19 +96,19 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
 
   Future<(String, bool)?> doAssign(String pick) async {
     emit(state.copyWith(picker: null));
-    return _run(() => Api.i.post('orders/$orderId/assign', {'courier_id': pick}), kAssignedNotified);
+    return _run(() => _repo.assign(orderId, pick), kAssignedNotified);
   }
 
   Future<(String, bool)?> doRemove() async {
     emit(state.copyWith(confirmRemove: false));
-    return _run(() => Api.i.post('orders/$orderId/unassign', {}), kWithdrawnFromCourier);
+    return _run(() => _repo.unassign(orderId), kWithdrawnFromCourier);
   }
 
   Future<(String, bool)?> doReissue() async {
     emit(state.copyWith(confirmCodes: false, busy: true));
     try {
-      final r = await Api.i.post('orders/$orderId/reissue-codes', {}) as Map;
-      emit(state.copyWith(newCodes: r.cast<String, dynamic>()));
+      final r = await _repo.reissueCodes(orderId);
+      emit(state.copyWith(newCodes: r));
       return (kNewCodesDone, false);
     } catch (e) {
       return (errText(e), true);
@@ -122,7 +122,7 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
     emit(state.copyWith(busy: true));
     try {
       await fn();
-      Api.i.clearCache();
+      _repo.clearCache();
       return (ok, false);
     } catch (e) {
       return (errText(e), true);
