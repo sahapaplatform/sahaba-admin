@@ -13,18 +13,21 @@ class CourierBox extends StatelessWidget {
   final String status;
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final CourierBoxRepo? repo;
-  const CourierBox(this.orderId, this.status, {this.repo, super.key});
+  /// زرار تبديل «مين بيوصّل» — بيتفعّل فى تفاصيل الطلب بس (النسخة القديمة للمقارنة تفضل زي ما هي).
+  final bool showDeliveryBySwitch;
+  const CourierBox(this.orderId, this.status, {this.repo, this.showDeliveryBySwitch = false, super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => CourierBoxCubit(orderId, repo: repo),
-        child: _CourierBoxView(status),
+        child: _CourierBoxView(status, showDeliveryBySwitch),
       );
 }
 
 class _CourierBoxView extends StatelessWidget {
-  const _CourierBoxView(this.status);
+  const _CourierBoxView(this.status, this.showDeliveryBySwitch);
   final String status;
+  final bool showDeliveryBySwitch;
 
   void _toastResult(BuildContext context, (String, bool)? r) {
     if (r == null || !context.mounted) return;
@@ -75,7 +78,7 @@ class _CourierBoxView extends StatelessWidget {
                   const Divider(height: 24),
                   const Text(kAssignSahabaOnlyTip,
                       style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
-                  if (open) ...[
+                  if (open && showDeliveryBySwitch) ...[
                     const SizedBox(height: AppSpacing.sm),
                     OutlinedButton(
                       onPressed: s.busy ? null : () => _switch(context, c, 'sahaba'),
@@ -116,7 +119,7 @@ class _CourierBoxView extends StatelessWidget {
                           onPressed: s.busy ? null : c.startRemove,
                           style: OutlinedButton.styleFrom(foregroundColor: kDanger),
                           child: const Text(kWithdrawFromCourier)),
-                    if (open && k == null)
+                    if (open && k == null && showDeliveryBySwitch)
                       OutlinedButton(
                           onPressed: s.busy ? null : () => _switch(context, c, 'restaurant'),
                           child: const Text(kDeliveryBySwitchToStore)),
