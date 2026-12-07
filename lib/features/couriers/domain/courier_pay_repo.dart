@@ -51,7 +51,10 @@ class ApiCourierPayRepo implements CourierPayRepo {
 
   @override
   Future<void> save({int? govId, required Map<String, String> pay}) async {
-    await Api.i.put('courier-pay', {'governorate': govId == null ? null : '$govId', 'pay': pay});
+    await Api.i.put('courier-pay', {
+      'governorate': govId == null ? null : '$govId',
+      'pay': pay,
+    });
   }
 
   @override

@@ -10,8 +10,10 @@ class RefundsState extends Equatable {
   final Future<List<Map<String, dynamic>>> future;
   final bool busy;
 
-  RefundsState copyWith({Future<List<Map<String, dynamic>>>? future, bool? busy}) =>
-      RefundsState(future: future ?? this.future, busy: busy ?? this.busy);
+  RefundsState copyWith({
+    Future<List<Map<String, dynamic>>>? future,
+    bool? busy,
+  }) => RefundsState(future: future ?? this.future, busy: busy ?? this.busy);
 
   @override
   List<Object?> get props => [future, busy];
@@ -21,8 +23,12 @@ class RefundsState extends Equatable {
 /// الشاشة بترسم RefundsState بس.
 class RefundsCubit extends Cubit<RefundsState> {
   RefundsCubit({RefundsRepo? repo})
-      : _repo = repo ?? const ApiRefundsRepo(),
-        super(RefundsState(future: Future<List<Map<String, dynamic>>>.value(const []))) {
+    : _repo = repo ?? const ApiRefundsRepo(),
+      super(
+        RefundsState(
+          future: Future<List<Map<String, dynamic>>>.value(const []),
+        ),
+      ) {
     load();
   }
 
