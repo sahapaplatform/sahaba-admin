@@ -47,6 +47,14 @@ class ZoneFormCubit extends Cubit<ZoneFormState> {
 
   void addPoint(LatLng p) => emit(state.copyWith(points: [...state.points, p]));
 
+  /// سحب كورنر موجود: بنستبدل النقطة فى مكانها من غير ما نغيّر ترتيب الشكل.
+  void movePoint(int i, LatLng p) {
+    if (i < 0 || i >= state.points.length) return;
+    final next = [...state.points];
+    next[i] = p;
+    emit(state.copyWith(points: next));
+  }
+
   void undo() {
     if (state.points.isEmpty) return;
     emit(state.copyWith(points: state.points.sublist(0, state.points.length - 1)));
