@@ -5,7 +5,7 @@ import '../../../core/core.dart';
 import '../domain/orders_repo.dart';
 import '../state/orders_cubit.dart';
 import 'blocked_phones.dart';
-import 'cancel_reason.dart';
+import 'cancel_order_dialog.dart';
 import 'order_dialog.dart';
 
 /// الطلبات: القايمة مع فلاتر المتجر والحالة، وتحديث صامت كل ٣٠ ثانية.
@@ -47,69 +47,12 @@ class _OrdersView extends StatelessWidget {
     }
   }
 
-  /// إلغاء الطلب: السبب إجبارى (مين اللي غلط) قبل ما الزرار يشتغل.
-  /// السيرفر بيرفض الاسترداد من غير سبب (`REFUND_REASON_REQUIRED`)، والقاعدة
-  /// إن اللي غلط يتحمله — فالشاشة مش بتسمح بالإلغاء من غير ما تقول مين.
+  /// إلغاء الطلب: السبب إجبارى — الحوار نفسه في [showCancelOrderDialog].
   Future<void> _cancelWithReason(BuildContext context, Map<String, dynamic> o) async {
     final cubit = context.read<OrdersCubit>();
-    final note = TextEditingController();
-    String? who;
-    String? err;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setLocal) => FormDialog(
-          title: kCancelOrder,
-          cancelLabel: kBack,
-          confirmLabel: kCancelOrder,
-          onConfirm: () {
-            if (who == null) {
-              setLocal(() => err = kCancelReasonRequired);
-              return;
-            }
-            Navigator.pop(c, true);
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: who,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: kCancelReason),
-                items: [
-                  for (final e in cancelReasons.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => setLocal(() {
-                  who = v;
-                  err = null;
-                }),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                controller: note,
-                decoration: const InputDecoration(labelText: kCancelReasonNote),
-              ),
-              if (err != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(err!, style: const TextStyle(color: kDanger)),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  kCancelNoRefundNote,
-                  style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (ok != true) return;
-    final res = await cubit.cancelOrder(o['id'] as String, cancelReasonText(who, note.text));
+    final reason = await showCancelOrderDialog(context);
+    if (reason == null) return;
+    final res = await cubit.cancelOrder(o['id'] as String, reason);
     if (context.mounted) toast(context, res.$1, error: res.$2);
   }
 
