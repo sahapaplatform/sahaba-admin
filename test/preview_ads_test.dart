@@ -107,10 +107,13 @@ void main() {
     );
   });
 
-  testWidgets('صورة سطور سعر الإعلان تحت التصنيف', (tester) async {
+  testWidgets('صورة سطور سعر الإعلان: سطر عام فوق + سطر لكل تصنيف', (tester) async {
     await _shot(
       tester,
-      Column(children: [
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(allCategoriesAdsPriceLine(40),
+            style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+        const SizedBox(height: AppSpacing.md),
         _card([
           Row(children: [
             const CircleAvatar(
@@ -136,9 +139,7 @@ void main() {
             Switch(value: true, onChanged: (_) {}),
           ]),
           const SizedBox(height: AppSpacing.xs),
-          Text(categoryAdsPriceLine(25),
-              style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
-          Text(allCategoriesAdsPriceLine(40),
+          Text(categoryAdsPriceLine(15),
               style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
         ]),
         const SizedBox(height: AppSpacing.md),
