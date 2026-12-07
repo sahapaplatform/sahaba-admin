@@ -1274,3 +1274,21 @@ const kCourierPayExceptionPickupKm = 'كيلو الاستلام';
 const kCourierPayExceptionPickupFee = 'رسم الاستلام';
 const kCourierPayExceptionOutboundKm = 'كيلو الخروج للعميل';
 const kCourierPayExceptionReturnKm = 'كيلو الرجوع';
+
+// ===== features/settings — الضريبة ونافذة القبول والاشتراكات والمديونية =====
+const kSettingsTaxTitle = 'الضريبة على الفاتورة';
+const kSettingsTaxTip = 'نسبة الضريبة الافتراضية اللي بتتضاف على الفاتورة للمتاجر اللي ملهاش نسبة خاصة في فورمها. بتتطبق على الطلبات الجديدة بعد الحفظ، مفيش تحصيل رجعي.';
+const kSettingsTaxLabel = 'نسبة الضريبة %';
+const kSettingsTaxInvalid = 'نسبة الضريبة لازم تكون رقم من 0 لـ 100';
+const kSettingsAcceptTitle = 'مدة قبول المتجر للطلب';
+const kSettingsAcceptTip = 'المدة اللي المتجر بيلاقي فيها الطلب على شاشته ويقبله، بالدقايق.';
+const kSettingsAcceptLabel = 'المدة بالدقايق (1 - 120)';
+const kSettingsAcceptMinutesInvalid = 'مدة قبول الطلب لازم تكون عدد دقايق من 1 لـ 120';
+const kSettingsSubsTitle = 'الاشتراكات والمديونية';
+const kSettingsSubsTip = 'أيام السماح: المدة اللي الاشتراك بيفضل شغال بعد تاريخ انتهائه قبل ما يتوقف. سقف المديونية: أقصى مبلغ المتجر يقدر يوصله مديونية لسحابة قبل ما الطلبات تتوقف.';
+const kSettingsGraceLabel = 'أيام السماح (افتراضي)';
+const kSettingsGraceDaysInvalid = 'أيام السماح لازم تكون عدد صحيح من 0 لـ 90';
+const kSettingsDebtCapLabel = 'سقف مديونية المتجر (ج.م)';
+const kSettingsDebtCapInvalid = 'سقف المديونية لازم يكون رقم 0 أو أكتر';
+const kSettingsKeysRejected = 'السيرفر محفظش المفاتيح دي (مش مسموحة في admin/settings): ';
+const kSettingsEmptyNotSaved = 'الحقل الفاضى مش بيتحفظ — بيفضل زي ما هو على السيرفر.';
