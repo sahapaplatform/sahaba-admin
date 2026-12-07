@@ -11,7 +11,8 @@ import '../../billing/presentation/billing_page.dart' show kMonthsAr;
 /// - total_income = العمولة + رسوم الاشتراكات + رسوم العملاء (دخل المنصة الصافي،
 ///   وبيتقري من السيرفر زى ما هو — الواجهة مابتحسبهوش).
 /// - رسوم التوصيل فلوس محصّلة بتتقال للمندوب، مش دخل: بتتعرض سطر pass-through،
-///   وأجر المندوبين سطر تكلفة، وصافى السطر هو delivery_net (ممكن يكون سالب).
+///   وأجر المندوبين سطر مستقل. ممنوع أي «فرق» أو «صافي» بين رسوم التوصيل وأجر المندوب
+///   (قرار أحمد 2026-12-06): التوصيل تلات تسعيرات مستقلة ومفيش مقارنة بينهم في أي شاشة.
 ///
 /// اتفصل من reports_page.dart عشان يبقى قابل للعرض لوحده فى تست السكرين شوت.
 class PlatformIncomeReport extends StatelessWidget {
@@ -42,13 +43,6 @@ class PlatformIncomeReport extends StatelessWidget {
           ],
         ),
       );
-
-  /// صافى سطر التوصيل: من السيرفر، وبالحساب لو الرد لسه قديم.
-  static num _deliveryNet(Map<String, dynamic> m) {
-    final v = m['delivery_net'];
-    if (v != null) return numOf(v);
-    return numOf(m['delivery_fees']) - numOf(m['courier_payout']);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,17 +138,8 @@ class PlatformIncomeReport extends StatelessWidget {
                       ),
                       _row(
                         'أجر المندوبين (تكلفة)',
-                        '-${money(numOf(m['courier_payout']))}',
+                        money(numOf(m['courier_payout'])),
                         color: Colors.red.shade700,
-                      ),
-                      // delivery_net من السيرفر؛ لو الرد قديم ومفيهوش الحقل بنحسبه من السطرين.
-                      _row(
-                        'صافي التوصيل',
-                        money(_deliveryNet(m)),
-                        color: numOf(_deliveryNet(m)) < 0
-                            ? Colors.red.shade700
-                            : kSuccessDeep,
-                        bold: true,
                       ),
                       const Divider(height: 18),
                       _row(
