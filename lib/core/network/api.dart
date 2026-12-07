@@ -6,6 +6,7 @@ import '../constants/api_errors.dart';
 import '../constants/app_strings.dart';
 import '../models/auth_session.dart';
 import 'api_exception.dart';
+export 'api_exception.dart';
 
 
 
@@ -571,4 +572,3 @@ class Api {
     return j['public_url'] as String;
   }
 }
-export 'api_exception.dart';

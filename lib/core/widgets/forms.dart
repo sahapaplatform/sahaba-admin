@@ -5,6 +5,7 @@ import '../utils/compress.dart';
 import '../core.dart';
 import '../constants/app_strings.dart';
 import 'pending_image.dart';
+export 'pending_image.dart';
 
 
 
@@ -143,4 +144,3 @@ Future<bool> showForm(BuildContext context, String title, List<Widget> children,
   );
   return r == true;
 }
-export 'pending_image.dart';

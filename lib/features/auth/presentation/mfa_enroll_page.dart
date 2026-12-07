@@ -182,7 +182,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                           const SizedBox(height: 10),
                           Text(
-                            kTwoFactorProtected
+                            kTwoFactorProtected +
                             '${_onName != null && _onName!.isNotEmpty ? ' (${_onName!})' : ''}.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(height: 1.7),

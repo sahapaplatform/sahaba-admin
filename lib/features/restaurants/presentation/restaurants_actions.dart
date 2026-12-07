@@ -51,7 +51,7 @@ extension on _RestaurantsPageState {
   Future<void> _hardDelete(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
-        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. '
+        'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. ' +
         kArchiveSafeTip,
         ok: kDeletePermanently);
     if (!yes) return;

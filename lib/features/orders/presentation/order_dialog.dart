@@ -103,7 +103,7 @@ class _OrderDialogState extends State<OrderDialog> {
             if (numOf(o['service_fee']) > 0) _row(kServiceFee, money(o['service_fee'])),
             if (numOf(o['coupon_discount']) > 0) _row(kDiscount, '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}'),
             _row(kTotal, money(o['total'])),
-            _CourierBox('${o['id']}', status),
+            CourierBox('${o['id']}', status),
             const SizedBox(height: 16),
             if (status != 'delivered' && status != 'cancelled') ...[
               const Text(kChangeStatus, style: TextStyle(fontWeight: FontWeight.bold)),

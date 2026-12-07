@@ -157,7 +157,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                      kStoreTypesIntroTip
+                      kStoreTypesIntroTip +
                       'المفعّل دلوقتي: ${_activeNames(list)}.',
                       style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
                 ),
