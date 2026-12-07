@@ -8,6 +8,9 @@ abstract class CourierBoxRepo {
   Future<void> assign(String orderId, String courierId);
   Future<void> unassign(String orderId);
   Future<Map<String, dynamic>> reissueCodes(String orderId);
+
+  /// POST orders/:id/delivery-by — تبديل مين بيوصّل (أدمن بس، قبل التسليم).
+  Future<void> setDeliveryBy(String orderId, String deliveryBy, {String? reason});
   void clearCache();
 }
 
@@ -37,6 +40,15 @@ class ApiCourierBoxRepo implements CourierBoxRepo {
   @override
   Future<Map<String, dynamic>> reissueCodes(String orderId) async =>
       (await Api.i.post('orders/$orderId/reissue-codes', {}) as Map).cast<String, dynamic>();
+
+  @override
+  Future<void> setDeliveryBy(String orderId, String deliveryBy,
+      {String? reason}) async {
+    await Api.i.post('orders/$orderId/delivery-by', {
+      'delivery_by': deliveryBy,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+  }
 
   @override
   void clearCache() => Api.i.clearCache();

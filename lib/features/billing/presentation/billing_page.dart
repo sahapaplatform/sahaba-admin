@@ -153,8 +153,11 @@ class _BillingView extends StatelessWidget {
                       // finance_overview بيستثني المتاجر التجريبية من الأرقام؛ من غير السطر ده الرقم بيبان
                       // ناقص من غير سبب (قرار 2026-12-07).
                       if (numOf(d['excluded_test_restaurants']) > 0)
-                        HelpText(
-                            '$kExcludedTestStores ${numOf(d['excluded_test_restaurants']).toInt()} $kExcludedTestStoresNote'),
+                        Tooltip(
+                          message: kExcludedTestStoresTip,
+                          child: HelpText(
+                              '$kExcludedTestStores ${numOf(d['excluded_test_restaurants']).toInt()} $kExcludedTestStoresNote'),
+                        ),
                     ], hint: kBillingNumbersNote),
                     DSection(kStoreAccounts, Icons.storefront_outlined, [
                       Padding(

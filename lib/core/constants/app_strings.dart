@@ -774,6 +774,15 @@ const kDeliveryByUnset = 'مش محدد — الطلب مش متسجل له مي
 const kNeedsCourierBadge = 'الطلب مستني مندوب: مفيش مندوب متعيّن عليه';
 const kAssignSahabaOnlyTip =
     'تعيين المندوب متاح لأوردرات «توصيل سحابة» بس. الأوردر ده مش توصيل سحابة، فمفيش مندوب يتعيّن عليه.';
+
+/// تبديل مين بيوصّل الأوردر (أدمن بس، قبل التسليم).
+const kDeliveryBySwitchToSahaba = 'حوّله لتوصيل سحابة';
+const kDeliveryBySwitchToStore = 'حوّله لتوصيل المتجر';
+const kDeliveryBySwitchTitle = 'تبديل مين بيوصّل';
+const kDeliveryBySwitchTip =
+    'التبديل بيغيّر مين بيوصّل بس — إجمالي العميل ورسوم التوصيل اللي اتدفعت مش بيتغيروا.';
+const kDeliveryByReasonLabel = 'السبب (اختياري)';
+const kDeliveryBySwitched = 'اتغيّر مين بيوصّل';
 const kNotes = 'ملاحظات';
 const kMoveToAnotherCourier = 'نقل لمندوب تاني';
 
@@ -1076,6 +1085,8 @@ const kMonthSummary = 'ملخص الشهر';
 // المتاجر التجريبية مستثناة من أرقام finance_overview، والسطر ده بيقولها بالعدد بدل ما الرقم يبان ناقص من غير سبب.
 const kExcludedTestStores = 'مستثنى:';
 const kExcludedTestStoresNote = 'متجر تجريبي — مش محسوبين في الأرقام فوق.';
+const kExcludedTestStoresTip = 'العدد بيتغير مع إضافة متاجر تجريبية — مش رقم ثابت.';
+const kRefundClosed = 'مقفول';
 const kWithoutSubscription = 'من غير اشتراك';
 const kNovember = 'نوفمبر';
 const kJanuary = 'يناير';

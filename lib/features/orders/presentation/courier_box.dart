@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../couriers/presentation/courier_location.dart';
+import '../../plans/presentation/billing_labels.dart';
 import '../domain/courier_box_repo.dart';
 import '../state/courier_box_cubit.dart';
 
@@ -17,16 +18,45 @@ class CourierBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => CourierBoxCubit(orderId, repo: repo),
-        child: const _CourierBoxView(),
+        child: _CourierBoxView(status),
       );
 }
 
 class _CourierBoxView extends StatelessWidget {
-  const _CourierBoxView();
+  const _CourierBoxView(this.status);
+  final String status;
 
   void _toastResult(BuildContext context, (String, bool)? r) {
     if (r == null || !context.mounted) return;
     toast(context, r.$1, error: r.$2);
+  }
+
+  /// تبديل مين بيوصّل: سبب اختياري، والرفض بيطلع برسالة السيرفر العربي لو بعتها.
+  Future<void> _switch(BuildContext context, CourierBoxCubit c, String target) async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(kDeliveryBySwitchTitle),
+        content: SizedBox(
+          width: AppSizes.dialog,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const HelpText(kDeliveryBySwitchTip),
+            TextField(
+              controller: reason,
+              decoration: const InputDecoration(labelText: kDeliveryByReasonLabel),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kConfirm)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final r = await c.doDeliveryBy(target, reason: reason.text);
+    if (context.mounted) _toastResult(context, r);
   }
 
   @override
@@ -37,7 +67,23 @@ class _CourierBoxView extends StatelessWidget {
             future: s.future,
             builder: (ctx, snap) {
               final d = snap.data;
-              if (d is! Map || d['by_sahaba'] != true) return const SizedBox.shrink();
+              if (d is! Map) return const SizedBox.shrink();
+              final open = status != 'delivered' && status != 'cancelled';
+              // مش توصيل سحابة: مفيش مندوب يتعيّن، وبنقول ليه بدل ما نختفي.
+              if (d['by_sahaba'] != true) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Divider(height: 24),
+                  const Text(kAssignSahabaOnlyTip,
+                      style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
+                  if (open) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton(
+                      onPressed: s.busy ? null : () => _switch(context, c, 'sahaba'),
+                      child: const Text(kDeliveryBySwitchToSahaba),
+                    ),
+                  ],
+                ]);
+              }
               final k = d['courier'] as Map?;
               final offer = d['offer'] as Map?;
               final can = d['can_change'] == true;
@@ -70,6 +116,10 @@ class _CourierBoxView extends StatelessWidget {
                           onPressed: s.busy ? null : c.startRemove,
                           style: OutlinedButton.styleFrom(foregroundColor: kDanger),
                           child: const Text(kWithdrawFromCourier)),
+                    if (open && k == null)
+                      OutlinedButton(
+                          onPressed: s.busy ? null : () => _switch(context, c, 'restaurant'),
+                          child: const Text(kDeliveryBySwitchToStore)),
                     if (k != null)
                       OutlinedButton.icon(
                           onPressed: c.toggleMap,

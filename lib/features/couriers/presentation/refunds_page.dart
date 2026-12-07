@@ -25,7 +25,15 @@ const _statusAr = {
   'processing': kInProgress,
   'succeeded': kRefundedDone,
   'failed': kFailed,
+  'closed': kRefundClosed,
 };
+
+/// اسم المتجر مش بيرجع من الـAPI لحد دلوقتي: لو موجود بنعرضه، ولو مش موجود الشاشة شغالة عادي.
+String _orderLine(Map<String, dynamic> r) {
+  final store = '${r['restaurant_name'] ?? ''}'.trim();
+  final num = '#${r['order_number']}';
+  return 'طلب ${store.isEmpty ? num : '$num — $store'}';
+}
 
 class _RefundsView extends StatelessWidget {
   const _RefundsView();
@@ -40,7 +48,7 @@ class _RefundsView extends StatelessWidget {
     final failed = st == 'failed';
     return Card(
       child: ListTile(
-        title: Text('طلب #${r['order_number']}  •  ${money(r['amount'])}'),
+        title: Text('${_orderLine(r)}  •  ${money(r['amount'])}'),
         subtitle: Text(
           '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}',
         ),

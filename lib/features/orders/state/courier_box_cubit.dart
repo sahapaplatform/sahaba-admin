@@ -104,6 +104,10 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
     return _run(() => _repo.unassign(orderId), kWithdrawnFromCourier);
   }
 
+  /// تبديل مين بيوصّل. الرفض من السيرفر بيرجع برسالته العربي (hint) وبيتعرض زي ما هو.
+  Future<(String, bool)?> doDeliveryBy(String value, {String? reason}) =>
+      _run(() => _repo.setDeliveryBy(orderId, value, reason: reason), kDeliveryBySwitched);
+
   Future<(String, bool)?> doReissue() async {
     emit(state.copyWith(confirmCodes: false, busy: true));
     try {

@@ -792,7 +792,9 @@ class Api {
     }
     if (r.statusCode >= 400) {
       final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
-      throw ApiException(c, r.statusCode);
+      // السيرفر بيبعت hint عربي مع بعض الأخطاء (زي سبب رفض التبديل) — بنمرره زي ما هو.
+      final hint = j is Map ? j['hint']?.toString() : null;
+      throw ApiException(c, r.statusCode, hint: hint);
     }
     return j;
   }
