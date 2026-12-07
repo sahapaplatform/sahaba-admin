@@ -37,6 +37,9 @@ class CourierPayData extends Equatable {
     required this.govs,
     required this.def,
     required this.rows,
+    this.samples = const {},
+    this.sampleKm = const {},
+    this.maxKm,
   });
 
   static const empty = CourierPayData(govs: [], def: {}, rows: []);
@@ -45,8 +48,13 @@ class CourierPayData extends Equatable {
   final Map<String, String> def;
   final List<CourierPayRowData> rows;
 
+  /// الأجر المتوقع لمشوار نموذجي لكل محافظة — من الخادم زي ما هو.
+  final Map<String, num> samples;
+  final Map<String, num> sampleKm;
+  final num? maxKm;
+
   @override
-  List<Object?> get props => [govs, def, rows];
+  List<Object?> get props => [govs, def, rows, samples, sampleKm, maxKm];
 }
 
 class CourierPayState extends Equatable {

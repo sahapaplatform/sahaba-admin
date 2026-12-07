@@ -10,6 +10,16 @@ typedef CourierPaySnapshot = ({
   List<Map<String, dynamic>> govs,
   Map<String, String> def,
   List<CourierPayRowSnapshot> rows,
+
+  /// الأجر المتوقع لمشوار نموذجي لكل محافظة (مفتاح = id المحافظة) من `samples[].sample.total`.
+  /// الخادم هو اللي بيحسبه — الواجهة بتعرضه زي ما هو.
+  Map<String, num> samples,
+
+  /// أطوال المشوار النموذجي: `pickup` و`delivery` بالكيلومتر.
+  Map<String, num> sampleKm,
+
+  /// أقصى مسافة مدفوعة بالكيلومتر.
+  num? maxKm,
 });
 
 /// الواجهة اللى أجر المندوب بيتكلم بيها مع البيانات (admin/courier-pay + admin/governorates).
@@ -46,7 +56,28 @@ class ApiCourierPayRepo implements CourierPayRepo {
         rows.add((govId: int.parse(key), pay: pay));
       }
     }
-    return (govs: govs, def: def, rows: rows);
+    final samples = <String, num>{};
+    for (final s in (p['samples'] as List? ?? const []).cast<Map>()) {
+      final gid = '${s['governorate_id'] ?? ''}';
+      final sm = s['sample'];
+      final t = sm is Map ? sm['total'] : null;
+      if (gid.isNotEmpty && t is num) samples[gid] = t;
+    }
+    final rawKm = p['sample_km'];
+    final sampleKm = <String, num>{
+      if (rawKm is Map && rawKm['pickup'] is num) 'pickup': rawKm['pickup'] as num,
+      if (rawKm is Map && rawKm['delivery'] is num)
+        'delivery': rawKm['delivery'] as num,
+    };
+    final maxKm = p['max_km'] is num ? p['max_km'] as num : null;
+    return (
+      govs: govs,
+      def: def,
+      rows: rows,
+      samples: samples,
+      sampleKm: sampleKm,
+      maxKm: maxKm,
+    );
   }
 
   @override
