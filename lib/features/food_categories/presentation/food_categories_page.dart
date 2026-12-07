@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../../core/utils/compress.dart';
+import '../../ads/presentation/ads_text.dart';
 import '../state/food_categories_cubit.dart';
 
 part 'food_categories_edit.dart';
@@ -40,17 +41,16 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
   String _typeName(Map<String, dynamic> c) => _cubit.typeName(c);
 
   /// سطر سعر اليوم للتصنيف — الرقم من `GET admin/ads/prices` مش مكتوب فى الكود.
-  String _adsPriceLine(Map<String, dynamic> c) {
+  /// سطور سعر الإعلان تحت التصنيف: سطرين لو فيه سعر خاص، وسطر واحد لو مفيش.
+  List<Widget> _adsPriceLines(Map<String, dynamic> c) {
+    const style = TextStyle(fontSize: AppText.sizeXs, color: kInkSoft);
     final p = _cubit.categoryAdsPrice('${c['id']}');
-    return '$kCategoryAdsPrice: ${p == null ? kAdsPriceEmptyHint : money(p)}';
-  }
-
-  /// سطر حملة «كل التصنيفات» — من إعدادات المنصة.
-  String _allAdsPriceLine() {
-    final p = _cubit.allAdsPrice();
-    return '$kAllCategoriesAdsPrice: '
-        '${p == null ? kAdsPriceEmptyHint : '${money(p)}/$kAdsRequestDays'} '
-        '($kFromPlatformSettings)';
+    final all = _cubit.allAdsPrice();
+    if (p == null) return const [Text(kAdsNoCustomPrice, style: style)];
+    return [
+      Text(categoryAdsPriceLine(p), style: style),
+      if (all != null) Text(allCategoriesAdsPriceLine(all), style: style),
+    ];
   }
 
   void _load() => _cubit.load();
@@ -177,10 +177,7 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                               ),
                               if (st.prices.isNotEmpty) ...[
                                 const SizedBox(height: AppSpacing.xs),
-                                Text(_adsPriceLine(c),
-                                    style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
-                                Text(_allAdsPriceLine(),
-                                    style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                                ..._adsPriceLines(c),
                               ],
                             ],
                           ),
