@@ -1312,10 +1312,9 @@ const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيع�
 // ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
 const kNavFinancialSettings = 'الإعدادات المالية';
 const kFinReadOnlyNote =
-    'الشاشة دي للقراءة بس: بتعرض كل رقم مالي ومفتاحه في platform_settings والشاشة اللي بتعدّله. مفيش أي حفظ من هنا.';
+    'الشاشة دي للقراءة بس. كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه.';
 const kFinKeyLabel = 'المفتاح';
-const kFinNoEditor = 'مفيش شاشة تحرير — القيمة دي بتتغير من SQL بس';
-const kFinNoWritePath = 'مفيش مسار كتابة في الـAPI — بتتغير من SQL بس';
+const kFinNoEditor = 'مفيش شاشة تعديل لسه';
 const kFinInheritsDefault = 'بياخد القيمة الافتراضية';
 const kFinDefaultRate = 'القيمة الافتراضية';
 const kFinMaxKm = 'أقصى مسافة';

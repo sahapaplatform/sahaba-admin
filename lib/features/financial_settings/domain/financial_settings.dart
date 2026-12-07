@@ -112,8 +112,8 @@ FinancialSettingsSnapshot buildFinancialSettings(
   // ---- أجر المندوب، لكل محافظة ----
   final payDef = _jsonMap(v('courier_pay:default'));
   final payRows = <FinRow>[
-    (label: kFinMaxKm, value: _km(v('courier_pay_max_km')), key: 'courier_pay_max_km', ownerPath: null, note: kFinNoWritePath),
-    (label: kFinMissingKm, value: _km(v('courier_pay_missing_km')), key: 'courier_pay_missing_km', ownerPath: null, note: kFinNoWritePath),
+    (label: kFinMaxKm, value: _km(v('courier_pay_max_km')), key: 'courier_pay_max_km', ownerPath: null, note: kFinNoEditor),
+    (label: kFinMissingKm, value: _km(v('courier_pay_missing_km')), key: 'courier_pay_missing_km', ownerPath: null, note: kFinNoEditor),
     (label: kFinDefaultRate, value: _payRate(payDef), key: 'courier_pay:default', ownerPath: 'courier-pay', note: null),
   ];
   for (final g in govs) {

@@ -54,7 +54,7 @@ void main() {
     for (final k in ['courier_pay_max_km', 'courier_pay_missing_km']) {
       final r = rowOf(s, k);
       expect(r.ownerPath, isNull, reason: k);
-      expect(r.note, kFinNoWritePath, reason: k);
+      expect(r.note, kFinNoEditor, reason: k);
     }
     expect(rowOf(s, 'ads.all_daily_price').ownerPath, 'ads-prices');
     expect(rowOf(s, 'fees.customer_pct').ownerPath, 'settings');

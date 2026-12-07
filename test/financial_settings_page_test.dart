@@ -93,8 +93,7 @@ void main() {
     final repo = FakeFinancialSettingsRepo(buildFinancialSettings(_vals, _govs));
     await _open(tester, repo);
 
-    expect(find.text(kFinNoEditor), findsNWidgets(3));
-    expect(find.text(kFinNoWritePath), findsNWidgets(2));
+    expect(find.text(kFinNoEditor), findsNWidgets(5));
     await tester.pumpWidget(const SizedBox());
   });
 
