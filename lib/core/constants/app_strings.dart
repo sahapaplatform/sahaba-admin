@@ -739,6 +739,13 @@ const kDiscountDeleteConfirm = 'مسح الخصم؟';
 const kDiscountsEmpty = 'مفيش خصومات';
 const kNoProductByName = 'مفيش منتج بالاسم ده';
 const kFundedByStoreShort = 'ممول من المطعم';
+
+// مصدر الخصم: مين عمله — من لوحة التاجر ولا من لوحة المنصة.
+// التاجر والأدمن بيكتبوا فى نفس جدول discounts، والفرق بيتعرف من سجل التدقيق.
+const kSourceLabel = 'المصدر / مين عمله';
+const kSourceMerchant = 'لوحة التاجر';
+const kSourcePlatform = 'لوحة المنصة';
+const kSourceUnknown = 'مصدر غير مسجل';
 const kFundedBySahabaShort = 'ممول من سحابة';
 const kSelectedProducts = 'منتجات مختارة';
 const kDiscountPercent = 'نسبة الخصم (1 - 99)';
