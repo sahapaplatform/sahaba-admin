@@ -26,6 +26,20 @@ class DiscountsPage extends StatelessWidget {
 String _rname(List<Map<String, dynamic>> rs, dynamic id) =>
     id == null ? kAllStores : rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
 
+/// مصدر الخصم ومين عمله. الـAPI بيرجّع source وsource_store_name
+/// وsource_store_phone مع كل خصم (من سجل التدقيق): التاجر بيكتب
+/// discount_created باسم merchant_dashboard، والأدمن باسم platform_admin.
+String _source(Map<String, dynamic> d) {
+  final via = '${d['source'] ?? ''}';
+  if (via == 'merchant_dashboard') {
+    final n = '${d['source_store_name'] ?? ''}'.trim();
+    final p = '${d['source_store_phone'] ?? ''}'.trim();
+    return '$kSourceMerchant${n.isEmpty ? '' : ' — $n'}${p.isEmpty ? '' : ' ($p)'}';
+  }
+  if (via == 'platform_admin') return kSourcePlatform;
+  return kSourceUnknown;
+}
+
 String _when(Map<String, dynamic> d) {
   final s = d['starts_at'], e = d['ends_at'];
   if (s == null && e == null) return kNoSchedule;
@@ -319,7 +333,7 @@ class _DiscountsView extends StatelessWidget {
                                 '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
                                 style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text(
-                                '${storeNo(s.restaurants.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(s.restaurants, d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
+                                '${storeNo(s.restaurants.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(s.restaurants, d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}  •  $kSourceLabel: ${_source(d)}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
                             actions: [
                               Switch(
                                 value: d['is_active'] == true,
