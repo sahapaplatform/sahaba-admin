@@ -44,6 +44,13 @@ class FakeCourierPayRepo implements CourierPayRepo {
   Future<void> save({int? govId, required Map<String, String> pay}) async =>
       saves.add((govId: govId, pay: pay));
 
+  /// استثناءات الحالات غير الناجحة: بتتسجل هنا كمان عشان نتأكد إنها بتوصل للسيرفر.
+  final List<({int? govId, Map<String, String> ex})> exSaves = [];
+
+  @override
+  Future<void> saveException({int? govId, required Map<String, String> ex}) async =>
+      exSaves.add((govId: govId, ex: ex));
+
   @override
   Future<void> remove(int govId) async {}
 
@@ -73,11 +80,13 @@ void main() {
     await _pump(tester);
     // صف افتراضي + صف محافظة = خانتين لسعر الأوردر.
     expect(find.text(kOrderFee), findsNWidgets(2));
-    // ٤ خانات لكل صف — «رسم التوصيل» بقى قراءة بس (شرائح courier_pay).
-    expect(find.byType(TextField), findsNWidgets(8));
+    // ٤ خانات لكل صف أجر — «رسم التوصيل» بقى قراءة بس (شرائح courier_pay)
+    // + ٤ خانات لاستثناءات الحالات غير الناجحة في آخر الشاشة.
+    expect(find.byType(TextField), findsNWidgets(12));
     final fees = tester
         .widgetList<TextField>(find.byType(TextField))
         .map((f) => f.controller!.text)
+        .take(8)
         .toList();
     expect(fees, ['3', '5', '4', '0', '3.5', '6', '4.5', '2.5']);
   });

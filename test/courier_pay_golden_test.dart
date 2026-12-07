@@ -35,6 +35,10 @@ class _FakeRepo implements CourierPayRepo {
   Future<void> save({int? govId, required Map<String, String> pay}) async => saves++;
 
   @override
+  Future<void> saveException({int? govId, required Map<String, String> ex}) async =>
+      saves++;
+
+  @override
   Future<void> remove(int govId) async {}
 
   @override
