@@ -7,11 +7,13 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-# نشر واحد بس في نفس الوقت لكل مستودع: كوميتين ورا بعض مابيعملوش نشر متوازي،
-# والأقدم بيتلغي لصالح الأحدث بدل ما ينزل الـlive بعد اللي بعده.
+# نشر واحد بس في نفس الوقت لكل مستودع، ومابنلغيش نشر شغال: الكوميتات اللي ورا
+# بعض بتصطف ورا بعضها، فآخر كوميت على main بيوصل الـlive بعد ما اللي قبله يخلص
+# (قبل كده كان cancel-in-progress: true، فكل push جديد كان بيلغي النشر الشغال
+# وساعات الـlive كان يفضل على كوميت قديم).
 concurrency:
   group: firebase-live-${{ github.repository }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
@@ -26,6 +28,12 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn -o dist
+      - name: Verify the build output before deploying
+        run: |
+          ls -l dist | head -20
+          test -s dist/index.html
+          test -s dist/main.dart.js
+          sha256sum dist/main.dart.js | tee dist-sha.txt
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
