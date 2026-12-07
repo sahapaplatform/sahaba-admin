@@ -41,11 +41,9 @@ class _AdsViewState extends State<_AdsView>
     super.dispose();
   }
 
-  String _money(dynamic v) {
-    if (v == null) return '-';
-    final n = numOf(v);
-    return '${n.toStringAsFixed(0)} ج.م';
-  }
+  // تنسيق واحد لكل الفلوس في اللوحة: money() من core. كان هنا toStringAsFixed(0)
+  // فكان بيقرّب (١٢٨٫٠٧ → ١٢٨) والباقي بيقطع (١٢٨٫٧ → ١٢٨٫٧٠) — نفس الرقم بشكلين.
+  String _money(dynamic v) => v == null ? '-' : money(v);
 
   String _status(String s) {
     switch (s) {

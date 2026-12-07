@@ -80,4 +80,5 @@ child: Column(
 }
 
 /// نص المبلغ بنفس شكل شاشة الإعلانات (من غير كسور).
-String moneyOf(num v) => '${v.toStringAsFixed(0)} ج.م';
+// نفس تنسيق الفلوس في كل اللوحة — مش تقريب لجنيه صحيح.
+String moneyOf(num v) => money(v);
