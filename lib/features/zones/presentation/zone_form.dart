@@ -93,10 +93,11 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
                     initialZoom: pts.isNotEmpty ? 11 : 10,
                     // بدون doubleTapZoom: الأدمن بيحط الكورنرز بضغطات ورا بعض، والزووم
                     // بالضغطتين كان بيبلع الكورنر التالت لو اتحط بسرعة.
+                    // عجلة الماوس بتزوّم تانى (طلب الأدمن). الضغطتين لسه مقفولة عشان
+                    // الكورنرز اللى بتتحط ورا بعض بسرعة متتبلعش.
                     interactionOptions: const InteractionOptions(
                         flags: InteractiveFlag.all &
                             ~InteractiveFlag.rotate &
-                            ~InteractiveFlag.scrollWheelZoom &
                             ~InteractiveFlag.doubleTapZoom),
                     onTap: (_, p) => cubit.addPoint(p),
                   ),
