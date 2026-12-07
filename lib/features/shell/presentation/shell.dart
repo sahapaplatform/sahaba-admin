@@ -21,7 +21,7 @@ class _ShellState extends State<Shell> {
   StreamSubscription<html.PopStateEvent>? _pop;
 
   // الأقسام المقفولة في القايمة الجانبية: بتتحفظ في المتصفح فتفضل زي ما سابها
-  static const _collapsedKey = 'menue.nav.collapsed';
+  static const _collapsedKey = 'sahaba.nav.collapsed';
   final Set<String> _collapsed = <String>{};
 
   static Set<String> _loadCollapsed() {
@@ -56,7 +56,7 @@ class _ShellState extends State<Shell> {
   // sessionStorage: some phone browsers reload the address the tab first
   // opened (or the root) instead of the one showing, and the app has to come
   // back to the screen the user was actually on.
-  static const _routeKey = 'menue.screen';
+  static const _routeKey = 'sahaba.screen';
 
   static int? _indexOfPath(String? path) {
     if (path == null || path.isEmpty) return null;
@@ -82,7 +82,7 @@ class _ShellState extends State<Shell> {
   /// if the browser reloaded an older address.
   static bool _wasReload() {
     try {
-      return html.window.sessionStorage['menue.load'] == 'reload';
+      return html.window.sessionStorage['sahaba.load'] == 'reload';
     } catch (_) {
       return false;
     }

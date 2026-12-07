@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menue_admin/core/network/api.dart';
+import 'package:sahaba_admin/core/network/api.dart';
 
 void main() {
   group('password reset response handling', () {

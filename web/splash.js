@@ -1,5 +1,5 @@
 (function () {
-  var SPLASH_ID = 'menue-loading';
+  var SPLASH_ID = 'sahaba-loading';
   var TIMEOUT_MS = 15000;
   var hidden = false;
 
@@ -10,7 +10,7 @@
   // opened instead of the one showing.
   try {
     var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    sessionStorage.setItem('menue.load', nav && nav.type === 'reload' ? 'reload' : 'open');
+    sessionStorage.setItem('sahaba.load', nav && nav.type === 'reload' ? 'reload' : 'open');
   } catch (e) {}
 
   // A service worker from an older build can serve stale files. Clear it once so

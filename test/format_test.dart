@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menue_admin/core/utils/format.dart';
-import 'package:menue_admin/core/widgets/common_widgets.dart';
-import 'package:menue_admin/features/plans/presentation/billing_labels.dart';
+import 'package:sahaba_admin/core/utils/format.dart';
+import 'package:sahaba_admin/core/widgets/common_widgets.dart';
+import 'package:sahaba_admin/features/plans/presentation/billing_labels.dart';
 
 void main() {
   test('money: whole numbers drop the decimals, others keep two', () {

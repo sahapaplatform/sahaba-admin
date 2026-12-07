@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menue_admin/app/routes.dart';
+import 'package:sahaba_admin/app/routes.dart';
 
 void main() {
   test('every route path is unique', () {

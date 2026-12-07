@@ -1,6 +1,6 @@
-# Menue admin (Flutter Web)
+# Sahaba admin (Flutter Web)
 
-Admin panel for the Menue platform. One Flutter web app, served as static files from `dist/` on Vercel.
+Admin panel for the Sahaba platform. One Flutter web app, served as static files from `dist/` on Vercel.
 Everything is read from and written to the Supabase `api` Edge Function. No static data in the UI.
 
 ## Code layout
@@ -37,7 +37,7 @@ Features: overview, orders, restaurants, menu, modifiers, coupons, plans, paymen
 - A widget used by two or more features goes to `core/widgets/`. Otherwise keep it inside its feature.
 - Shared text goes to `core/constants/`, shared colors to `core/theme/`, never inline in two places.
 - Navigation uses real URLs (`/restaurants`, `/menu`, ...). Refresh keeps the page; back/forward work.
-  The screen is also kept in `sessionStorage` (`menue.screen`), and `web/splash.js` records
+  The screen is also kept in `sessionStorage` (`sahaba.screen`), and `web/splash.js` records
   whether the page was reloaded, so a reload always reopens the screen the user was on even
   when the browser reloads an older address.
 - Every screen is wrapped in `PullToRefresh` (see `core/widgets/common_widgets.dart`): pulling
