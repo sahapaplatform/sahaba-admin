@@ -8,7 +8,7 @@ class _FakeRepo implements AdsRepo {
   final bool failWrites;
   final funds = <({String id, num amount, String ref, String? paidOn})>[];
   final refunds = <({String id, num amount, String ref, String reason})>[];
-  final created = <({String rid, String cid, int days})>[];
+  final created = <({String rid, String? cid, int days})>[];
   final ledgerCalls = <String?>[];
   int campaignsCalls = 0;
 
@@ -44,7 +44,7 @@ class _FakeRepo implements AdsRepo {
   Future<Map<String, dynamic>> config() async => {'daily_price': 150};
 
   @override
-  Future<void> createCampaign({required String restaurantId, required String categoryId, required int days}) async {
+  Future<void> createCampaign({required String restaurantId, required String? categoryId, required int days}) async {
     _maybeFail();
     created.add((rid: restaurantId, cid: categoryId, days: days));
   }

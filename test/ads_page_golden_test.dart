@@ -36,7 +36,7 @@ class _FakeRepo implements AdsRepo {
   Future<Map<String, dynamic>> config() async => {'daily_price': 150, 'min_days': 3, 'stores_with_own_price': 2};
 
   @override
-  Future<void> createCampaign({required String restaurantId, required String categoryId, required int days}) async {}
+  Future<void> createCampaign({required String restaurantId, required String? categoryId, required int days}) async {}
 
   @override
   Future<void> fund({required String campaignId, required num amount, required String ref, String? paidOn}) async {}
