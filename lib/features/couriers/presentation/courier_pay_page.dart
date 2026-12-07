@@ -6,8 +6,8 @@ import '../domain/courier_pay_repo.dart';
 import '../state/courier_pay_cubit.dart';
 import 'pay_row.dart';
 
-/// شاشة "أجر المندوب": أجر كل طلب من ٤ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
-/// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل.
+/// شاشة "أجر المندوب": أجر كل طلب من ٥ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
+/// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل، سعر الأوردر.
 /// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو `courier_pay:<id المحافظة>`) + GET admin/governorates.
 /// الويدجت بيرسم CourierPayState بس، والنداءات كلها فى CourierPayCubit.
 class CourierPayPage extends StatelessWidget {
@@ -73,6 +73,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
     'pickup_fee': r.pf.text.trim(),
     'per_km_delivery': r.dk.text.trim(),
     'delivery_fee': r.df.text.trim(),
+    'order_fee': r.of.text.trim(),
   };
 
   Future<void> _save(int key, int? govId, PayRow r) async {
@@ -118,6 +119,10 @@ class _CourierPayViewState extends State<_CourierPayView> {
       SizedBox(
         width: AppSizes.col,
         child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip),
+      ),
+      SizedBox(
+        width: AppSizes.col,
+        child: numField(r.of, kOrderFee, tip: kOrderFeeTip),
       ),
     ],
   );

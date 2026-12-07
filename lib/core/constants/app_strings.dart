@@ -662,7 +662,7 @@ const kOk = 'تمام';
 const kCorrectionTip = 'حركة تصحيح بسبب مكتوب. مفيش تعديل أو مسح لحركة قديمة.';
 const kDeductFromHim = 'خصم من اللي معاه (سحابة مدينة له أكتر)';
 const kPaidStoreOnPickup = 'دفع للمتجر عند الاستلام';
-const kCourierPayNumbersInvalid = 'راجع الأرقام الأربعة: لازم 0 أو أكتر';
+const kCourierPayNumbersInvalid = 'راجع الأرقام الخمسة: لازم 0 أو أكتر';
 const kCourierNamePhoneInvalid = 'راجع الاسم ورقم التليفون';
 const kPickupFee = 'رسم الاستلام';
 const kDeliveryFee = 'رسم التوصيل';
@@ -694,6 +694,8 @@ const kDeliveryMoment = 'لحظة التسليم';
 const kNoCourierYet = 'لسه مفيش مندوب';
 const kPickupFeeTip = 'مبلغ ثابت عن الاستلام من المتجر.';
 const kDeliveryFeeTip = 'مبلغ ثابت عن التوصيل للعميل. مبيتدفعش في الطلب الفاشل بعد الاستلام.';
+const kOrderFee = 'سعر الأوردر (جنيه)';
+const kOrderFeeTip = 'مبلغ ثابت عن كل أوردر مسلّم، زيادة على سعر المسافة والاستلام والتسليم. صفر = مفيش زيادة.';
 const kAvailable = 'متاح';
 const kSettled = 'متصفّي';
 const kStuckCourierLate = 'متعطل: المندوب ملحقش يوصل المتجر';
@@ -1350,13 +1352,47 @@ const kFinGroupCustomerDelivery = 'توصيل العميل — لكل محافظ
 const kFinGroupCustomerDeliveryTip =
     'ده سعر العميل بس لما سحابة هي اللي بتوصّل: مبلغ ثابت + سعر لكل كم. أجر المندوب في قسم تاني بحساب مختلف — مفيش مقارنة بينهم.';
 const kFinGroupCourierPay = 'أجر المندوب — لكل محافظة';
-const kFinGroupCourierPayTip = 'ده أجر المندوب: استلام + سعر الكيلو + أجر التوصيل. مش سعر العميل.';
+const kFinGroupCourierPayTip = 'ده أجر المندوب: استلام + سعر الكيلو + أجر التوصيل + سعر الأوردر. مش سعر العميل.';
 const kFinPayPickup = 'استلام';
 const kFinPayPickupPerKm = 'استلام';
 const kFinPayDeliveryPerKm = 'توصيل';
 const kFinPayDeliveryFee = 'أجر التوصيل';
+const kFinPayOrderFee = 'سعر الأوردر';
 
 const kFinGroupLimits = 'حدود ومديونية';
 const kFinGroupLimitsTip = 'سقف مديونية المتجر، وأيام السماح بعد انتهاء الاشتراك.';
 const kFinDebtCap = 'سقف مديونية المتجر';
 const kFinGraceDays = 'أيام السماح بعد انتهاء الاشتراك';
+
+// ===== features/merchant_money: دفتر حركة الفلوس بين التاجر والمنصة =====
+const kMoneySectionTitle = 'حركة الفلوس';
+const kMoneySectionTip =
+    'كل حركة بتتسجل مرة واحدة ومبتتعدّلش ومبتتمسحش. لو فيه غلط في مبلغ، التصحيح بيبقى حركة جديدة في الاتجاه المعاكس وملاحظتها بتقول إنها تصحيح.';
+const kMoneyDirToSahabaLabel = 'التاجر دفع لنا';
+const kMoneyDirToMerchantLabel = 'دفعنا للتاجر';
+const kMoneyMethodBank = 'تحويل بنكي';
+const kMoneyMethodWallet = 'فودافون كاش';
+const kMoneyMethodCash = 'كاش في المكتب';
+const kMoneyMethodOther = 'أخرى';
+const kMoneyAmountLabel = 'المبلغ';
+const kMoneyMethodLabel = 'الطريقة';
+const kMoneyReferenceLabel = 'المرجع';
+const kMoneyDateLabel = 'التاريخ';
+const kMoneyNoteLabel = 'ملاحظة';
+const kMoneyPeriodLabel = 'الشهر';
+const kMoneyAmountInvalid = 'اكتب مبلغ أكبر من صفر';
+const kMoneyReferenceRequired = 'المرجع مطلوب — مفيش حفظ من غير مرجع';
+const kMoneyReferenceTooLong = 'المرجع أطول من ١٢٠ حرف';
+const kMoneyDateInvalid = 'التاريخ مش مفهوم';
+const kMoneyPeriodInvalid = 'اكتب الشهر بصيغة سنة-شهر، مثال 2027-01';
+const kMoneyDuplicateReference = 'المرجع ده متسجل قبل كده في نفس الاتجاه';
+const kMoneyCarryExists = 'فيه ترحيل مسجل للشهر ده بالفعل';
+const kMoneyDirectionRequired = 'الاتجاه مطلوب';
+const kMoneyTotalToSahaba = 'إجمالي اللي التاجر دفعه';
+const kMoneyTotalToMerchant = 'إجمالي اللي دفعناه للتاجر';
+const kMoneyEmpty = 'مفيش حركات مسجلة';
+const kMoneyCarryButton = 'رحّل للشهر الجاي';
+const kMoneyCarryTitle = 'ترحيل رصيد للشهر الجاي';
+const kMoneySaved = 'اتسجلت الحركة';
+const kMoneyCarrySaved = 'اتسجل الترحيل';
+const kMoneyNoEditNote = 'الدفتر مش بيتعدّل: التصحيح حركة جديدة في الاتجاه المعاكس';

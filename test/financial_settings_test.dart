@@ -22,7 +22,7 @@ void main() {
     'customer_delivery:1': '{"base":10,"per_km":3}',
     'courier_pay_max_km': '15',
     'courier_pay_missing_km': '3',
-    'courier_pay:default': '{"pickup_fee":5,"per_km_pickup":2,"per_km_delivery":2,"delivery_fee":18}',
+    'courier_pay:default': '{"pickup_fee":5,"per_km_pickup":2,"per_km_delivery":2,"delivery_fee":18,"order_fee":7}',
     'merchant_debt_cap': '500',
     'subscription_grace_days': '7',
   };
@@ -70,12 +70,14 @@ void main() {
     expect(giza.note, kFinInheritsDefault);
   });
 
-  test('أجر المندوب أربع أجزاء، ومفيش أي جمع أو فرق مع سعر العميل', () {
+  test('أجر المندوب خمس أجزاء (فيهم سعر الأوردر)، ومفيش أي جمع أو فرق مع سعر العميل', () {
     final s = buildFinancialSettings(vals, govs);
     final pay = rowOf(s, 'courier_pay:1');
     expect(pay.value, contains('5 ج.م'));
     expect(pay.value, contains('18 ج.م'));
     expect(pay.value, contains(kFinPayDeliveryFee));
+    expect(pay.value, contains(kFinPayOrderFee));
+    expect(pay.value, contains('7 ج.م'));
     for (final r in s.sections.expand((x) => x.rows)) {
       expect(r.value, isNot(contains('فرق')));
       expect(r.value, isNot(contains('صافي')));
