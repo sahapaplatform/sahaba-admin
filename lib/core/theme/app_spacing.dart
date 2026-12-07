@@ -63,4 +63,25 @@ abstract final class AppSizes {
   static const double spinnerMd = 18;
   static const double thumbSm = 44;
   static const double thumb = 72;
+  static const double field = 52;
+
+  // مقاسات مساحات وعناصر كبيرة (مش مسافات): أعمدة جداول، مخططات، خرائط، نوافذ.
+  static const double colSm = 110;
+  static const double chartSm = 120;
+  static const double chart = 130;
+  static const double col = 150;
+  static const double colMd = 190;
+  static const double media = 200;
+  static const double mapSm = 250;
+  static const double picker = 260;
+  static const double map = 300;
+  static const double panel = 320;
+  static const double panelLg = 380;
+  static const double square = 420;
+  static const double dialogSm = 400;
+  static const double dialog = 440;
+  static const double dialogMd = 460;
+  static const double dialogLg = 520;
+  static const double dialogXl = 560;
+  static const double canvas = 640;
 }

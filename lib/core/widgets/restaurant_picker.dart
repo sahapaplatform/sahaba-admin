@@ -27,8 +27,8 @@ class RestaurantPicker extends StatelessWidget {
           return AlertDialog(
             title: const Text(kPickStoreWidgets),
             content: SizedBox(
-              width: 420,
-              height: 420,
+              width: AppSizes.square,
+              height: AppSizes.square,
               child: Column(children: [
                 TextField(
                   autofocus: true,
@@ -74,7 +74,7 @@ class RestaurantPicker extends StatelessWidget {
     final cur = restaurants.where((r) => r['id'] == value);
     final label = cur.isEmpty ? (allowAll ? kAllStores : kPickStore) : storeLabel(cur.first);
     return SizedBox(
-      width: 260,
+      width: AppSizes.picker,
       child: OutlinedButton.icon(
         onPressed: () => _open(context),
         icon: const Icon(Icons.search, size: 18),

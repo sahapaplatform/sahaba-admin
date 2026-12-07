@@ -79,7 +79,7 @@ class _CourierStuckView extends StatelessWidget {
         builder: (ctx, set) => AlertDialog(
           title: Text('إعادة إسناد الطلب #${o['order_number']}'),
           content: SizedBox(
-            width: 380,
+            width: AppSizes.panelLg,
             child: DropdownButtonFormField<String>(
               initialValue: pick,
               isExpanded: true,

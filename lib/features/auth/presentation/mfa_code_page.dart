@@ -100,8 +100,7 @@ class _MfaCodeBodyState extends State<_MfaCodeBody> {
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                           onPressed: s.busy ? null : _submit,
                           child: s.busy
-                              ? const SizedBox(
-                                  height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              ? const AppSpinner(size: AppSizes.spinnerSm)
                               : const Text(kConfirm),
                         ),
                       ],

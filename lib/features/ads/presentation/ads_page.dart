@@ -140,7 +140,7 @@ class _AdsViewState extends State<_AdsView>
             future: s.campaigns,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppSpinner.page();
               }
               if (snap.hasError) {
                 return Center(child: Text(errText(snap.error ?? '')));
@@ -429,7 +429,7 @@ class _AdsViewState extends State<_AdsView>
       future: s.ledger,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppSpinner.page();
         }
         if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
@@ -483,7 +483,7 @@ class _AdsViewState extends State<_AdsView>
             if (balance != null) Text('رصيد المتجر: ${_money(balance)}'),
             const SizedBox(height: AppSpacing.sm),
             SizedBox(
-              height: 320,
+              height: AppSizes.panel,
               child: entries.isEmpty
                   ? const Center(child: Text(kNoEntries))
                   : ListView.separated(
@@ -516,7 +516,7 @@ class _AdsViewState extends State<_AdsView>
       future: s.config,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppSpinner.page();
         }
         if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));

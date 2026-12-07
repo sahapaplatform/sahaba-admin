@@ -67,7 +67,7 @@ class _LedgerBody extends StatelessWidget {
         builder: (ctx, set) => AlertDialog(
           title: Text(title),
           content: SizedBox(
-            width: 380,
+            width: AppSizes.panelLg,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,8 +123,8 @@ class _LedgerBody extends StatelessWidget {
     builder: (context, s) => AlertDialog(
       title: Text('عهدة ${courier['name']}'),
       content: SizedBox(
-        width: 640,
-        height: 520,
+        width: AppSizes.canvas,
+        height: AppSizes.dialogLg,
         child: Loader<dynamic>(
           future: s.future,
           onRetry: context.read<CourierLedgerCubit>().reload,

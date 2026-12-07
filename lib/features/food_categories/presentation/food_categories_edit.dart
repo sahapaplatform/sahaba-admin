@@ -103,13 +103,13 @@ extension on _FoodCategoriesPageState {
           return AlertDialog(
             title: Text(isNew ? kCategoryNew : kCategoryEdit),
             content: SizedBox(
-              width: 440,
+              width: AppSizes.dialog,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Center(
                     child: Column(children: [
                       uploading
-                          ? const SizedBox(width: 72, height: 72, child: Center(child: CircularProgressIndicator()))
+                          ? const SizedBox(width: 72, height: 72, child: AppSpinner.page())
                           : hasImg
                               ? ClipOval(
                                   child: Image.network(imageUrl, width: 72, height: 72, fit: BoxFit.cover,

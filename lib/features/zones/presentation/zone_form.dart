@@ -180,7 +180,7 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
         FilledButton(
           onPressed: st.busy ? null : _save,
           child: st.busy
-              ? const SizedBox(width: AppSizes.spinnerSm, height: AppSizes.spinnerSm, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const AppSpinner(size: AppSizes.spinnerSm)
               : const Text(kSave),
         ),
       ],

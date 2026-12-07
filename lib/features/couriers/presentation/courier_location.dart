@@ -171,14 +171,14 @@ class _CourierLocationView extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         if (pts.isEmpty)
           const SizedBox(
-            height: 120,
+            height: AppSizes.chartSm,
             child: Center(child: Text(kNoCoordinates)),
           )
         else
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: SizedBox(
-              height: 300,
+              height: AppSizes.map,
               child: FlutterMap(
                 options: MapOptions(
                   initialCenter: pts.first,

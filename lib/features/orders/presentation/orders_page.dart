@@ -90,7 +90,7 @@ class _OrdersView extends StatelessWidget {
                   value: s.rid,
                   onChanged: cubit.setRestaurant),
               SizedBox(
-                width: 200,
+                width: AppSizes.media,
                 child: DropdownButtonFormField<String?>(
                   initialValue: s.status,
                   isExpanded: true,

@@ -57,8 +57,8 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
     final uri = s.uri;
     if (uri == null) {
       return const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        height: AppSizes.media,
+        child: AppSpinner.page(),
       );
     }
     return Container(
@@ -208,10 +208,7 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
                                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                                       onPressed: (s.busy || s.secret == null) ? null : _confirm,
                                       child: s.busy
-                                          ? const SizedBox(
-                                              height: 18,
-                                              width: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2))
+                                          ? const AppSpinner(size: AppSizes.spinnerMd)
                                           : const Text(kConfirmAndEnable),
                                     ),
                                     const SizedBox(height: AppSpacing.sm),

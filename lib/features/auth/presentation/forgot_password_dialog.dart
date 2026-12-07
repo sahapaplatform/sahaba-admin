@@ -77,7 +77,7 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
                   FilledButton(
                     onPressed: (s.busy || s.left > 0) ? null : _send,
                     child: s.busy
-                        ? const SizedBox(height: AppSizes.spinnerSm, width: AppSizes.spinnerSm, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const AppSpinner(size: AppSizes.spinnerSm)
                         : Text(s.left > 0 ? 'إرسال تاني بعد ${s.left} ث' : kResend),
                   ),
                 ]
@@ -86,7 +86,7 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
                   FilledButton(
                     onPressed: s.busy ? null : _send,
                     child: s.busy
-                        ? const SizedBox(height: AppSizes.spinnerSm, width: AppSizes.spinnerSm, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const AppSpinner(size: AppSizes.spinnerSm)
                         : const Text(kSendLink),
                   ),
                 ],

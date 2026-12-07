@@ -89,7 +89,7 @@ class _SubDialogState extends State<_SubDialog> {
         return AlertDialog(
           title: Text('اشتراك ${widget.r['name']}'),
           content: SizedBox(
-            width: 480,
+            width: AppSizes.dialogMd,
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

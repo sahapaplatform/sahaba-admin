@@ -122,8 +122,7 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
                             FilledButton(
                               onPressed: s.busy ? null : _verify,
                               child: s.busy
-                                  ? const SizedBox(
-                                      height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  ? const AppSpinner(size: AppSizes.spinnerMd)
                                   : const Text(kConfirm),
                             ),
                           ] else ...[
@@ -154,8 +153,7 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
                             FilledButton(
                               onPressed: s.busy ? null : _go,
                               child: s.busy
-                                  ? const SizedBox(
-                                      height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  ? const AppSpinner(size: AppSizes.spinnerMd)
                                   : const Text(kSavePassword),
                             ),
                           ],

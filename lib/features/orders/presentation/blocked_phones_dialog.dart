@@ -47,7 +47,7 @@ class _BlockedPhonesView extends StatelessWidget {
     return AlertDialog(
       title: const Text(blockedPhonesTitle),
       content: SizedBox(
-        width: 460,
+        width: AppSizes.dialogMd,
         child: BlocBuilder<BlockedPhonesCubit, BlockedPhonesState>(
           builder: (context, st) => Loader<List<Map<String, dynamic>>>(
             future: st.rows,

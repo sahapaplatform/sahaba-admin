@@ -67,7 +67,7 @@ class _OrderDialogView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 110,
+                width: AppSizes.colSm,
                 child: Text(k, style: const TextStyle(color: kInkMuted)),
               ),
               Expanded(child: SelectableText('$v')),
@@ -96,7 +96,7 @@ class _OrderDialogView extends StatelessWidget {
         ],
       ),
       content: SizedBox(
-        width: 520,
+        width: AppSizes.dialogLg,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

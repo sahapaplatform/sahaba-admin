@@ -99,7 +99,7 @@ class _ImageFieldState extends State<ImageField> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
             icon: _busy
-                ? const SizedBox(width: AppSizes.spinnerSm, height: AppSizes.spinnerSm, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const AppSpinner(size: AppSizes.spinnerSm)
                 : const Icon(Icons.upload_outlined, size: 18),
             label: Text(has ? 'تغيير ${widget.label}' : 'رفع ${widget.label}'),
           ),

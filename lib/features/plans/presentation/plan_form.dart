@@ -135,7 +135,7 @@ class _PlanDialogState extends State<_PlanDialog> {
       builder: (context, st) => AlertDialog(
         title: Text(_cubit.plan == null ? kPlanNew : kPlanEdit),
         content: SizedBox(
-          width: 520,
+          width: AppSizes.dialogLg,
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const HelpText(kPlansIntroTip),

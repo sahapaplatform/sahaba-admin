@@ -119,7 +119,7 @@ class _DiscountsView extends StatelessWidget {
             return AlertDialog(
               title: Text(isNew ? kDiscountNew : kDiscountEdit),
               content: SizedBox(
-                width: 460,
+                width: AppSizes.dialogMd,
                 child: SingleChildScrollView(
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     DSection(kDiscount, Icons.local_offer_outlined, [
@@ -172,7 +172,7 @@ class _DiscountsView extends StatelessWidget {
                               const SizedBox(height: AppSpacing.sm),
                               if (st.loadingItems || st.itemsFor != st.rid)
                                 const Padding(
-                                    padding: EdgeInsets.all(AppSpacing.sm), child: Center(child: CircularProgressIndicator()))
+                                    padding: EdgeInsets.all(AppSpacing.sm), child: AppSpinner.page())
                               else if (st.items.isEmpty)
                                 const Padding(padding: EdgeInsets.all(AppSpacing.sm), child: Text(kStoreNoProducts))
                               else ...[

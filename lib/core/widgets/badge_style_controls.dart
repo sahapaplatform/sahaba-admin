@@ -121,7 +121,7 @@ class BadgeStyleControls extends StatelessWidget {
               ),
             ),
           SizedBox(
-              width: 150,
+              width: AppSizes.col,
               child: TextField(
                   controller: c,
                   onChanged: (_) => onChanged(),
@@ -228,7 +228,7 @@ class BadgeStyleControls extends StatelessWidget {
             ),
           ),
           SizedBox(
-              width: 52,
+              width: AppSizes.field,
               child: Text('${bgOpacity.round()}%', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
         ]),
       ),

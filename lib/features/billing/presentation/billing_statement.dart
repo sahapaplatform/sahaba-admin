@@ -51,7 +51,7 @@ class _BillingStatementView extends StatelessWidget {
               : kManualAdjustmentTitle,
         ),
         content: SizedBox(
-          width: 420,
+          width: AppSizes.square,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,14 +115,14 @@ class _BillingStatementView extends StatelessWidget {
     return AlertDialog(
       title: Text('كشف حساب ${r['name']}'),
       content: SizedBox(
-        width: 560,
+        width: AppSizes.dialogXl,
         child: FutureBuilder<Map<String, dynamic>>(
           future: st.data,
           builder: (c, s) {
             if (s.connectionState != ConnectionState.done) {
               return const SizedBox(
                 height: 120,
-                child: Center(child: CircularProgressIndicator()),
+                child: AppSpinner.page(),
               );
             }
             if (s.hasError) return Text(errText(s.error!));

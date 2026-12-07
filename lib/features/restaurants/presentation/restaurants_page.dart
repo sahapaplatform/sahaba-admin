@@ -82,7 +82,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                           onChanged: (val) => _cubit.setQuery(val),
                         ),
                         SizedBox(
-                          width: 250,
+                          width: AppSizes.mapSm,
                           child: DropdownButtonFormField<String>(
                             initialValue: st.status,
                             isExpanded: true,
@@ -111,7 +111,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                         ),
                         if (d.storeTypes.length > 1)
                           SizedBox(
-                            width: 200,
+                            width: AppSizes.media,
                             child: DropdownButtonFormField<String?>(
                               initialValue: st.typeFilter,
                               isExpanded: true,

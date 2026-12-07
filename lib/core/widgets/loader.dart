@@ -10,6 +10,30 @@ import '../theme/app_colors.dart';
 ///
 /// بعد 4 ثواني تحميل بيظهر سطر صغير تحت اللودر، عشان أول فتح بعد النشر (الدالة بتقوم
 /// من الأول) ما يبقاش شكله صفحة واقفة وباينة باظت.
+/// السبينر الواحد للوحة.
+///
+/// [AppSpinner] جوه زرار أو صف (مقاسه من [AppSizes])، و[AppSpinner.page] وسط
+/// شاشة أو قسم لسه بيحمّل. كل الشاشات بتستخدمه بدل `CircularProgressIndicator`
+/// متفرقة، فسماكة الخط ومقاسه ثابتين فى كل اللوحة.
+class AppSpinner extends StatelessWidget {
+  final double size;
+  final bool centered;
+  const AppSpinner({super.key, this.size = AppSizes.spinnerMd}) : centered = false;
+
+  /// سبينر وسط المساحة المتاحة (تحميل صفحة/قسم).
+  const AppSpinner.page({super.key, this.size = 36}) : centered = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final indicator = SizedBox(
+      width: size,
+      height: size,
+      child: const CircularProgressIndicator(strokeWidth: 2),
+    );
+    return centered ? Center(child: indicator) : indicator;
+  }
+}
+
 class Loader<T> extends StatefulWidget {
   final Future<T>? future;
   final Widget Function(T data) builder;

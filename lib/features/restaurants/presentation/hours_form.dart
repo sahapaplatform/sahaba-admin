@@ -64,7 +64,7 @@ class _HoursDialog extends StatelessWidget {
       builder: (context, s) => AlertDialog(
         title: Text('ساعات عمل ${r['name']}'),
         content: SizedBox(
-          width: 420,
+          width: AppSizes.square,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

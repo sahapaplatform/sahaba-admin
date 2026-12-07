@@ -83,7 +83,7 @@ class _CouriersView extends StatelessWidget {
           builder: (ctx) => AlertDialog(
             title: Text(k == null ? kCourierNew : kCourierEdit),
             content: SizedBox(
-              width: 400,
+              width: AppSizes.dialogSm,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

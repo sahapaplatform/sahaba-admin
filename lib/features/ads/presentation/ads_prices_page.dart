@@ -125,7 +125,7 @@ class _PriceRowState extends State<_PriceRow> {
       ),
       const SizedBox(width: AppSpacing.md),
       SizedBox(
-        width: 110,
+        width: AppSizes.colSm,
         child: TextField(
           controller: _c,
           enabled: !widget.busy,
@@ -138,7 +138,7 @@ class _PriceRowState extends State<_PriceRow> {
       IconButton(
         onPressed: widget.busy ? null : () => widget.onSave(_c.text),
         icon: widget.busy
-            ? const SizedBox(width: AppSizes.spinnerMd, height: AppSizes.spinnerMd, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const AppSpinner(size: AppSizes.spinnerMd)
             : const Icon(Icons.check_circle_outline),
         tooltip: kSave,
       ),

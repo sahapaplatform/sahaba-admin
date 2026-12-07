@@ -15,7 +15,7 @@ extension on _MenuView {
         builder: (ctx, set) => AlertDialog(
           title: Text(c == null ? kSectionNew : kSectionEdit),
           content: SizedBox(
-            width: 420,
+            width: AppSizes.square,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kSectionName)),
@@ -95,7 +95,7 @@ extension on _MenuView {
         builder: (ctx, set) => AlertDialog(
           title: Text(it == null ? 'صنف جديد في ${cat['name']}' : kItemEdit),
           content: SizedBox(
-            width: 440,
+            width: AppSizes.dialog,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kItemName)),

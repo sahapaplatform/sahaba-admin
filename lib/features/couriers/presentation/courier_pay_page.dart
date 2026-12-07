@@ -104,19 +104,19 @@ class _CourierPayViewState extends State<_CourierPayView> {
     runSpacing: 6,
     children: [
       SizedBox(
-        width: 190,
+        width: AppSizes.colMd,
         child: numField(r.pk, kCourierToStoreKm, tip: kCourierToStoreKmTip),
       ),
       SizedBox(
-        width: 150,
+        width: AppSizes.col,
         child: numField(r.pf, kPickupFee, tip: kPickupFeeTip),
       ),
       SizedBox(
-        width: 190,
+        width: AppSizes.colMd,
         child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip),
       ),
       SizedBox(
-        width: 150,
+        width: AppSizes.col,
         child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip),
       ),
     ],

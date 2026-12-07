@@ -252,7 +252,7 @@ class _ReportsView extends StatelessWidget {
     return [
       DSection(kReportOrdersByHour, Icons.schedule_outlined, [
         SizedBox(
-          height: 130,
+          height: AppSizes.chart,
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: SingleChildScrollView(
@@ -266,7 +266,7 @@ class _ReportsView extends StatelessWidget {
       ], hint: kReportByHourDesc),
       DSection(kReportOrdersByWeekday, Icons.calendar_view_week_outlined, [
         SizedBox(
-          height: 130,
+          height: AppSizes.chart,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             for (final x in days) _bar(dowAr[numOf(x['dow']).toInt()], numOf(x['orders']).toInt(), maxD, width: 40),
           ]),

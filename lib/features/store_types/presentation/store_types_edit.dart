@@ -54,7 +54,7 @@ class _StoreTypeEditor extends StatelessWidget {
       builder: (context, s) => AlertDialog(
         title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
         content: SizedBox(
-          width: 440,
+          width: AppSizes.dialog,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -67,7 +67,7 @@ class _StoreTypeEditor extends StatelessWidget {
                           ? const SizedBox(
                               width: 72,
                               height: 72,
-                              child: Center(child: CircularProgressIndicator()),
+                              child: AppSpinner.page(),
                             )
                           : s.hasImage
                           ? ClipRRect(

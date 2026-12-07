@@ -214,7 +214,7 @@ class _CouponEditor extends StatelessWidget {
       builder: (context, s) => AlertDialog(
         title: Text(coupon == null ? kCouponsNew : kCouponsEdit),
         content: SizedBox(
-          width: 420,
+          width: AppSizes.square,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

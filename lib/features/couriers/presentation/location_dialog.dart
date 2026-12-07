@@ -16,7 +16,7 @@ class _LocationDialogState extends State<LocationDialog> {
     return AlertDialog(
       title: const Text(kCourierLocation),
       content: SizedBox(
-        width: 520,
+        width: AppSizes.dialogLg,
         child: SingleChildScrollView(
           child: CourierLocationPanel(widget.orderId),
         ),
