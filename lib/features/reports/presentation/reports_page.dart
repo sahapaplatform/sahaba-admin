@@ -1,18 +1,24 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 import '../../billing/presentation/billing_page.dart' show BillingPage, kMonthsAr;
 import '../../payments/presentation/payments_page.dart';
 import '../../../core/theme/app_colors.dart';
+import '../state/reports_cubit.dart';
 
 /// مدخل التقارير الواحد (٢ ديسمبر، بطلب أحمد بعد ما حس إنه تايه فيهم):
 /// صفحة هبوط فيها بحث + التقارير متجمعة في ٤ مواضيع (المبيعات / الفلوس / التشغيل / التسويق)،
 /// وكل تقرير كارت بيقول بيجاوب على إيه. فتح تقرير بيعرضه جوه نفس الصفحة مع زرار رجوع.
 /// التقارير نفسها قراءة بس من private.report_* (db/022) + finance_overview المدققة.
-class ReportsPage extends StatefulWidget {
+/// الصفحة بترسم ReportsState بس، وكل الاختيارات والجلب فى ReportsCubit.
+class ReportsPage extends StatelessWidget {
   const ReportsPage({super.key});
+
   @override
-  State<ReportsPage> createState() => _ReportsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => ReportsCubit()..loadRestaurants(),
+        child: const _ReportsView(),
+      );
 }
 
 class _Report {
@@ -46,76 +52,19 @@ const _reports = [
       kReportCouponsUsageDesc),
 ];
 
-class _ReportsPageState extends State<ReportsPage> {
-  String? _open; // null = صفحة الهبوط
-  String _q = '';
-  late DateTime _month = () { final n = DateTime.now(); return DateTime(n.year, n.month, 1); }();
-  List<Map<String, dynamic>> _rs = [];
-  String? _rid;
-  int _days = 7;
-  Future<Map<String, dynamic>>? _f;
-
-  @override
-  void initState() {
-    super.initState();
-    Api.i.list('restaurants').then((r) {
-      // الافتراضي «كل المتاجر» — المتجر مطلوب بس لمبيعات الأصناف وبيتحدد عند فتحها.
-      if (mounted) setState(() { _rs = r; });
-    }).catchError((_) {});
-  }
-
-  _Report get _rep => _reports.firstWhere((r) => r.key == _open);
-
-  bool get _isApiReport => _open != null && _open != 'billing' && _open != 'payments';
-  bool get _hasMonth => _open == 'items' || _open == 'cancellations' || _open == 'peak' || _open == 'coupons';
-  bool get _hasStore => _open == 'items' || _open == 'cancellations' || _open == 'peak';
-
-  void _openReport(String key) => setState(() {
-        _open = key;
-        _f = null;
-        if (key == 'items' && _rid == null && _rs.isNotEmpty) _rid = '${_rs.first['id']}';
-        if (_isApiReport) _load();
-      });
-
-  void _load() => setState(() => _f = _fetch());
-
-  Future<Map<String, dynamic>> _fetch() async {
-    Api.i.clearCache();
-    final m = '${_month.year}-${'${_month.month}'.padLeft(2, '0')}-01';
-    return await Api.i.get('reports', query: {
-      'type': _open!,
-      if (_hasMonth) 'month': m,
-      if (_rid != null && _hasStore) 'restaurant_id': _rid!,
-      if (_open == 'idle') 'days': '$_days',
-    }) as Map<String, dynamic>;
-  }
-
-  bool get _isCurrentMonth {
-    final n = DateTime.now();
-    return _month.year == n.year && _month.month == n.month;
-  }
-
-  void _shift(int d) => setState(() {
-        _month = DateTime(_month.year, _month.month + d, 1);
-        _load();
-      });
-
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    if (_isApiReport) _load();
-    try { await _f; } catch (_) {}
-  }
+class _ReportsView extends StatelessWidget {
+  const _ReportsView();
 
   // ---------- صفحة الهبوط ----------
 
-  Widget _landing() {
-    final q = _q.trim();
+  Widget _landing(BuildContext context, ReportsState s, ReportsCubit c) {
+    final q = s.q.trim();
     bool match(_Report r) => q.isEmpty || r.title.contains(q) || r.desc.contains(q) || r.group.contains(q);
     return ListView(padding: pagePad(context, top: 0), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
         child: TextField(
-          onChanged: (v) => setState(() => _q = v),
+          onChanged: c.setQuery,
           decoration: InputDecoration(
             hintText: kReportSearchHint,
             prefixIcon: const Icon(Icons.search),
@@ -137,57 +86,56 @@ class _ReportsPageState extends State<ReportsPage> {
                   title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(r.desc, style: const TextStyle(fontSize: 12.5)),
                   trailing: const Icon(Icons.chevron_left, color: Colors.black38),
-                  onTap: () => _openReport(r.key),
+                  onTap: () => c.openReport(r.key),
                 ),
               ),
           ]),
-      if (q.isNotEmpty && !_reports.any(match))
-        emptyState(kNoReportFound),
+      if (q.isNotEmpty && !_reports.any(match)) emptyState(kNoReportFound),
     ]);
   }
 
   // ---------- شكل التقرير المفتوح ----------
 
-  Widget _openView() {
-    final r = _rep;
+  Widget _openView(BuildContext context, ReportsState s, ReportsCubit c) {
+    final r = _reports.firstWhere((x) => x.key == s.open);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader(r.title, actions: [
-        if (_hasStore)
-          RestaurantPicker(restaurants: _rs, value: _rid, onChanged: (v) { _rid = v; _load(); }),
-        if (_isApiReport)
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+        if (s.hasStore)
+          RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: c.setRid),
+        if (s.isApiReport)
+          IconButton(onPressed: c.refresh, icon: const Icon(Icons.refresh), tooltip: kRefresh),
         TextButton.icon(
-          onPressed: () => setState(() { _open = null; _f = null; }),
+          onPressed: c.closeReport,
           icon: const Icon(Icons.arrow_forward, size: 18),
           label: const Text(kAllReports),
         ),
       ]),
-      if (_hasMonth)
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _monthNav()),
-      if (_open == 'idle')
+      if (s.hasMonth)
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _monthNav(s, c)),
+      if (s.open == 'idle')
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Wrap(spacing: 8, children: [
             for (final d in [7, 14, 30])
-              ChoiceChip(label: Text('آخر $d يوم'), selected: _days == d, onSelected: (_) => setState(() { _days = d; _load(); })),
+              ChoiceChip(label: Text('آخر $d يوم'), selected: s.days == d, onSelected: (_) => c.setDays(d)),
           ]),
         ),
       Expanded(
-        child: _open == 'billing'
+        child: s.open == 'billing'
             ? const BillingPage(embedded: true)
-            : _open == 'payments'
+            : s.open == 'payments'
                 ? const PaymentsPage(embedded: true)
                 : Loader<Map<String, dynamic>>(
-                    future: _f,
-                    onRetry: _load,
+                    future: s.future,
+                    onRetry: c.load,
                     builder: (d) => ListView(padding: pagePad(context, top: 8), children: [
                       DSection(r.title, r.icon, [
-                        if (_open == 'items') ..._itemsReport(d),
-                        if (_open == 'platform') ..._platformReport(d),
-                        if (_open == 'cancellations') ..._cancelReport(d),
-                        if (_open == 'peak') ..._peakReport(d),
-                        if (_open == 'coupons') ..._couponReport(d),
-                        if (_open == 'idle') ..._idleReport(d),
+                        if (s.open == 'items') ..._itemsReport(d),
+                        if (s.open == 'platform') ..._platformReport(d),
+                        if (s.open == 'cancellations') ..._cancelReport(d),
+                        if (s.open == 'peak') ..._peakReport(d),
+                        if (s.open == 'coupons') ..._couponReport(d),
+                        if (s.open == 'idle') ..._idleReport(d, s.days),
                       ], hint: r.hint.isEmpty ? null : r.hint),
                     ]),
                   ),
@@ -195,10 +143,10 @@ class _ReportsPageState extends State<ReportsPage> {
     ]);
   }
 
-  Widget _monthNav() => Row(children: [
-        IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_right), tooltip: kPrevMonth),
-        Expanded(child: Center(child: Text('${kMonthsAr[_month.month - 1]} ${_month.year}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)))),
-        IconButton(onPressed: _isCurrentMonth ? null : () => _shift(1), icon: const Icon(Icons.chevron_left), tooltip: kNextMonth),
+  Widget _monthNav(ReportsState s, ReportsCubit c) => Row(children: [
+        IconButton(onPressed: () => c.shiftMonth(-1), icon: const Icon(Icons.chevron_right), tooltip: kPrevMonth),
+        Expanded(child: Center(child: Text('${kMonthsAr[s.month.month - 1]} ${s.month.year}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)))),
+        IconButton(onPressed: s.isCurrentMonth ? null : () => c.shiftMonth(1), icon: const Icon(Icons.chevron_left), tooltip: kNextMonth),
       ]);
 
   Widget _row(String title, String value, {Color? color}) => Padding(
@@ -396,12 +344,12 @@ class _ReportsPageState extends State<ReportsPage> {
     ];
   }
 
-  List<Widget> _idleReport(Map<String, dynamic> d) {
+  List<Widget> _idleReport(Map<String, dynamic> d, int days) {
     final ss = (d['stores'] as List).cast<Map<String, dynamic>>();
     final never = ss.where((s) => s['last_order_at'] == null).length;
     return [
       Wrap(spacing: 8, runSpacing: 8, children: [
-        StatCard(label: kIdleStores, value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من $_days يوم أو أكتر.'),
+        StatCard(label: kIdleStores, value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من \$days يوم أو أكتر.'),
         StatCard(label: kNoOrdersAtAll, value: '$never', icon: Icons.new_releases_outlined, color: Colors.red.shade700, tip: kNeverDeliveredDesc),
       ]),
       const SizedBox(height: 8),
@@ -423,12 +371,16 @@ class _ReportsPageState extends State<ReportsPage> {
     ];
   }
 
+
   @override
-  Widget build(BuildContext context) {
-    if (_open != null) return PullToRefresh(onRefresh: _reload, child: _openView());
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const PageHeader(kNavReports),
-      Expanded(child: _landing()),
-    ]);
-  }
+  Widget build(BuildContext context) => BlocBuilder<ReportsCubit, ReportsState>(
+        builder: (context, s) {
+          final c = context.read<ReportsCubit>();
+          if (s.open != null) return PullToRefresh(onRefresh: c.reload, child: _openView(context, s, c));
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const PageHeader(kNavReports),
+            Expanded(child: _landing(context, s, c)),
+          ]);
+        },
+      );
 }
