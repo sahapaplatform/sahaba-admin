@@ -35,11 +35,12 @@ sr="$(curl -sS -H "Authorization: Bearer $SUPABASE_MANAGEMENT_TOKEN" \
 [ -n "$sr" ] || { log "could not read the staging service_role key"; exit 1; }
 
 # 3) الـbucket (409 = موجود بالفعل، وده تمام)
-code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
-  "https://api.supabase.com/v1/projects/$REF/storage/buckets" \
-  -H "Authorization: Bearer $SUPABASE_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
+code="$(curl -sS -o "$WORK/bucket.json" -w '%{http_code}' -X POST \
+  "$SUPA/storage/v1/bucket" \
+  -H "Authorization: Bearer $sr" -H 'Content-Type: application/json' \
   -d "{\"id\":\"$BUCKET\",\"name\":\"$BUCKET\",\"public\":false}")"
-log "bucket $BUCKET -> $code (409 = already there)"
+log "bucket $BUCKET -> $code (200 = created, 400/409 = already there)"
+[ "$code" = "200" ] || [ "$code" = "400" ] || [ "$code" = "409" ] || { log "bucket create failed: $(head -c 200 "$WORK/bucket.json")"; exit 1; }
 
 # 4) ارفع باسم ثابت. x-upsert: false يعنى مستحيل يكتب فوق نسخة موجودة.
 code="$(curl -sS -o "$WORK/up.json" -w '%{http_code}' -X POST \
