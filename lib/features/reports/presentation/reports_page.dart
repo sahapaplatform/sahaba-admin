@@ -230,6 +230,9 @@ class _ReportsView extends StatelessWidget {
               _row(kLedgerSubscriptionFeeB, money(m['subscription_fees'])),
               _row(kLedgerDeliveryFee, money(m['delivery_fees'])),
               _row(kNavCustomerFees, money(m['customer_fees'])),
+              // أجر المندوبين بيخصم من دخل المنصة، فبيتعرض بالسالب عشان نزول الرقم يبان سببه.
+              _row('سالب أجر المندوبين', '-${money(numOf(m['courier_payout']))}', color: Colors.red.shade700),
+              _row('الصافي', money(m['total_income']), color: kSuccessDeep),
               _row(kGatewayFeesCollected, money(m['payment_fees']), color: Colors.black54),
               _row(kTaxCollected, money(m['tax_collected']), color: Colors.black54),
               _row(kReportDeliveredOrders, '${m['delivered_orders']}', color: Colors.black54),

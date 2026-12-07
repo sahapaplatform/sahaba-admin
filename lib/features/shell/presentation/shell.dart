@@ -83,7 +83,15 @@ class _ShellView extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () => cubit.toggleGroup(group),
+                // مجموعة فيها شاشة واحدة بس: الضغط على عنوانها بيفتح الشاشة على طول،
+                // مش بيقفل/يفتح قائمة فاضية (كانت «الإعدادات» بتضغط ويفضل الـURL /overview).
+                onTap: () {
+                  if (idxs.length == 1) {
+                    cubit.go(idxs.first);
+                  } else {
+                    cubit.toggleGroup(group);
+                  }
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
