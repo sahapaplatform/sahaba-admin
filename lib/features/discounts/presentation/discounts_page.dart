@@ -264,7 +264,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       ], collapsed: true,
                       hint: kDiscountConditionsTip),
                   DSection(kBadge, Icons.style_outlined, [
-                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextAr)),
+                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextArAuto)),
                         TextField(controller: labelEn, decoration: const InputDecoration(labelText: kBadgeTextEn)),
                         const SizedBox(height: 10),
                         BadgeStyleControls(
@@ -280,7 +280,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                           onChanged: () => set(() {}),
                         ),
                       ], collapsed: true,
-                      hint: kBadgeTextTip),
+                      hint: kBadgeTextAutoTip),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text(kEnabled), value: active, onChanged: (v) => set(() => active = v)),
                 ]),
               ),

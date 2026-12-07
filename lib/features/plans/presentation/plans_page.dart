@@ -40,21 +40,21 @@ class _PlansPageState extends State<PlansPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('الخطط', actions: [
+      PageHeader(kPlansTitle, actions: [
         IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
         const SizedBox(width: 8),
-        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('خطة جديدة')),
+        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text(kPlanNewLegacy)),
       ]),
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24),
-        child: HelpText('هنا بتعمل أنواع الباقات اللي بتبيعها للمتاجر: اشتراك شهري ثابت بمستويات، نسبة من المبيعات، نسبة + مبلغ على الطلب، أو اشتراك + نسبة، وتحدد مميزات كل باقة وسقف الطلبات. تعيين الباقة لمتجر بيتم من صفحة المتاجر > الاشتراك، ومتابعة المستحقات من صفحة الحسابات.'),
+        child: HelpText(kPlansPageTip),
       ),
       Expanded(
         child: Loader<List<Map<String, dynamic>>>(
           future: _f,
           onRetry: _load,
           builder: (ps) => ps.isEmpty
-              ? emptyPage('مفيش خطط')
+              ? emptyPage(kPlansEmpty)
               : ListView(padding: pagePad(context, top: 16), children: [
                   for (final p in ps)
                     Padding(

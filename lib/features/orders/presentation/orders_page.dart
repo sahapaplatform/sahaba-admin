@@ -412,7 +412,7 @@ class _CourierBoxState extends State<_CourierBox> {
             ? 'المندوب: #${k['number']}  ${k['name']}  •  ${k['phone']}'
             : offer != null
                 ? 'معروض على: #${offer['number']}  ${offer['name']} (مستني رده)'
-                : kNoCourierYet;
+                : kNoCourierAssignedYet;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Divider(height: 24),
           Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),

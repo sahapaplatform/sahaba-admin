@@ -13,7 +13,7 @@ class BillingPage extends StatefulWidget {
   State<BillingPage> createState() => _BillingPageState();
 }
 
-const kMonthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const kMonthsAr = [kJanuary, kFebruary, kMarch, kApril, kMay, kJune, kJuly, kAugust, kSeptember, kOctober, kNovember, kDecember];
 
 class _BillingPageState extends State<BillingPage> {
   Future<Map<String, dynamic>>? _f;
@@ -55,15 +55,15 @@ class _BillingPageState extends State<BillingPage> {
     final Color c;
     final num v;
     if (bal > 0) {
-      t = 'ليك';
+      t = kOwedToYou;
       c = Colors.red.shade700;
       v = bal;
     } else if (bal < 0) {
-      t = 'عليك';
+      t = kOwedByYou;
       c = kBrand;
       v = -bal;
     } else {
-      t = 'متصفي';
+      t = kSettledShort;
       c = Colors.black45;
       v = 0;
     }
@@ -79,7 +79,7 @@ class _BillingPageState extends State<BillingPage> {
 
   String _storeSubtitle(Map<String, dynamic> r) {
     final parts = <String>[
-      '${r['plan_name'] ?? 'من غير اشتراك'}',
+      '${r['plan_name'] ?? kWithoutSubscription}',
       '${r['delivered_orders'] ?? 0} طلب الشهر ده',
     ];
     if (numOf(r['month_commission']) > 0) parts.add('عمولة ${money(r['month_commission'])}');
@@ -92,13 +92,13 @@ class _BillingPageState extends State<BillingPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.embedded)
-        Align(alignment: AlignmentDirectional.centerStart, child: IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'))
+        Align(alignment: AlignmentDirectional.centerStart, child: IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: kRefresh))
       else
-        PageHeader('الحسابات الشهرية', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث')]),
+        PageHeader(kMonthlyAccounts, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: kRefresh)]),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
-          IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_right), tooltip: 'الشهر اللي فات'),
+          IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_right), tooltip: kPrevMonth),
           Expanded(
               child: Center(
                   child: Text('${kMonthsAr[_month.month - 1]} ${_month.year}',
@@ -106,7 +106,7 @@ class _BillingPageState extends State<BillingPage> {
           IconButton(
               onPressed: _isCurrentMonth ? null : () => _shift(1),
               icon: const Icon(Icons.chevron_left),
-              tooltip: 'الشهر اللي بعده'),
+              tooltip: kNextMonth),
         ]),
       ),
       Expanded(
@@ -124,34 +124,34 @@ class _BillingPageState extends State<BillingPage> {
               rs = rs.where((r) => r['is_partner'] == true).toList();
             }
             return ListView(padding: pagePad(context, top: 8), children: [
-              DSection('ملخص الشهر', Icons.insights_outlined, [
+              DSection(kMonthSummary, Icons.insights_outlined, [
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  StatCard(label: 'طلبات اتسلّمت', value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined,
-                      tip: 'الطلبات اللي اتسلّمت للعميل في الشهر المعروض بس — الملغي واللسه شغال مش بيدخل في أي رقم مالي.'),
-                  StatCard(label: 'عمولة الطلبات', value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700,
-                      tip: 'عمولة سحابة من طلبات الشهر المتسلمة، محسوبة على مبيعات الأكل بعد خصومات المتجر. خصومات سحابة بترجع للمتجر كاملة ومش بتنقص منه.'),
-                  StatCard(label: 'توصيل سحابة', value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined,
-                      tip: 'رسوم توصيل طلبات (توصيل سحابة) المتسلمة في الشهر — دي فلوس سحابة.'),
-                  StatCard(label: 'رسوم بوابة الدفع', value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700,
-                      tip: 'رسوم شركات الدفع الإلكتروني على المدفوعات الناجحة في الشهر.'),
-                  StatCard(label: 'مستحق للمتاجر (أونلاين وشركاء)', value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand,
-                      tip: 'فلوس الأكل اللي سحابة قبضتها من العملاء (طلبات أونلاين ومتاجر شريكة) في الشهر ده.'),
+                  StatCard(label: kDeliveredOrdersCount, value: '${t['delivered_orders'] ?? 0}', icon: Icons.receipt_long_outlined,
+                      tip: kDeliveredOrdersMoneyTip),
+                  StatCard(label: kOrdersCommission, value: money(t['commission']), icon: Icons.percent, color: Colors.red.shade700,
+                      tip: kCommissionTip),
+                  StatCard(label: kSahabaDelivery, value: money(t['delivery_fees']), icon: Icons.delivery_dining_outlined,
+                      tip: kDeliveryFeesTip),
+                  StatCard(label: kGatewayFeesLabel, value: money(t['payment_fees']), icon: Icons.credit_card_outlined, color: Colors.red.shade700,
+                      tip: kGatewayFeesTip),
+                  StatCard(label: kDueToStoresOnlinePartners, value: money(t['partner_food_credit']), icon: Icons.handshake_outlined, color: kBrand,
+                      tip: kOnlineFoodCashTip),
                 ]),
                 if (numOf(t['subscription_fees']) > 0)
                   HelpText('ورسوم اشتراكات بقيمة ${money(t['subscription_fees'])} اتسجلت الشهر ده.'),
-              ], hint: 'الأرقام دي للشهر المعروض فوق بس، ومحسوبة من الطلبات المتسلمة وفق قواعد الحساب المعتمدة (العمولة على المبيعات بعد الخصم، وخصومات سحابة بترجع للمتجر كاملة).'),
-              DSection('حسابات المتاجر', Icons.storefront_outlined, [
+              ], hint: kBillingNumbersNote),
+              DSection(kStoreAccounts, Icons.storefront_outlined, [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('الكل'), selected: _filter == 'all', onSelected: (_) => setState(() => _filter = 'all')),
-                    ChoiceChip(label: const Text('مستحق لك'), selected: _filter == 'due_to_us', onSelected: (_) => setState(() => _filter = 'due_to_us')),
-                    ChoiceChip(label: const Text('مستحق للمتاجر'), selected: _filter == 'due_to_them', onSelected: (_) => setState(() => _filter = 'due_to_them')),
-                    ChoiceChip(label: const Text('الشركاء'), selected: _filter == 'partners', onSelected: (_) => setState(() => _filter = 'partners')),
+                    ChoiceChip(label: const Text(kAll), selected: _filter == 'all', onSelected: (_) => setState(() => _filter = 'all')),
+                    ChoiceChip(label: const Text(kDueToYou), selected: _filter == 'due_to_us', onSelected: (_) => setState(() => _filter = 'due_to_us')),
+                    ChoiceChip(label: const Text(kDueToStores), selected: _filter == 'due_to_them', onSelected: (_) => setState(() => _filter = 'due_to_them')),
+                    ChoiceChip(label: const Text(kPartners), selected: _filter == 'partners', onSelected: (_) => setState(() => _filter = 'partners')),
                   ]),
                 ),
                 if (rs.isEmpty)
-                  emptyState(_filter == 'all' ? 'مفيش متاجر' : 'مفيش متاجر بالفلتر ده')
+                  emptyState(_filter == 'all' ? kStoresEmpty : kStoresNoFilterResults)
                 else
                   for (final r in rs)
                     Card(
@@ -166,7 +166,7 @@ class _BillingPageState extends State<BillingPage> {
                         ],
                       ),
                     ),
-              ], hint: 'كل متجر تحته رصيده واتجاهه: ليك = المتجر مدين لك، عليك = انت مدين للمتجر (فلوس الأكل الأونلاين والشركاء المتجمعة عندك). اضغط على أي متجر لكشف الحساب التفصيلي وتسجيل تسوية.'),
+              ], hint: kStoreBalancesTip),
             ]);
           },
         ),
@@ -201,35 +201,35 @@ class _StatementState extends State<_Statement> {
     final ok = await showDialogChecked(
       () {
         final a = num.tryParse(amount.text.trim());
-        if (a == null || a == 0) return 'اكتب مبلغ صحيح';
-        if (settle && a < 0) return 'مبلغ التسوية لازم يكون موجب';
-        if (!settle && note.text.trim().isEmpty) return 'السبب مطلوب في التعديل اليدوي';
+        if (a == null || a == 0) return kAmountInvalid;
+        if (settle && a < 0) return kSettlementAmountInvalid;
+        if (!settle && note.text.trim().isEmpty) return kManualAdjustmentReasonRequired;
         return null;
       },
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(settle ? (balance < 0 ? 'تسجيل دفع للمتجر (تحويل فلوسه)' : 'تسجيل تسوية (استلام فلوس)') : 'تعديل يدوي على الحساب'),
+        title: Text(settle ? (balance < 0 ? kRecordStorePayout : kRecordSettlementReceive) : kManualAdjustmentTitle),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               HelpText(settle
-                  ? (balance < 0 ? 'سجل الفلوس اللي حولتها للمتجر. المبلغ بيتخصم من المستحق له عند سحابة، ومينفعش يكون أكبر منه.' : 'سجل الفلوس اللي استلمتها من المتجر. المبلغ بيتخصم من المستحق، ومينفعش يكون أكبر منه.')
-                  : 'لتصحيح أي حاجة يدويا، زي رد فلوس طلب اتلغى بعد التسليم. اكتب مبلغ موجب لو هتزود على المتجر، وسالب (-) لو هتنقص من حسابه.'),
+                  ? (balance < 0 ? kStorePayoutLogTip : kCashReceivedLogTip)
+                  : kManualAdjustmentTip),
               TextField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: InputDecoration(labelText: settle ? (balance < 0 ? 'المبلغ المحوّل (ج.م)' : 'المبلغ المستلم (ج.م)') : 'المبلغ (ج.م) موجب أو سالب', border: const OutlineInputBorder())),
-              HelpText(settle ? 'الافتراضي هو كل المستحق. غيره لو استلمت جزء.' : 'مثال: -50 يخصم 50 جنيه من المستحق.'),
+                  decoration: InputDecoration(labelText: settle ? (balance < 0 ? kTransferredAmount : kReceivedAmount) : kAmountSigned, border: const OutlineInputBorder())),
+              HelpText(settle ? kSettlementAmountTip : kAmountSignExample),
               const SizedBox(height: 8),
-              TextField(controller: note, decoration: InputDecoration(labelText: settle ? 'ملاحظة (اختياري)' : 'السبب (مطلوب)', border: const OutlineInputBorder())),
-              HelpText(settle ? 'مثال: كاش، أو تحويل فودافون كاش يوم كذا.' : 'بيتسجل في الكشف عشان تفتكر ليه اتعدل.'),
+              TextField(controller: note, decoration: InputDecoration(labelText: settle ? kNoteOptional : kReasonRequiredBilling, border: const OutlineInputBorder())),
+              HelpText(settle ? kSettlementNoteExample : kAdjustmentNoteTip),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تسجيل')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text(kLog)),
         ],
       ),
     );
@@ -240,7 +240,7 @@ class _StatementState extends State<_Statement> {
         'amount': num.parse(amount.text.trim()),
         'note': note.text.trim(),
       });
-      if (mounted) toast(context, 'اتسجل');
+      if (mounted) toast(context, kRecorded);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -268,15 +268,15 @@ class _StatementState extends State<_Statement> {
                   numOf(d['balance']) < 0 ? 'المستحق للمتجر عند سحابة: ${money(-numOf(d['balance']))}' : 'المستحق على المتجر: ${money(d['balance'])}',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: numOf(d['balance']) < 0 ? kBrand : null)),
                 HelpText(numOf(d['balance']) < 0
-                    ? 'سحابة بتدفع للمتجر: فلوس الأكل اللي قبضتها من العملاء ناقص العمولة والرسوم. لو 0 يبقى الحساب متصفي.'
-                    : 'إجمالي كل اللي اتسجل على المتجر ناقص التسويات. لو 0 يبقى الحساب متصفي.'),
+                    ? kSahabaPaysStoreTip
+                    : kStoreBalanceTotalTip),
                 Wrap(spacing: 8, children: [
-                  FilledButton.icon(onPressed: () => _entry(true, numOf(d['balance'])), icon: const Icon(Icons.payments_outlined), label: const Text('تسجيل تسوية')),
-                  OutlinedButton.icon(onPressed: () => _entry(false, 0), icon: const Icon(Icons.tune), label: const Text('تعديل يدوي')),
+                  FilledButton.icon(onPressed: () => _entry(true, numOf(d['balance'])), icon: const Icon(Icons.payments_outlined), label: const Text(kRecordSettlement)),
+                  OutlinedButton.icon(onPressed: () => _entry(false, 0), icon: const Icon(Icons.tune), label: const Text(kManualAdjustment)),
                 ]),
-                const SectionTitle('الاشتراك الحالي', 'الشروط المتفق عليها مع المتجر وقت بدء الاشتراك.'),
+                const SectionTitle(kCurrentSubscription, kSubscriptionTermsTip),
                 if (sub == null)
-                  const Text('مفيش اشتراك')
+                  const Text(kOverviewNoSubscription)
                 else ...[
                   Text('${sub['plan_name']} • ${kBillingTypes[sub['billing_type']] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
                   Text(planTerms({...sub, 'monthly_price_snapshot': sub['monthly_price']}), style: const TextStyle(fontSize: 12, color: Colors.black54)),
@@ -291,7 +291,7 @@ class _StatementState extends State<_Statement> {
                   HelpText('متجر شريك: ${d['partner_delivered_orders']} طلب بتوصيل سحابة • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة'),
                 if (numOf(d['platform_delivered_orders']) > 0)
                   HelpText('توصيل سحابة الشهر ده: ${d['platform_delivered_orders']} طلب • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب'),
-                if (totals.isEmpty) const HelpText('مفيش حاجة اتسجلت الشهر ده لسه.'),
+                if (totals.isEmpty) const HelpText(kBillingEmptyMonth),
                 for (final e in totals.entries)
                   ListTile(
                     dense: true,
@@ -300,8 +300,8 @@ class _StatementState extends State<_Statement> {
                     subtitle: Text(kEntryKindHelp[e.key] ?? '', style: const TextStyle(fontSize: 11)),
                     trailing: Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
-                const SectionTitle('آخر الحركات', 'كل حركة على الحساب من الأحدث للأقدم. الأحمر = مستحق عليه، الأخضر = اتسدد أو اتخصم.'),
-                if (entries.isEmpty) const HelpText('مفيش حركات.'),
+                const SectionTitle(kLatestEntries, kLedgerEntriesTip),
+                if (entries.isEmpty) const HelpText(kNoEntriesDot),
                 for (final e in entries)
                   ListTile(
                     dense: true,
@@ -317,7 +317,7 @@ class _StatementState extends State<_Statement> {
           },
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
     );
   }
 }
