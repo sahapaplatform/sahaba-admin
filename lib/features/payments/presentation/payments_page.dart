@@ -1,144 +1,136 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
-import '../../../core/core.dart';
 
-class PaymentsPage extends StatefulWidget {
+import '../../../core/core.dart';
+import '../domain/payments_repo.dart';
+import '../state/payments_cubit.dart';
+
+/// سجل المدفوعات: كل عملية دفع على مستوى المنصة مع فلتر متجر وفلتر حالة.
+/// الويدجت بيرسم PaymentsState بس، والنداءات كلها فى PaymentsCubit.
+class PaymentsPage extends StatelessWidget {
   /// embedded = بتتعرض جوه صفحة التقارير الواحدة (من غير هيدر مكرر).
   final bool embedded;
-  const PaymentsPage({super.key, this.embedded = false});
+
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final PaymentsRepo? repo;
+  const PaymentsPage({super.key, this.embedded = false, this.repo});
+
   @override
-  State<PaymentsPage> createState() => _PaymentsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => PaymentsCubit(repo: repo),
+        child: _PaymentsView(embedded: embedded),
+      );
 }
 
-class _PaymentsPageState extends State<PaymentsPage> {
-  List<Map<String, dynamic>> _rs = [];
-  String? _rid;
-  String _stFilter = 'all'; // all | paid | failed | pending | refunded
-  Future<List<Map<String, dynamic>>>? _f;
+const _st = {'paid': kPaySuccess, 'failed': kPayFailed, 'pending': kPayPending, 'refunded': kPayRefunded};
+
+String _rname(List<Map<String, dynamic>> rs, String? id) {
+  for (final r in rs) {
+    if (r['id'] == id) return '${r['name']}';
+  }
+  return '';
+}
+
+/// أسباب فشل الدفع الشائعة بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
+String _failAr(String r) => const {
+      'customer_cancelled': kPayCustomerCancelled,
+      'expired': kPayTimeout,
+      'method_switched': kPayCustomerChangedMethod,
+    }[r] ??
+    r;
+
+Widget _statusPill(String s) {
+  final col = s == 'paid'
+      ? Colors.green.shade700
+      : s == 'failed'
+          ? Colors.red.shade700
+          : s == 'refunded'
+              ? Colors.blueGrey
+              : Colors.orange.shade800;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
+    child: Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w700)),
+  );
+}
+
+class _PaymentsView extends StatelessWidget {
+  final bool embedded;
+  const _PaymentsView({required this.embedded});
 
   @override
-  void initState() {
-    super.initState();
-    Api.i.list('restaurants').then((r) {
-      if (mounted) setState(() => _rs = r);
-    }).catchError((_) {});
-    _load();
-  }
-
-  void _load() => setState(() => _f = Api.i.list('payments', query: {if (_rid != null) 'restaurant_id': _rid!}));
-
-  String _rname(String? id) {
-    for (final r in _rs) {
-      if (r['id'] == id) return '${r['name']}';
-    }
-    return '';
-  }
-
-  static const _st = {'paid': kPaySuccess, 'failed': kPayFailed, 'pending': kPayPending, 'refunded': kPayRefunded};
-
-  /// أسباب فشل الدفع الشائعة بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
-  String _failAr(String r) => const {
-        'customer_cancelled': kPayCustomerCancelled,
-        'expired': kPayTimeout,
-        'method_switched': kPayCustomerChangedMethod,
-      }[r] ?? r;
-
-  Widget _statusPill(String s) {
-    final col = s == 'paid'
-        ? Colors.green.shade700
-        : s == 'failed'
-            ? Colors.red.shade700
-            : s == 'refunded'
-                ? Colors.blueGrey
-                : Colors.orange.shade800;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
-      child: Text(_st[s] ?? s, style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w700)),
-    );
-  }
-
-  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
-  /// reload it and wait for the new data.
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    _load();
-    try {
-      await _f;
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PullToRefresh(
-      onRefresh: _reload,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (widget.embedded)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-          child: Row(children: [
-            RestaurantPicker(
-                restaurants: _rs,
-                value: _rid,
-                onChanged: (v) {
-                  _rid = v;
-                  _load();
-                }),
-            IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-          ]),
-        )
-      else
-        PageHeader(kPaymentsLog, actions: [
-          RestaurantPicker(
-              restaurants: _rs,
-              value: _rid,
-              onChanged: (v) {
-                _rid = v;
-                _load();
-              }),
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh)),
-        ]),
-      Expanded(
-        child: Loader<List<Map<String, dynamic>>>(
-          future: _f,
-          onRetry: _load,
-          builder: (ps) {
-            final filtered = _stFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == _stFilter).toList();
-            return ListView(padding: pagePad(context, top: 16), children: [
-              DSection(kPaymentsLog, Icons.account_balance_wallet_outlined, [
+  Widget build(BuildContext context) => BlocBuilder<PaymentsCubit, PaymentsState>(
+        builder: (context, s) {
+          final c = context.read<PaymentsCubit>();
+          return PullToRefresh(
+            onRefresh: c.reload,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (embedded)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text(kAll), selected: _stFilter == 'all', onSelected: (_) => setState(() => _stFilter = 'all')),
-                    for (final e in _st.entries)
-                      ChoiceChip(label: Text(e.value), selected: _stFilter == e.key, onSelected: (_) => setState(() => _stFilter = e.key)),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                  child: Row(children: [
+                    RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: c.setRestaurant),
+                    IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
                   ]),
+                )
+              else
+                PageHeader(kPaymentsLog, actions: [
+                  RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: c.setRestaurant),
+                  IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh)),
+                ]),
+              Expanded(
+                child: Loader<List<Map<String, dynamic>>>(
+                  future: s.future,
+                  onRetry: c.load,
+                  builder: (ps) {
+                    final filtered =
+                        s.statusFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == s.statusFilter).toList();
+                    return ListView(padding: pagePad(context, top: 16), children: [
+                      DSection(kPaymentsLog, Icons.account_balance_wallet_outlined, [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Wrap(spacing: 8, children: [
+                            ChoiceChip(
+                                label: const Text(kAll),
+                                selected: s.statusFilter == 'all',
+                                onSelected: (_) => c.setFilter('all')),
+                            for (final e in _st.entries)
+                              ChoiceChip(
+                                  label: Text(e.value),
+                                  selected: s.statusFilter == e.key,
+                                  onSelected: (_) => c.setFilter(e.key)),
+                          ]),
+                        ),
+                        if (filtered.isEmpty)
+                          emptyState(s.statusFilter == 'all' ? kPayEmpty : kPayEmptyStatus)
+                        else
+                          for (final p in filtered)
+                            Card(
+                              child: ListTile(
+                                title: Text(
+                                    'طلب #${p['order_number_snapshot']}  •  ${_rname(s.restaurants, p['restaurant_id'] as String?)}'),
+                                subtitle: Text([
+                                  dt(p['created_at']),
+                                  payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
+                                  if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
+                                ].join('  •  ')),
+                                trailing: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(money(p['amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
+                                      const SizedBox(height: 4),
+                                      _statusPill('${p['status']}'),
+                                    ]),
+                              ),
+                            ),
+                      ], hint: kPayStatusesTip),
+                    ]);
+                  },
                 ),
-                if (filtered.isEmpty)
-                  emptyState(_stFilter == 'all' ? kPayEmpty : kPayEmptyStatus)
-                else
-                  for (final p in filtered)
-                    Card(
-                      child: ListTile(
-                        title: Text('طلب #${p['order_number_snapshot']}  •  ${_rname(p['restaurant_id'] as String?)}'),
-                        subtitle: Text([
-                          dt(p['created_at']),
-                          payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
-                          if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
-                        ].join('  •  ')),
-                        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text(money(p['amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 4),
-                          _statusPill('${p['status']}'),
-                        ]),
-                      ),
-                    ),
-              ], hint: kPayStatusesTip),
-            ]);
-          },
-        ),
-      ),
-    ]),
-    );
-  }
+              ),
+            ]),
+          );
+        },
+      );
 }
