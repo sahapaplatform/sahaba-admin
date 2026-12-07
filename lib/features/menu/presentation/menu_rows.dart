@@ -1,6 +1,6 @@
 part of 'menu_page.dart';
 
-extension on _MenuPageState {
+extension on _MenuView {
   Widget _thumb(dynamic url) {
     final u = '${url ?? ''}';
     if (!u.startsWith('http')) {
@@ -13,9 +13,13 @@ extension on _MenuPageState {
     );
   }
 
-  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
-  /// reload it and wait for the new data.
-  Widget _itemRow(Map<String, dynamic> cat, Map<String, dynamic> it, List<Map<String, dynamic>> vars) {
+  /// صف الصنف وأحجامه، وزر «متاح» بيروح للـcubit.
+  Widget _itemRow(
+    BuildContext context,
+    Map<String, dynamic> cat,
+    Map<String, dynamic> it,
+    List<Map<String, dynamic>> vars,
+  ) {
     final single = it['pricing_mode'] == 'single';
     return Column(children: [
       ResTile(
@@ -29,15 +33,15 @@ extension on _MenuPageState {
           else ...[
             const Text(kSizes, style: TextStyle(color: Colors.grey)),
             IconButton(
-                onPressed: () => _editVariant(it), icon: const Icon(Icons.add, size: 20), tooltip: kSizeNew),
+                onPressed: () => _editVariant(context, it), icon: const Icon(Icons.add, size: 20), tooltip: kSizeNew),
           ],
           const SizedBox(width: 8),
           Switch(
             value: it['is_available'] == true,
-            onChanged: (v) => _guard(() => Api.i.update('items', it['id'] as String, {'is_available': v})),
+            onChanged: (v) => _toggleItem(context, it, v),
           ),
-          IconButton(onPressed: () => _editItem(cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: kEdit),
-          IconButton(onPressed: () => _delItem(it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: kClear),
+          IconButton(onPressed: () => _editItem(context, cat, it), icon: const Icon(Icons.edit_outlined, size: 20), tooltip: kEdit),
+          IconButton(onPressed: () => _delItem(context, it), icon: const Icon(Icons.delete_outline, size: 20), tooltip: kClear),
         ],
       ),
       if (!single)
@@ -53,12 +57,24 @@ extension on _MenuPageState {
                 const SizedBox(width: 8),
                 Switch(
                   value: v['is_available'] == true,
-                  onChanged: (x) => _guard(() => Api.i.update('variants', v['id'] as String, {'is_available': x})),
+                  onChanged: (x) => _toggleVariant(context, v, x),
                 ),
-                IconButton(onPressed: () => _editVariant(it, v), icon: const Icon(Icons.edit_outlined, size: 18)),
-                IconButton(onPressed: () => _delVariant(v), icon: const Icon(Icons.delete_outline, size: 18)),
+                IconButton(onPressed: () => _editVariant(context, it, v), icon: const Icon(Icons.edit_outlined, size: 18)),
+                IconButton(onPressed: () => _delVariant(context, v), icon: const Icon(Icons.delete_outline, size: 18)),
               ],
             ),
           ),
-    ]);  }
+    ]);
+  }
+
+  /// تبديل «متاح» مالوش توست نجاح (زى الأول)، وبيورى رسالة لو فشل.
+  Future<void> _toggleItem(BuildContext context, Map<String, dynamic> it, bool v) async {
+    final res = await context.read<MenuCubit>().setItemAvailable(it['id'] as String, v);
+    if (context.mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
+  }
+
+  Future<void> _toggleVariant(BuildContext context, Map<String, dynamic> v, bool x) async {
+    final res = await context.read<MenuCubit>().setVariantAvailable(v['id'] as String, x);
+    if (context.mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
+  }
 }
