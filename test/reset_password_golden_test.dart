@@ -6,7 +6,11 @@ import 'test_fonts.dart';
 
 class _FakeRepo implements PasswordResetRepo {
   @override
-  Future<void> complete({required String accessToken, required String newPassword}) async {}
+  Future<void> complete({
+    required String accessToken,
+    required String newPassword,
+    String? mfaCode,
+  }) async {}
 }
 
 void main() {

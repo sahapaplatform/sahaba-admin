@@ -1063,6 +1063,7 @@ const kConfirmAndEnable = 'تأكيد وتفعيل';
 const kPasswordMin12 = 'كلمة السر لازم تكون 12 حرف على الأقل';
 const kPasswordMismatch = 'كلمتا السر مش متطابقتين';
 const kResetPasswordTitle = 'إعادة تعيين كلمة السر';
+const kResetMfaWhy = 'الحساب عليه تحقق بخطوتين، فمحتاجين الكود من تطبيق المصادقة قبل ما نحفظ كلمة السر الجديدة.';
 const kNewPasswordHint = 'اكتب كلمة سر جديدة للوحة التحكم';
 const kNewPassword = 'كلمة السر الجديدة';
 const kConfirmPassword = 'تأكيد كلمة السر';
