@@ -104,6 +104,35 @@ const kPayEmptyStatus = 'مفيش مدفوعات بالحالة دي';
 const kPaySuccess = 'ناجحة';
 const kPayStatusesTip = 'ناجحة = الفلوس اتقبضت. فاشلة = محاولة الدفع ما تمتش والعميل مش متخصم منه. معلّقة = لسه في انتظار الدفع وبتتلغي تلقائيا بعد 30 دقيقة. مستردة = المبلغ رجع للعميل على نفس وسيلة الدفع.';
 
+
+// ---- مراجعة المدفوعات (٧ ديسمبر ٢٠٢٦): حالة تحت المراجعة واسترداد بضغطة ----
+const kPayUnderReview = 'تحتاج مراجعة';
+const kPayReviewTip = 'تحتاج مراجعة = الفلوس اتقبضت بس المبلغ أو العملة مش مطابقين للطلب. بترجع للعميل باسترداد من هنا.';
+const kPayRefund = 'استرداد';
+const kPayRefundBody = 'المبلغ هيرجع كامل للعميل على نفس وسيلة الدفع، والإجراء ده مش بيترجع بعده.';
+const kPayRefundSent = 'الاسترداد اتبعت';
+const kPayRefundAlready = 'الاسترداد شغال خلاص على الدفعة دى، مش محتاج تدوس تانى.';
+const kPayRefundNotReview = 'الدفعة مش تحت المراجعة دلوقتى، فمفيش استرداد يدوى.';
+const kPayReceived = 'اتقبض';
+const kPayAmountMismatch = 'المبلغ المستلم مختلف عن المبلغ المطلوب';
+const kPayCurrencyMismatch = 'عملة الدفع مختلفة عن عملة الطلب';
+
+// ---- أسعار الإعلانات (٧ ديسمبر ٢٠٢٦): سعر يومى لكل تصنيف + سعر «كل التصنيفات» ----
+const kNavAdsPrices = 'أسعار الإعلانات';
+const kAdsPricesTitle = 'أسعار الإعلانات';
+const kAdsPricesTip = 'السعر اليومى لكل تصنيف. سيب الخانة فاضية عشان التصنيف يرجع للسعر العام.';
+const kAdsAllCategories = 'كل التصنيفات';
+const kAdsAllPriceHint = 'سعر حملة «كل التصنيفات» بيغلب سعر التصنيف';
+const kAdsGeneralPrice = 'السعر العام';
+const kAdsEffective = 'السعر الفعّال';
+const kAdsFallsBack = 'افتراضى';
+const kAdsPriceEmptyHint = 'السعر العام';
+const kAdsPerDay = 'ج.م/يوم';
+const kAdsPriceSaved = 'السعر اتظبط';
+const kAdsPriceCleared = 'السعر الخاص اتشال — رجع للسعر العام';
+const kAdsPriceInvalid = 'السعر لازم يكون رقم أكبر من صفر';
+const kAdsNoCategories = 'مفيش تصنيفات لسه';
+
 // ===== features/audit =====
 const kAuditActorAdmin = 'أدمن';
 const kAdd = 'إضافة';

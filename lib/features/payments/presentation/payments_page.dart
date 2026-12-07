@@ -22,7 +22,13 @@ class PaymentsPage extends StatelessWidget {
       );
 }
 
-const _st = {'paid': kPaySuccess, 'failed': kPayFailed, 'pending': kPayPending, 'refunded': kPayRefunded};
+const _st = {
+  'paid': kPaySuccess,
+  'failed': kPayFailed,
+  'pending': kPayPending,
+  'refunded': kPayRefunded,
+  'under_review': kPayUnderReview,
+};
 
 String _rname(List<Map<String, dynamic>> rs, String? id) {
   for (final r in rs) {
@@ -36,6 +42,8 @@ String _failAr(String r) => const {
       'customer_cancelled': kPayCustomerCancelled,
       'expired': kPayTimeout,
       'method_switched': kPayCustomerChangedMethod,
+      'amount_mismatch': kPayAmountMismatch,
+      'currency_mismatch': kPayCurrencyMismatch,
     }[r] ??
     r;
 
@@ -46,7 +54,9 @@ Widget _statusPill(String s) {
           ? Colors.red.shade700
           : s == 'refunded'
               ? Colors.blueGrey
-              : Colors.orange.shade800;
+              : s == 'under_review'
+                  ? Colors.purple.shade700
+                  : Colors.orange.shade800;
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(color: col.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
@@ -57,6 +67,15 @@ Widget _statusPill(String s) {
 class _PaymentsView extends StatelessWidget {
   final bool embedded;
   const _PaymentsView({required this.embedded});
+
+  /// استرداد بضغطة لدفعة تحت المراجعة، بعد تأكيد واضح لأن الفلوس مش بترجع.
+  Future<void> _refund(BuildContext context, Map<String, dynamic> p) async {
+    final ok = await confirmDialog(context, kPayRefundBody, ok: kPayRefund);
+    if (ok != true || !context.mounted) return;
+    final (msg, isError) = await context.read<PaymentsCubit>().refund(p);
+    if (!context.mounted || msg.isEmpty) return;
+    toast(context, msg, error: isError);
+  }
 
   @override
   Widget build(BuildContext context) => BlocBuilder<PaymentsCubit, PaymentsState>(
@@ -79,10 +98,11 @@ class _PaymentsView extends StatelessWidget {
                   IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh)),
                 ]),
               Expanded(
-                child: Loader<List<Map<String, dynamic>>>(
+                child: Loader<PaymentsPayload>(
                   future: s.future,
                   onRetry: c.load,
-                  builder: (ps) {
+                  builder: (payload) {
+                    final ps = payload.rows;
                     final filtered =
                         s.statusFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == s.statusFilter).toList();
                     return ListView(padding: pagePad(context, top: 16), children: [
@@ -96,7 +116,11 @@ class _PaymentsView extends StatelessWidget {
                                 onSelected: (_) => c.setFilter('all')),
                             for (final e in _st.entries)
                               ChoiceChip(
-                                  label: Text(e.value),
+                                  // عدّاد «تحتاج مراجعة» من السيرفر: كل الدفعات على المنصة،
+                                  // مش المتجر المختار فى الفلتر.
+                                  label: Text(e.key == 'under_review'
+                                      ? '${e.value} (${payload.reviewCount})'
+                                      : e.value),
                                   selected: s.statusFilter == e.key,
                                   onSelected: (_) => c.setFilter(e.key)),
                           ]),
@@ -106,13 +130,16 @@ class _PaymentsView extends StatelessWidget {
                         else
                           for (final p in filtered)
                             Card(
-                              child: ListTile(
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                ListTile(
                                 title: Text(
                                     'طلب #${p['order_number_snapshot']}  •  ${_rname(s.restaurants, p['restaurant_id'] as String?)}'),
                                 subtitle: Text([
                                   dt(p['created_at']),
                                   payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
                                   if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
+                                  if (p['received_amount'] != null)
+                                    '$kPayReceived ${money(p['received_amount'])}',
                                 ].join('  •  ')),
                                 trailing: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -122,9 +149,22 @@ class _PaymentsView extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       _statusPill('${p['status']}'),
                                     ]),
-                              ),
+                                ),
+                                if ('${p['status']}' == 'under_review')
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                                    child: Row(children: [
+                                      const Spacer(),
+                                      FilledButton.tonalIcon(
+                                        onPressed: () => _refund(context, p),
+                                        icon: const Icon(Icons.undo, size: 16),
+                                        label: const Text(kPayRefund),
+                                      ),
+                                    ]),
+                                  ),
+                              ]),
                             ),
-                      ], hint: kPayStatusesTip),
+                      ], hint: '$kPayStatusesTip $kPayReviewTip'),
                     ]);
                   },
                 ),
