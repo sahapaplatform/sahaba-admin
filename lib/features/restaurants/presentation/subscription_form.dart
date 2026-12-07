@@ -61,14 +61,14 @@ class _SubFormState extends State<RestaurantSubForm> {
 
   Future<void> _go(String mode) async {
     if (_plan == null) {
-      toast(context, 'اختار باقة', error: true);
+      toast(context, kPickPlan, error: true);
       return;
     }
     if (_customEnd != null && !_customEnd!.isAfter(DateTime.now())) {
-      toast(context, 'تاريخ النهاية لازم يكون بعد دلوقتي', error: true);
+      toast(context, kEndMustBeFuture, error: true);
       return;
     }
-    final label = mode == 'renew' ? 'تجديد' : 'تغيير الباقة';
+    final label = mode == 'renew' ? kRenew : kChangePlan;
     final sure = await confirmDialog(
         context,
         mode == 'renew'
@@ -119,21 +119,21 @@ class _SubFormState extends State<RestaurantSubForm> {
         width: 480,
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const HelpText('من هنا بتبدأ أو تغير أو تجدد اشتراك المتجر. القرار بيتنفذ كله مرة واحدة: بيتقفل القديم، يبدأ الجديد، وتتسجل الرسوم في كشف حساب المتجر (صفحة الحسابات). المتجر ليه اشتراك واحد شغال بس.'),
+            const HelpText(kSubscriptionSectionTip),
             if (c != null) ...[
-              const SectionTitle('الاشتراك الحالي', 'اللي شغال دلوقتي على المتجر.'),
-              Text('${c['plan_name_snapshot']}  •  ${c['status'] == 'active' && _curLive ? 'شغال' : c['status'] == 'cancelled' ? 'ملغي' : 'منتهي'}',
+              const SectionTitle(kCurrentSubscription, kActiveOnStoreTip),
+              Text('${c['plan_name_snapshot']}  •  ${c['status'] == 'active' && _curLive ? kOn : c['status'] == 'cancelled' ? kCancelledStatus : kExpired}',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               Text(planTerms(c), style: const TextStyle(color: Colors.black54, fontSize: 12)),
               Text('من ${dOnly(c['starts_at'])} إلى ${dOnly(c['ends_at'])}${numOf(c['grace_days']) > 0 ? ' (+${c['grace_days']} يوم سماح)' : ''}',
                   style: const TextStyle(color: Colors.black54, fontSize: 12)),
             ],
-            const SectionTitle('الباقة الجديدة', 'اختار الباقة والمدة.'),
+            const SectionTitle(kNewPlan, kPickPlanAndDuration),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _plan,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'الباقة', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: kPlan, border: OutlineInputBorder()),
               items: [for (final x in active) DropdownMenuItem(value: x['id'] as String, child: Text('${x['name']}', overflow: TextOverflow.ellipsis))],
               onChanged: (v) => setState(() {
                 _plan = v;
@@ -143,11 +143,11 @@ class _SubFormState extends State<RestaurantSubForm> {
             ),
             if (p != null) HelpText('${kBillingTypes[p['billing_type']]}: ${planTerms(p)}'),
             const SizedBox(height: 4),
-            const Text('المدة'),
+            const Text(kDuration),
             Wrap(spacing: 6, children: [
               for (final m in {1, 3, 6, 12, _months})
                 ChoiceChip(
-                  label: Text(m == 12 ? 'سنة' : '$m شهر'),
+                  label: Text(m == 12 ? kYear : '$m شهر'),
                   selected: _customEnd == null && _months == m,
                   onSelected: (_) => setState(() {
                     _months = m;
@@ -155,32 +155,32 @@ class _SubFormState extends State<RestaurantSubForm> {
                   }),
                 ),
               ChoiceChip(
-                label: Text(_customEnd == null ? 'تاريخ محدد' : 'لحد ${dOnly(_customEnd!.toIso8601String())}'),
+                label: Text(_customEnd == null ? kFixedDate : 'لحد ${dOnly(_customEnd!.toIso8601String())}'),
                 selected: _customEnd != null,
                 onSelected: (_) => _pickEnd(),
               ),
             ]),
             HelpText(_customEnd == null
                 ? 'الاشتراك بيبدأ دلوقتي وينتهي بعد المدة دي.${p != null && _months >= 12 && numOf(p['annual_discount_percent']) > 0 ? ' فيه خصم سنوي ${numOf(p['annual_discount_percent'])}%.' : ''}'
-                : 'تاريخ نهاية محدد بإيدك (مفيد للتجربة أو الفترات القصيرة). رسوم الاشتراك بتتحسب بالتناسب مع الأيام.'),
+                : kFixedEndDateTip),
             if (p != null && (p['billing_type'] == 'flat_monthly' || p['billing_type'] == 'flat_plus_percent'))
               Text('الرسوم اللي هتتسجل دلوقتي: ${money(_fee())}', style: const TextStyle(fontWeight: FontWeight.bold)),
             if (p != null && p['billing_type'] != 'flat_monthly' && p['billing_type'] != 'flat_plus_percent')
-              const HelpText('الباقة دي مفيهاش رسوم اشتراك مقدمة: النسبة بتتسجل على كل طلب لما يتسلّم.'),
+              const HelpText(kPlanNoUpfrontTip),
             const SizedBox(height: 8),
             TextField(
               controller: _note,
-              decoration: const InputDecoration(labelText: 'ملاحظة دفع', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: kPaymentNote, border: OutlineInputBorder()),
             ),
-            const HelpText('اختياري. مثال: استلمت 500 كاش، أو تحويل فودافون كاش. بتتسجل مع الاشتراك لتفكرك.'),
+            const HelpText(kSubscriptionNoteTip),
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('إغلاق')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text(kClose)),
         if (c != null && _curLive)
-          OutlinedButton(onPressed: _busy ? null : () => _go('renew'), child: const Text('تجديد الحالي')),
-        FilledButton(onPressed: _busy ? null : () => _go('change'), child: Text(c != null && _curLive ? 'تغيير الباقة' : 'بدء الاشتراك')),
+          OutlinedButton(onPressed: _busy ? null : () => _go('renew'), child: const Text(kRenewCurrent)),
+        FilledButton(onPressed: _busy ? null : () => _go('change'), child: Text(c != null && _curLive ? kChangePlan : kSubscriptionStart)),
       ],
     );
   }

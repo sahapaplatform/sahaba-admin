@@ -169,7 +169,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                               IconButton(
                                   onPressed: () async {
                                     if (!await confirmDialog(context, 'مسح مجموعة "${g['name']}"؟', ok: kClear)) return;
-                                    _guard(() => Api.i.remove('modifier-groups', g['id'] as String), done: kDeleted);
+                                    _guard(() => Api.i.remove('modifier-groups', g['id'] as String), done: kDeletedF);
                                   },
                                   icon: const Icon(Icons.delete_outline)),
                             ]),
@@ -190,7 +190,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                                   IconButton(
                                       onPressed: () async {
                                         if (!await confirmDialog(context, 'مسح "${o['name']}"؟', ok: kClear)) return;
-                                        _guard(() => Api.i.remove('modifier-options', o['id'] as String), done: kDeleted);
+                                        _guard(() => Api.i.remove('modifier-options', o['id'] as String), done: kDeletedF);
                                       },
                                       icon: const Icon(Icons.delete_outline, size: 18)),
                                 ],

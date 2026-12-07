@@ -11,7 +11,7 @@ class RestaurantHoursForm extends StatefulWidget {
 }
 
 class _HoursFormState extends State<RestaurantHoursForm> {
-  static const _names = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  static const _names = [kSunday, kMondayShort, kTuesdayShort, kWednesdayShort, kThursday, kFriday, kSaturday];
   // Database days: 0 = Sunday ... 6 = Saturday.
   late final List<bool> _closed;
   late final List<TimeOfDay> _open;
@@ -72,7 +72,7 @@ class _HoursFormState extends State<RestaurantHoursForm> {
       ];
       await Api.i.putHours(widget.r['id'] as String, rows);
       if (mounted) {
-        toast(context, 'اتحفظت ساعات العمل');
+        toast(context, kHoursSaved);
         Navigator.pop(context, true);
       }
     } catch (e) {
@@ -93,14 +93,14 @@ class _HoursFormState extends State<RestaurantHoursForm> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('شغال 24 ساعة كل يوم'),
+              title: const Text(kOpen24h),
               value: _always,
               onChanged: (v) => setState(() => _always = v),
             ),
             if (!_always) ...[
               const Align(
                   alignment: Alignment.centerRight,
-                  child: Text('لو الإغلاق بعد منتصف الليل (مثلا من 18:00 لـ 02:00) اكتبه عادي.',
+                  child: Text(kHoursAfterMidnightTip,
                       style: TextStyle(fontSize: 12, color: Colors.grey))),
               for (var d = 0; d < 7; d++)
                 Padding(
@@ -109,7 +109,7 @@ class _HoursFormState extends State<RestaurantHoursForm> {
                     SizedBox(width: 60, child: Text(_names[d], style: const TextStyle(fontWeight: FontWeight.w600))),
                     Switch(value: !_closed[d], onChanged: (v) => setState(() => _closed[d] = !v)),
                     if (_closed[d])
-                      const Expanded(child: Text('إجازة', style: TextStyle(color: Colors.grey)))
+                      const Expanded(child: Text(kOnLeave, style: TextStyle(color: Colors.grey)))
                     else ...[
                       Expanded(
                           child: OutlinedButton(
@@ -123,15 +123,15 @@ class _HoursFormState extends State<RestaurantHoursForm> {
                 ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _copyFirst, child: const Text('انسخ إعدادات الأحد على كل الأيام')),
+                child: TextButton(onPressed: _copyFirst, child: const Text(kCopySundayToAll)),
               ),
             ],
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('حفظ')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
+        FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
       ],
     );
   }

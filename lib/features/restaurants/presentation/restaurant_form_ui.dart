@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 part of 'restaurant_form.dart';
 
 extension on _RestaurantFormState {
@@ -15,7 +17,7 @@ extension on _RestaurantFormState {
         padding: const EdgeInsets.only(top: 3, bottom: 12),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           infoTip(t),
-          Text('توضيح', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          Text(kInfoTitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
         ]),
       );
 
@@ -54,7 +56,7 @@ extension on _RestaurantFormState {
           },
           decoration: InputDecoration(
               label: fieldLabel(l, help),
-              hintText: 'اضغط عشان تختار',
+              hintText: kTapToPick,
               filled: true,
               fillColor: Colors.white,
               floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -62,7 +64,7 @@ extension on _RestaurantFormState {
                   ? const Icon(Icons.event_outlined)
                   : IconButton(
                       icon: const Icon(Icons.close),
-                      tooltip: 'مسح',
+                      tooltip: kClear,
                       onPressed: () => _setState(() => set(null))),
               border: const OutlineInputBorder()),
         ),
@@ -94,16 +96,16 @@ extension on _RestaurantFormState {
     String st;
     Color sc;
     if (!_bOn) {
-      st = 'الشارة متوقفة، مش هتظهر للعميل';
+      st = kBadgeStopped;
       sc = Colors.grey.shade700;
     } else if (_bStart != null && _bStart!.isAfter(now)) {
       st = 'لسه ما بدأتش، هتظهر ${_fmt(_bStart)}';
       sc = Colors.orange.shade800;
     } else if (_bEnd != null && !_bEnd!.isAfter(now)) {
-      st = 'انتهت، مش بتظهر للعميل دلوقتي';
+      st = kEndedNotVisible;
       sc = Colors.red.shade800;
     } else {
-      st = _bEnd == null ? 'شغالة دلوقتي ومن غير نهاية' : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
+      st = _bEnd == null ? kActiveNoEnd : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
       sc = Colors.green.shade800;
     }
     return Padding(

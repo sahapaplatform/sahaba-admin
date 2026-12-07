@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 // Data bundle for the restaurants feature: restaurants, subscriptions, plans and places.
 
 class RestaurantsData {
@@ -59,8 +61,8 @@ class RestaurantsData {
   List<String> warnings(Map<String, dynamic> r) {
     final id = r['id'] as String;
     return [
-      if (r['lat'] == null || r['lng'] == null) 'مفيش نقطة على الخريطة',
-      if ((itemCount[id] ?? 0) == 0) 'مفيش أصناف لسه',
+      if (r['lat'] == null || r['lng'] == null) kNoMapPin,
+      if ((itemCount[id] ?? 0) == 0) kNoItemsYet,
     ];
   }
 

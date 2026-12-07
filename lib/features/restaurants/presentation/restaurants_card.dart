@@ -1,4 +1,5 @@
 import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
 
 part of 'restaurants_page.dart';
 
@@ -9,8 +10,8 @@ extension on _RestaurantsPageState {
     final typeName = d.typeNameOf(r);
     final place = d.place(r);
     final subText = s == null
-        ? 'مفيش اشتراك'
-        : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}';
+        ? kOverviewNoSubscription
+        : '${s['plan_name_snapshot']}  •  ${expired ? kEnded : kEnds} ${dOnly(s['ends_at'])}';
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -35,8 +36,8 @@ extension on _RestaurantsPageState {
             // الفرعية اتشالوا من الكارت (موجودين في صفحة التفاصيل) عشان القايمة تبقى خفيفة.
             _info(Icons.category_outlined,
                 [
-                  if (typeName != null) typeName else 'مفيش تصنيف رئيسي',
-                  if (d.catsOf(r).isEmpty) 'مفيش تصنيف فرعي',
+                  if (typeName != null) typeName else kNoStoreType,
+                  if (d.catsOf(r).isEmpty) kNoCategory,
                   if (place.isNotEmpty) place,
                 ].join('  •  '),
                 color: (typeName == null || d.catsOf(r).isEmpty) ? Colors.orange.shade800 : null),
@@ -44,11 +45,11 @@ extension on _RestaurantsPageState {
                 color: expired ? Colors.red.shade800 : null),
             if (r['is_partner'] == true || r['delivery_by'] == 'sahaba')
               _info(Icons.handshake_outlined,
-                  r['is_partner'] == true ? 'شريك: التوصيل والتحصيل بواسطة سحابة' : 'التوصيل بواسطة سحابة',
+                  r['is_partner'] == true ? kPartnerDeliveryLabel : kDeliveryBySahaba,
                   color: kBrand),
             if (r['archived_at'] == null) _warnChips(d, r),
             if (!custOpen && r['archived_at'] == null)
-              _info(Icons.visibility_off_outlined, 'مقفول عند العميل', color: Colors.red.shade800),
+              _info(Icons.visibility_off_outlined, kClosedForCustomer, color: Colors.red.shade800),
           ]),
         ),
       ),

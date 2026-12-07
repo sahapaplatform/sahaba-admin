@@ -1,4 +1,5 @@
 import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
 
 part of 'restaurants_page.dart';
 
@@ -49,15 +50,15 @@ extension on _RestaurantsPageState {
           final v = await showDialog<String>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('سعر الإعلان الخاص'),
+              title: const Text(kAdPriceCustom),
               content: TextField(
                 controller: ctl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'سعر اليوم (سيبه فاضى للرجوع لسعر المنصة)'),
+                decoration: const InputDecoration(labelText: kDailyPriceLabel),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-                FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('حفظ')),
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(kAuditActionCancel)),
+                FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text(kSave)),
               ],
             ),
           );
@@ -102,14 +103,14 @@ extension on _RestaurantsPageState {
                 icon: Icon(i, size: 18),
                 label: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis)));
         final statusText = archived
-            ? 'مؤرشف'
+            ? kArchivedBadge
             : r['is_active'] != true
-                ? 'متوقف'
+                ? kStopped
                 : r['is_published'] != true
-                    ? 'مش ظاهر للعملاء'
+                    ? kNotVisibleToCustomers
                     : r['is_accepting_orders'] != true
-                        ? 'مقفول للطلبات'
-                        : 'شغال';
+                        ? kClosedForOrders
+                        : kOn;
         final MaterialColor statusColor = archived || r['is_active'] != true
             ? Colors.red
             : r['is_published'] != true
@@ -143,23 +144,23 @@ extension on _RestaurantsPageState {
                   Text(
                       [
                         if (r['lat'] == null || r['lng'] == null)
-                          'المتجر مش هيظهر للعملاء لحد ما تحدد نقطته على الخريطة.',
-                        if ((d.itemCount[r['id']] ?? 0) == 0) 'ومفيش له أصناف لسه.',
+                          kStoreNoPinTip,
+                        if ((d.itemCount[r['id']] ?? 0) == 0) kNoItemsSuffix,
                       ].join(' '),
                       style: const TextStyle(fontSize: 13, height: 1.5, color: kAmberDeep)),
                 ]),
               ),
-            card('الحالة', [
-              sw('شغال', 'is_active'),
-              sw('ظاهر للعملاء', 'is_published'),
-              sw('بيستقبل طلبات', 'is_accepting_orders'),
-              sw('إخفاء كارت الحسابات', 'accounts_card_hidden'),
-              sw('إخفاء كارت الاشتراك', 'subscription_card_hidden'),
-              sw('الإعلانات مفعّلة', 'ads_enabled'),
+            card(kStatus, [
+              sw(kOn, 'is_active'),
+              sw(kVisibleToCustomers, 'is_published'),
+              sw(kAcceptingOrders, 'is_accepting_orders'),
+              sw(kHideAccountsCard, 'accounts_card_hidden'),
+              sw(kHideSubscriptionCard, 'subscription_card_hidden'),
+              sw(kAdsEnabled, 'ads_enabled'),
             ]),
-            card('التشغيل', [
+            card(kNavGroupOps, [
               _info(Icons.workspace_premium_outlined,
-                  s == null ? 'مفيش اشتراك' : '${s['plan_name_snapshot']}  •  ${expired ? 'انتهى' : 'ينتهي'} ${dOnly(s['ends_at'])}',
+                  s == null ? kOverviewNoSubscription : '${s['plan_name_snapshot']}  •  ${expired ? kEnded : kEnds} ${dOnly(s['ends_at'])}',
                   color: expired ? Colors.red.shade800 : null),
               _info(Icons.local_offer_outlined, _badgeStatus(r)),
               if (numOf(r['min_order']) > 0)
@@ -167,66 +168,66 @@ extension on _RestaurantsPageState {
               _info(Icons.storefront_outlined, _custStatus(r),
                   color: r['customer_open'] == true ? Colors.green.shade800 : Colors.red.shade800),
             ]),
-            card('بيانات المتجر', [
+            card(kStoreData, [
               if ('${r['phone'] ?? ''}'.isNotEmpty) _info(Icons.phone_outlined, '${r['phone']}', ltr: true),
               if ('${r['branch_name'] ?? ''}'.isNotEmpty) _info(Icons.account_tree_outlined, '${r['branch_name']}'),
               if (place.isNotEmpty) _info(Icons.place_outlined, place),
               if ('${r['address'] ?? ''}'.isNotEmpty) _info(Icons.home_outlined, '${r['address']}'),
             ]),
-            card('الموقع والتوصيل', [
+            card(kLocationAndDelivery, [
               r['lat'] == null || r['lng'] == null
-                  ? _info(Icons.location_off_outlined, 'مفيش نقطة على الخريطة (المتجر مخفي عن العملاء). حددها من تعديل المتجر.',
+                  ? _info(Icons.location_off_outlined, kNoMapPinHidden,
                       color: Colors.orange.shade800)
                   : _info(Icons.place_outlined, '${r['lat']}, ${r['lng']}', ltr: true),
               _info(Icons.delivery_dining_outlined,
                   (r['delivery_fee_resolved'] == null || r['gov_unresolved'] == true)
-                      ? 'سعر التوصيل حسب محافظة المتجر: مش محدد — المحافظة مش متطابقة'
+                      ? kDeliveryPriceGovernorateMissing
                       : 'سعر التوصيل حسب محافظة المتجر: ${money(r['delivery_fee_resolved'])}',
                   color: (r['delivery_fee_resolved'] == null || r['gov_unresolved'] == true) ? Colors.red.shade800 : null),
               _info(Icons.handshake_outlined,
                   r['is_partner'] == true
-                      ? 'متجر شريك: التوصيل بواسطة سحابة، وسحابة بتقبض من العميل وبتدفع للمتجر آخر الشهر'
+                      ? kPartnerStoreTip
                       : r['delivery_by'] == 'sahaba'
-                          ? 'التوصيل بواسطة سحابة: المندوب بيدفع للمتجر ثمن الأكل عند الاستلام لو الطلب كاش (الأونلاين مبيدفعش) ورسوم التوصيل بتاعتنا'
-                          : 'التوصيل بواسطة المتجر: بيوصّل بنفسه وبيحاسب العميل',
+                          ? kDeliveryBySahabaTip
+                          : kDeliveryByStore,
                   color: r['is_partner'] == true || r['delivery_by'] == 'sahaba' ? kBrand : null),
               _info(Icons.social_distance_outlined, 'أقصى مسافة توصيل: ${r['delivery_max_km'] ?? '-'} كم'),
             ]),
-            card('التصنيف', [
-              _info(Icons.category_outlined, 'التصنيف الرئيسي: ${d.typeNameOf(r) ?? 'مش محدد'}'),
+            card(kTaxonomySection, [
+              _info(Icons.category_outlined, 'التصنيف الرئيسي: ${d.typeNameOf(r) ?? kNotSet}'),
               d.catsOf(r).isEmpty
-                  ? _info(Icons.fastfood_outlined, 'مفيش تصنيف (اختاره من تعديل المتجر)', color: Colors.orange.shade800)
+                  ? _info(Icons.fastfood_outlined, kNoCategoryPick, color: Colors.orange.shade800)
                   : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join('، ')}'),
             ]),
-            card('طرق الدفع', [
-              sw('كاش عند الاستلام', 'accepts_cash', dflt: true),
-              sw('كارت (فيزا / ماستركارد)', 'accepts_card', dflt: true),
-              sw('محفظة إلكترونية (فودافون كاش وأمثالها)', 'accepts_wallet', dflt: true),
+            card(kPaymentMethods, [
+              sw(kPayCashOnDelivery, 'accepts_cash', dflt: true),
+              sw(kPayCard, 'accepts_card', dflt: true),
+              sw(kPayWallet, 'accepts_wallet', dflt: true),
               const Padding(
                 padding: EdgeInsets.only(top: 4),
-                child: Text('اللي تشيل العلامة بتاعه مش هيظهر للعميل كطريقة دفع، ومش هيقدر يطلب بيها.',
+                child: Text(kPaymentMethodsTip,
                     style: TextStyle(fontSize: 12, height: 1.5, color: Colors.black54)),
               ),
             ]),
             const SizedBox(height: 20),
-            const Text('إجراءات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const Text(kActions, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 10),
-            row2(btn(Icons.edit, 'تعديل', () => then(() => _edit(r))),
-                btn(Icons.schedule, 'ساعات العمل', () => then(() => _hours(r)))),
-            row2(btn(Icons.workspace_premium, 'الاشتراك', () => then(() => _sub(d, r))),
-                btn(Icons.key, 'كود التطبيق', () => then(() => _rotate(r)))),
-            row2(btn(Icons.vpn_key, 'كود الاستقبال', () => then(() => _rotateReception(r))), null),
-            row2(btn(Icons.campaign_outlined, 'سعر الإعلان الخاص', () => adPrice()), null),
+            row2(btn(Icons.edit, kEdit, () => then(() => _edit(r))),
+                btn(Icons.schedule, kWorkingHours, () => then(() => _hours(r)))),
+            row2(btn(Icons.workspace_premium, kSubscription, () => then(() => _sub(d, r))),
+                btn(Icons.key, kAppCode, () => then(() => _rotate(r)))),
+            row2(btn(Icons.vpn_key, kReceptionCode, () => then(() => _rotateReception(r))), null),
+            row2(btn(Icons.campaign_outlined, kAdPriceCustom, () => adPrice()), null),
             row2(
-                btn(Icons.link, 'نسخ رابط المتجر',
+                btn(Icons.link, kCopyStoreLink,
                     () => copyText(context, 'https://sahabah.vercel.app/${r['slug']}')),
-                archived ? btn(Icons.restore, 'استرجاع', () => then(() => _restore(r))) : null),
+                archived ? btn(Icons.restore, kRestore, () => then(() => _restore(r))) : null),
             if (!archived) ...[
               const SizedBox(height: 10),
               const Divider(),
               const SizedBox(height: 10),
-              row2(btn(Icons.archive_outlined, 'أرشفة', () => then(() => _archive(r))),
-                  btn(Icons.delete_outline, 'حذف نهائي', () => then(() => _hardDelete(r)), color: Colors.red.shade700)),
+              row2(btn(Icons.archive_outlined, kArchive, () => then(() => _archive(r))),
+                  btn(Icons.delete_outline, kDeletePermanently, () => then(() => _hardDelete(r)), color: Colors.red.shade700)),
             ],
           ]),
         );
@@ -235,30 +236,30 @@ extension on _RestaurantsPageState {
   }
 
   String _badgeStatus(Map<String, dynamic> r) {
-    if (r['badge_enabled'] != true) return 'الشارة: متوقفة';
+    if (r['badge_enabled'] != true) return kBadgeStoppedShort;
     final s = DateTime.tryParse('${r['badge_starts_at'] ?? ''}')?.toLocal();
     final e = DateTime.tryParse('${r['badge_ends_at'] ?? ''}')?.toLocal();
     String f(DateTime t) => '${t.year}/${t.month.toString().padLeft(2, '0')}/${t.day.toString().padLeft(2, '0')} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     final now = DateTime.now();
     if (s != null && s.isAfter(now)) return 'الشارة: هتبدأ ${f(s)}';
     if (e != null && !e.isAfter(now)) return 'الشارة: انتهت ${f(e)}';
-    return e == null ? 'الشارة: شغالة من غير نهاية' : 'الشارة: شغالة وتنتهي ${f(e)}';
+    return e == null ? kBadgeNoEnd : 'الشارة: شغالة وتنتهي ${f(e)}';
   }
 
   String _custStatus(Map<String, dynamic> r) {
-    if (r['customer_open'] == true) return 'عند العميل: مفتوح';
+    if (r['customer_open'] == true) return kOpenForCustomerShort;
     const names = {
-      'archived': 'مؤرشف',
-      'inactive': 'متوقف',
-      'unpublished': 'مش ظاهر',
-      'not_accepting': 'مش بيستقبل طلبات',
-      'no_subscription': 'الاشتراك منتهي',
-      'order_cap': 'وصل لسقف الطلبات الشهري',
-      'outside_hours': 'برة ساعات العمل',
+      'archived': kArchivedBadge,
+      'inactive': kStopped,
+      'unpublished': kNotVisible,
+      'not_accepting': kNotAccepting,
+      'no_subscription': kSubscriptionExpired,
+      'order_cap': kMonthlyOrderCapReached,
+      'outside_hours': kOutsideHours,
     };
     final rs = ((r['closed_reasons'] as List?) ?? const []).map((x) => names['$x'] ?? '$x').toList();
     final h = r['hours_today'];
-    final hs = h != null && '$h'.isNotEmpty && rs.contains('برة ساعات العمل')
+    final hs = h != null && '$h'.isNotEmpty && rs.contains(kOutsideHours)
         ? (h == 'closed' ? ' (إجازة النهاردة)' : ' (النهاردة $h)')
         : '';
     return 'عند العميل: مقفول - ${rs.join('، ')}$hs';

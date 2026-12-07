@@ -162,7 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(width: 10),
-        Expanded(flex: 3, child: numField(r.pct, kPercentLabel)),
+        Expanded(flex: 3, child: numField(r.pct, kPercentLabelFull)),
         const SizedBox(width: 10),
         Expanded(flex: 3, child: numField(r.fixed, kFixedEgp)),
         IconButton(
@@ -219,7 +219,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 kSettingsCustomerFeeTip,
                 [
                   Row(children: [
-                    Expanded(child: numField(_custPct, kPercentLabel)),
+                    Expanded(child: numField(_custPct, kPercentLabelFull)),
                     const SizedBox(width: 12),
                     Expanded(child: numField(_custFixed, kFixedAmountEgp)),
                   ]),
@@ -230,7 +230,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 kSettingsGatewayFeeTip,
                 [
                   Row(children: [
-                    Expanded(child: numField(_gwPct, kPercentLabel)),
+                    Expanded(child: numField(_gwPct, kPercentLabelFull)),
                     const SizedBox(width: 12),
                     Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
                   ]),

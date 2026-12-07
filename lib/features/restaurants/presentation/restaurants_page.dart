@@ -72,10 +72,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
     return PullToRefresh(
       onRefresh: _reload,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المتاجر', actions: [
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+      PageHeader(kNavRestaurants, actions: [
+        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
         const SizedBox(width: 8),
-        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('متجر جديد')),
+        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text(kStoreNew)),
       ]),
       Expanded(
         child: Loader<RestaurantsData>(
@@ -104,7 +104,7 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
             final archivedCount = d.restaurants.where((r) => r['archived_at'] != null).length;
             final chip = Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
               SearchBox(
-                  hint: 'ابحث برقم المتجر أو الاسم أو التليفون',
+                  hint: kStoreSearchHint,
                   width: 300,
                   onChanged: (v) => setState(() {
                         _q = v;
@@ -115,12 +115,12 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _status,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'الحالة', isDense: true, border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: kStatus, isDense: true, border: OutlineInputBorder()),
                   items: const [
-                    DropdownMenuItem(value: 'all', child: Text('الكل')),
-                    DropdownMenuItem(value: 'open', child: Text('شغال عند العميل')),
-                    DropdownMenuItem(value: 'closed', child: Text('مقفول عند العميل')),
-                    DropdownMenuItem(value: 'expired', child: Text('بدون اشتراك أو منتهي')),
+                    DropdownMenuItem(value: 'all', child: Text(kAll)),
+                    DropdownMenuItem(value: 'open', child: Text(kOpenForCustomer)),
+                    DropdownMenuItem(value: 'closed', child: Text(kClosedForCustomer)),
+                    DropdownMenuItem(value: 'expired', child: Text(kNoOrExpiredSubscription)),
                   ],
                   onChanged: (v) => setState(() {
                     _status = v ?? 'all';
@@ -135,9 +135,9 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                     initialValue: _typeFilter,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                        labelText: 'التصنيف الرئيسي', isDense: true, border: OutlineInputBorder()),
+                        labelText: kStoreType, isDense: true, border: OutlineInputBorder()),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('كل التصنيفات')),
+                      const DropdownMenuItem<String?>(value: null, child: Text(kAllCategories)),
                       for (final t in d.storeTypes)
                         DropdownMenuItem<String?>(
                             value: '${t['id']}',
@@ -157,10 +157,10 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                 chip,
                 const SizedBox(height: 12),
                 emptyState(_showArchived
-                    ? 'مفيش متاجر محذوفة'
+                    ? kNoDeletedStores
                     : (_typeFilter != null || _q.trim().isNotEmpty || _status != 'all')
-                        ? 'مفيش متاجر بالبحث ده'
-                        : 'مفيش متاجر'),
+                        ? kStoresNoSearchResults
+                        : kStoresEmpty),
               ]);
             }
             return ListView.separated(
@@ -193,14 +193,14 @@ class _RestaurantsPageState extends State<RestaurantsPage> {
                             ? Colors.amber
                             : Colors.green;
                 final baseStatus = archived
-                    ? 'محذوف (مؤرشف)'
+                    ? kDeletedArchived
                     : !active
-                    ? 'متوقف'
+                    ? kStopped
                     : !published
-                        ? 'مش ظاهر للعملاء'
+                        ? kNotVisibleToCustomers
                         : !accepting
-                            ? 'مقفول للطلبات'
-                            : 'شغال';
+                            ? kClosedForOrders
+                            : kOn;
                 // محافظة مش متطابقة = سعر التوصيل بيرجع أعلى قيمة (45) بصمت، فلازم تبان
                 final govBad = r['gov_unresolved'] == true;
                 final statusText = govBad ? '$baseStatus • المحافظة مش متطابقة' : baseStatus;

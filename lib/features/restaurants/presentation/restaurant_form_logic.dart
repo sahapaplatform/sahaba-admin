@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 part of 'restaurant_form.dart';
 
 extension on _RestaurantFormState {
@@ -22,69 +24,69 @@ extension on _RestaurantFormState {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      toast(context, 'اكتب اسم المتجر', error: true);
+      toast(context, kStoreNameEmpty, error: true);
       return;
     }
     if (_gov.text.trim().isEmpty) {
-      toast(context, 'اكتب المحافظة', error: true);
+      toast(context, kGovernorateEmpty, error: true);
       return;
     }
     if (_types.isNotEmpty && _storeTypeId == null) {
-      toast(context, 'اختار التصنيف الرئيسي', error: true);
+      toast(context, kPickStoreType, error: true);
       return;
     }
     final tMin = int.tryParse(_dtMin.text.trim());
     final tMax = int.tryParse(_dtMax.text.trim());
     if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
-      toast(context, 'وقت التوصيل: اكتب من وإلى بالدقايق (أرقام) أو سيبهم فاضيين', error: true);
+      toast(context, kDeliveryTimeInvalid, error: true);
       return;
     }
     if (tMin != null && tMax != null && tMax < tMin) {
-      toast(context, 'وقت التوصيل: الحد الأقصى لازم يكون أكبر من الأدنى', error: true);
+      toast(context, kDeliveryTimeMaxInvalid, error: true);
       return;
     }
     final base = num.tryParse(_feeBase.text.trim());
     final per = num.tryParse(_feePerKm.text.trim().isEmpty ? '0' : _feePerKm.text.trim());
     final maxKm = num.tryParse(_maxKm.text.trim());
     if (base == null || base < 0 || per == null || per < 0) {
-      toast(context, 'سعر التوصيل: اكتب المبلغ الثابت وسعر الكيلو أرقام صحيحة (0 أو أكتر)', error: true);
+      toast(context, kDeliveryPriceInvalid, error: true);
       return;
     }
     if (maxKm == null || maxKm <= 0 || maxKm > 100) {
-      toast(context, 'أقصى مسافة توصيل: اكتب رقم من 0.1 لـ 100 كيلو', error: true);
+      toast(context, kStoreMaxKmInvalid, error: true);
       return;
     }
     final minO = _minOrder.text.trim().isEmpty ? null : num.tryParse(_minOrder.text.trim());
     if (_minOrder.text.trim().isNotEmpty && (minO == null || minO < 0)) {
-      toast(context, 'أقل مبلغ للطلب: اكتب رقم صحيح (بالجنيه) أو سيبها فاضية', error: true);
+      toast(context, kStoreMinOrderInvalid, error: true);
       return;
     }
     for (final p in [
-      [_bStart, _bEnd, 'الشارة'],
-      [_chipStart, _chipEnd, 'الإعلان'],
-      [_planStart, _planEnd, 'شارة الباقة'],
+      [_bStart, _bEnd, kBadge],
+      [_chipStart, _chipEnd, kAd],
+      [_planStart, _planEnd, kPlanBadge],
     ]) {
       if (p[0] != null && p[1] != null && !(p[1] as DateTime).isAfter(p[0] as DateTime)) {
         toast(context, '${p[2]}: وقت النهاية لازم يكون بعد وقت البداية', error: true);
         return;
       }
     }
-    final bcErr = BadgeStyleControls.colorError(_bColor.text, 'لون الشارة');
+    final bcErr = BadgeStyleControls.colorError(_bColor.text, kBadgeColor);
     if (bcErr != null) {
       toast(context, bcErr, error: true);
       return;
     }
-    final bFgErr = BadgeStyleControls.colorError(_bFg.text, 'لون نص الشارة');
+    final bFgErr = BadgeStyleControls.colorError(_bFg.text, kBadgeTextColor);
     if (bFgErr != null) {
       toast(context, bFgErr, error: true);
       return;
     }
-    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, 'لون نص الإعلان');
+    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, kAdTextColor);
     if (chipFgErr != null) {
       toast(context, chipFgErr, error: true);
       return;
     }
-    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, 'لون خلفية الإعلان');
+    final chipBgErr = BadgeStyleControls.colorError(_chipBg.text, kAdBgColor);
     if (chipBgErr != null) {
       toast(context, chipBgErr, error: true);
       return;
@@ -155,7 +157,7 @@ extension on _RestaurantFormState {
           }
           if (up.isNotEmpty) await Api.i.update('restaurants', id, up);
         } catch (e) {
-          if (mounted) toast(context, 'المتجر اتضاف بس رفع الصورة فشل. افتح تعديل وارفعها تاني', error: true);
+          if (mounted) toast(context, kStoreSavedImageFailed, error: true);
         }
         await _syncCats(id);
       } else {
@@ -182,7 +184,7 @@ extension on _RestaurantFormState {
       _catOrig = Set.of(_catSel);
       Api.i.clearCache();
     } catch (e) {
-      if (mounted) toast(context, 'اتحفظ المتجر بس ربط التصنيفات فشل. افتح تعديل وجرّب تاني', error: true);
+      if (mounted) toast(context, kStoreSavedCategoriesFailed, error: true);
     }
   }
 
