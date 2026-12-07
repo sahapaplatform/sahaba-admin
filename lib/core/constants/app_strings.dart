@@ -137,6 +137,8 @@ const kAdsPriceEmptyHint = 'السعر العام';
 const kAdsPerDay = 'ج.م/يوم';
 const kAdsPricePerDay = 'سعر اليوم';
 const kAdsPriceUnknown = 'السعر مش متاح دلوقتي — راجع شاشة أسعار الإعلانات';
+const kAdsPriceUnavailableBlock = 'مش هنعمل الحملة قبل ما نعرف سعر اليوم — السعر مش راجع من السيرفر. راجع شاشة أسعار الإعلانات وبعدين جرّب تاني.';
+const kAdsEnabledSwitchRemoved = 'الإعلانات بتظهر للعميل حسب حالة الحملة: حملة نشطة = بتظهر. المفتاح القديم «الإعلانات مفعّلة» بقى مش بيفلتر العرض بعد migration 105، فاتشال من الشاشة.';
 const kAdsPriceSaved = 'السعر اتظبط';
 const kAdsPriceCleared = 'السعر الخاص اتشال — رجع للسعر العام';
 const kAdsPriceInvalid = 'السعر لازم يكون رقم أكبر من صفر';
