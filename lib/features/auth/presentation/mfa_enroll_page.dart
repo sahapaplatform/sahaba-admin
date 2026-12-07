@@ -1,74 +1,37 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import '../domain/mfa_repo.dart';
+import '../state/mfa_enroll_cubit.dart';
 
 /// Turns the second factor on for the signed-in admin: shows the shared
 /// secret as a QR code (and as text for anyone who cannot scan it), takes the
 /// first six digits back as proof the phone has it, and leaves the account on
 /// password + code.
-class MfaEnrollPage extends StatefulWidget {
-  const MfaEnrollPage({super.key});
+/// الصفحة بترسم MfaEnrollState بس، والنداءات كلها فى MfaEnrollCubit.
+class MfaEnrollPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final MfaRepo? repo;
+  const MfaEnrollPage({this.repo, super.key});
 
   @override
-  State<MfaEnrollPage> createState() => _MfaEnrollPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => MfaEnrollCubit(repo: repo)..init(),
+        child: const _MfaEnrollBody(),
+      );
 }
 
-class _MfaEnrollPageState extends State<MfaEnrollPage> {
-  final _c = TextEditingController();
-  bool _busy = true;
-  bool _done = false;
-  String? _err;
-  String? _factorId;
-  String? _secret;
-  String? _uri;
-  String? _onId;
-  String? _onName;
+class _MfaEnrollBody extends StatefulWidget {
+  const _MfaEnrollBody();
 
   @override
-  void initState() {
-    super.initState();
-    _init();
-  }
+  State<_MfaEnrollBody> createState() => _MfaEnrollBodyState();
+}
 
-  /// Already switched on? Show that state instead of asking the auth server
-  /// for a second factor it would refuse.
-  Future<void> _init() async {
-    final on = await Api.i.verifiedFactor();
-    if (!mounted) return;
-    if (on != null) {
-      setState(() {
-        _onId = on.id;
-        _onName = on.name;
-        _busy = false;
-      });
-      return;
-    }
-    await _start();
-  }
-
-  Future<void> _disable() async {
-    final id = _onId;
-    if (id == null) return;
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    try {
-      await Api.i.unenrollFactor(id);
-      if (!mounted) return;
-      setState(() {
-        _onId = null;
-        _onName = null;
-      });
-      await _start();
-    } catch (e) {
-      if (mounted) setState(() => _err = errText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
+  final _c = TextEditingController();
 
   @override
   void dispose() {
@@ -76,65 +39,22 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
     super.dispose();
   }
 
-  Future<void> _start() async {
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    try {
-      final r = await Api.i.enrollTotp();
-      if (!mounted) return;
-      setState(() {
-        _factorId = r.id;
-        _secret = r.secret;
-        _uri = r.uri;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _err = errText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _confirm() async {
-    final id = _factorId;
-    if (id == null) return;
-    final code = _c.text.trim();
-    if (code.length < 6) {
-      setState(() => _err = kEnterSixDigits);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    try {
-      await Api.i.mfaVerify(id, code);
-      if (!mounted) return;
-      setState(() => _done = true);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _err = errText(e));
-        _c.clear();
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final c = context.read<MfaEnrollCubit>();
+    final (ok, clear) = await c.confirm(_c.text.trim());
+    if (clear) _c.clear();
+    if (!ok) return;
   }
 
   Future<void> _cancel() async {
-    final id = _factorId;
-    // Leaving halfway would keep a half-enrolled factor on the account.
-    if (id != null && !_done) {
-      try {
-        await Api.i.unenrollFactor(id);
-      } catch (_) {}
-    }
-    if (mounted) Navigator.pop(context, _done);
+    final c = context.read<MfaEnrollCubit>();
+    final done = await c.cancel();
+    if (!mounted) return;
+    Navigator.pop(context, done);
   }
 
-  Widget _qr() {
-    final uri = _uri;
+  Widget _qr(MfaEnrollState s) {
+    final uri = s.uri;
     if (uri == null) {
       return const SizedBox(
         height: 200,
@@ -159,165 +79,156 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(kShellMfa)),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: (_onId != null)
-                      ? [
-                          const Icon(Icons.verified_user, size: 48),
-                          const SizedBox(height: 14),
-                          const Text(kTwoFactorEnabled,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                          const SizedBox(height: 10),
-                          Text(
-                            kTwoFactorProtected +
-                            '${_onName != null && _onName!.isNotEmpty ? ' (${_onName!})' : ''}.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(height: 1.7),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            kTwoFactorReEnrollHint,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(height: 1.7, color: Colors.grey.shade700),
-                          ),
-                          if (_err != null) ...[
-                            const SizedBox(height: 10),
-                            Text(_err!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.red.shade700, height: 1.6)),
-                          ],
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(46)),
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text(kOk),
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton(
-                            onPressed: _busy ? null : _disable,
-                            child: const Text(kDisableTwoFactor),
-                          ),
-                          const SizedBox(height: 10),
-                        ]
-                      : _done
-                      ? [
-                          const Icon(Icons.check_circle, size: 48),
-                          const SizedBox(height: 14),
-                          const Text(kTwoFactorActivated,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                          const SizedBox(height: 10),
-                          const Text(
-                            kTwoFactorFutureHint,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(height: 1.7),
-                          ),
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(46)),
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text(kOk),
-                          ),
-                          const SizedBox(height: 10),
-                        ]
-                      : [
-                          const Text(kEnrollStep1,
-                              style: TextStyle(fontWeight: FontWeight.bold, height: 1.6)),
-                          const SizedBox(height: 12),
-                          const Text(kEnrollStep2,
-                              style: TextStyle(height: 1.6)),
-                          const SizedBox(height: 18),
-                          Center(child: _qr()),
-                          const SizedBox(height: 18),
-                          Text(
-                            kEnrollManualKey,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(height: 1.6, color: Colors.grey.shade700),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: SelectableText(
-                              _secret ?? (_busy ? '...' : '—'),
-                              textDirection: TextDirection.ltr,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 15,
-                                  letterSpacing: 1.2,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(kEnrollStep3,
-                              style: TextStyle(height: 1.6)),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _c,
-                            keyboardType: TextInputType.number,
-                            textDirection: TextDirection.ltr,
-                            textAlign: TextAlign.center,
-                            maxLength: 6,
-                            style: const TextStyle(
-                                fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
-                            decoration: const InputDecoration(
-                                hintText: '000000',
-                                counterText: '',
-                                contentPadding: EdgeInsets.symmetric(vertical: 16),
-                                border: OutlineInputBorder()),
-                            onSubmitted: (_) => _confirm(),
-                          ),
-                          if (_err != null) ...[
-                            const SizedBox(height: 10),
-                            Text(_err!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.red.shade700, height: 1.6)),
-                          ],
-                          const SizedBox(height: 22),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(46)),
-                            onPressed: (_busy || _secret == null) ? null : _confirm,
-                            child: _busy
-                                ? const SizedBox(
-                                    height: 18,
-                                    width: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Text(kConfirmAndEnable),
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton(
-                            onPressed: _busy ? null : _cancel,
-                            child: const Text(kAuditActionCancel),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
+  Widget build(BuildContext context) => BlocBuilder<MfaEnrollCubit, MfaEnrollState>(
+        builder: (context, s) {
+          final c = context.read<MfaEnrollCubit>();
+          return Scaffold(
+            appBar: AppBar(title: const Text(kShellMfa)),
+            body: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: (s.onId != null)
+                            ? [
+                                const Icon(Icons.verified_user, size: 48),
+                                const SizedBox(height: 14),
+                                const Text(kTwoFactorEnabled,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                                const SizedBox(height: 10),
+                                Text(
+                                  kTwoFactorProtected +
+                                      '${s.onName != null && s.onName!.isNotEmpty ? ' (${s.onName!})' : ''}.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(height: 1.7),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(kTwoFactorReEnrollHint,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(height: 1.7, color: Colors.grey.shade700)),
+                                if (s.err != null) ...[
+                                  const SizedBox(height: 10),
+                                  Text(s.err!,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.red.shade700, height: 1.6)),
+                                ],
+                                const SizedBox(height: 24),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                                  onPressed: () => Navigator.pop(context, true),
+                                  child: const Text(kOk),
+                                ),
+                                const SizedBox(height: 6),
+                                TextButton(
+                                  onPressed: s.busy ? null : c.disable,
+                                  child: const Text(kDisableTwoFactor),
+                                ),
+                                const SizedBox(height: 10),
+                              ]
+                            : s.done
+                                ? [
+                                    const Icon(Icons.check_circle, size: 48),
+                                    const SizedBox(height: 14),
+                                    const Text(kTwoFactorActivated,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                                    const SizedBox(height: 10),
+                                    const Text(kTwoFactorFutureHint,
+                                        textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
+                                    const SizedBox(height: 24),
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                                      onPressed: () => Navigator.pop(context, true),
+                                      child: const Text(kOk),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ]
+                                : [
+                                    const Text(kEnrollStep1,
+                                        style: TextStyle(fontWeight: FontWeight.bold, height: 1.6)),
+                                    const SizedBox(height: 12),
+                                    const Text(kEnrollStep2, style: TextStyle(height: 1.6)),
+                                    const SizedBox(height: 18),
+                                    Center(child: _qr(s)),
+                                    const SizedBox(height: 18),
+                                    Text(kEnrollManualKey,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(height: 1.6, color: Colors.grey.shade700)),
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade100,
+                                        border: Border.all(color: Colors.grey.shade300),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: SelectableText(
+                                        s.secret ?? (s.busy ? '...' : '—'),
+                                        textDirection: TextDirection.ltr,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                            fontFamily: 'monospace',
+                                            fontSize: 15,
+                                            letterSpacing: 1.2,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    const Text(kEnrollStep3, style: TextStyle(height: 1.6)),
+                                    const SizedBox(height: 12),
+                                    TextField(
+                                      controller: _c,
+                                      keyboardType: TextInputType.number,
+                                      textDirection: TextDirection.ltr,
+                                      textAlign: TextAlign.center,
+                                      maxLength: 6,
+                                      style: const TextStyle(
+                                          fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
+                                      decoration: const InputDecoration(
+                                          hintText: '000000',
+                                          counterText: '',
+                                          contentPadding: EdgeInsets.symmetric(vertical: 16),
+                                          border: OutlineInputBorder()),
+                                      onSubmitted: (_) => _confirm(),
+                                    ),
+                                    if (s.err != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(s.err!,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(color: Colors.red.shade700, height: 1.6)),
+                                    ],
+                                    const SizedBox(height: 22),
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                                      onPressed: (s.busy || s.secret == null) ? null : _confirm,
+                                      child: s.busy
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(strokeWidth: 2))
+                                          : const Text(kConfirmAndEnable),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    TextButton(
+                                      onPressed: s.busy ? null : _cancel,
+                                      child: const Text(kAuditActionCancel),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
+          );
+        },
+      );
 }

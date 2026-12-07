@@ -1,13 +1,23 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
+import '../domain/courier_stuck_repo.dart';
+import '../state/courier_stuck_cubit.dart';
 import 'courier_location.dart';
 
 /// شاشة "طلبات محتاجة تدخل": طلبات مناديب محتاجة الأدمن (متعطل، أكواد غلط، مشكلة في المتجر، مرتجع لسه متأكدش).
 /// الداتا: GET admin/courier-stuck، POST admin/orders/:id/{reassign|close|reset-attempts}.
-class CourierStuckPage extends StatefulWidget {
-  const CourierStuckPage({super.key});
+class CourierStuckPage extends StatelessWidget {
+  /// بيتبدّل بـfake فى الاختبارات.
+  final CourierStuckRepo? repo;
+  const CourierStuckPage({super.key, this.repo});
+
   @override
-  State<CourierStuckPage> createState() => _CourierStuckPageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => CourierStuckCubit(repo: repo),
+    child: const _CourierStuckView(),
+  );
 }
 
 const _reasonAr = {
@@ -21,39 +31,23 @@ const _reasonAr = {
   'no_eligible': kAllCouriersRejected,
 };
 
-class _CourierStuckPageState extends State<CourierStuckPage> {
-  Future<dynamic>? _f;
-  bool _busy = false;
+class _CourierStuckView extends StatelessWidget {
+  const _CourierStuckView();
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  void _toastRes(BuildContext context, (String, bool)? r) {
+    if (r != null && context.mounted) toast(context, r.$1, error: r.$2);
   }
 
-  void _load() => setState(() => _f = Api.i.get('courier-stuck'));
-
-  Future<void> _run(Future<void> Function() fn, String done) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<void> _reassign(BuildContext context, Map<String, dynamic> o) async {
+    final cubit = context.read<CourierStuckCubit>();
+    final List<Map<String, dynamic>> list;
     try {
-      await fn();
-      if (mounted) toast(context, done);
-      _load();
+      list = await cubit.availableCouriers(o);
     } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (context.mounted) toast(context, errText(e), error: true);
+      return;
     }
-  }
-
-  Future<void> _reassign(Map<String, dynamic> o) async {
-    final j = await Api.i.get('couriers') as Map;
-    final list = (j['couriers'] as List)
-        .cast<Map<String, dynamic>>()
-        .where((k) => k['is_active'] == true && k['is_available'] == true && k['current_order_id'] == null && k['id'] != o['courier_id'])
-        .toList();
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (list.isEmpty) {
       toast(context, kNoCourierAvailable, error: true);
       return;
@@ -70,109 +64,206 @@ class _CourierStuckPageState extends State<CourierStuckPage> {
             child: DropdownButtonFormField<String>(
               initialValue: pick,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: kCourierAvailableOnly),
-              items: [for (final k in list) DropdownMenuItem(value: '${k['id']}', child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}'))],
+              decoration: const InputDecoration(
+                labelText: kCourierAvailableOnly,
+              ),
+              items: [
+                for (final k in list)
+                  DropdownMenuItem(
+                    value: '${k['id']}',
+                    child: Text(
+                      '#${k['courier_number']}  ${k['name']}  •  ${k['phone']}',
+                    ),
+                  ),
+              ],
               onChanged: (v) => set(() => pick = v),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kAssign)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text(kAssign),
+            ),
           ],
         ),
       ),
     );
     if (ok != true || pick == null) return;
-    await _run(() async => Api.i.post('orders/${o['order_id']}/reassign', {'courier_id': pick}), kAssignedToNewCourier);
+    final r = await cubit.reassign(o, pick!);
+    if (context.mounted) _toastRes(context, r);
   }
 
-  Future<void> _close(Map<String, dynamic> o) async {
-    if (!await confirmDialog(context, 'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب، ولو لسه ما استلمش بيتحسبله مشوار الاستلام في العهدة. لو المندوب استلم الطلب خلاص، اقفله من مسار الفشل مش من هنا.', ok: kCloseOrder)) return;
-    await _run(() async => Api.i.post('orders/${o['order_id']}/close', {}), kDeactivated);
+  Future<void> _close(BuildContext context, Map<String, dynamic> o) async {
+    final cubit = context.read<CourierStuckCubit>();
+    if (!await confirmDialog(
+      context,
+      'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب، ولو لسه ما استلمش بيتحسبله مشوار الاستلام في العهدة. لو المندوب استلم الطلب خلاص، اقفله من مسار الفشل مش من هنا.',
+      ok: kCloseOrder,
+    ))
+      return;
+    final r = await cubit.closeOrder(o);
+    if (context.mounted) _toastRes(context, r);
   }
 
-  Future<void> _failDecision(Map<String, dynamic> o, bool approve) async {
+  Future<void> _failDecision(
+    BuildContext context,
+    Map<String, dynamic> o,
+    bool approve,
+  ) async {
+    final cubit = context.read<CourierStuckCubit>();
     final ok = await confirmDialog(
-        context,
-        approve
-            ? 'موافقة على فشل الطلب #${o['order_number']}؟ الطلب هيتقفل فاشل ويرجع للتاجر بكود مرتجع، وأجر المندوب هيتحسب بقواعد الفشل الحالية. المندوب هيوصله إشعار بالموافقة.'
-            : 'رفض فشل الطلب #${o['order_number']}؟ المندوب هيكمّل التوصيل وهتوصله ملاحظة بالرفض.',
-        ok: approve ? kApproveFailure : kReject);
+      context,
+      approve
+          ? 'موافقة على فشل الطلب #${o['order_number']}؟ الطلب هيتقفل فاشل ويرجع للتاجر بكود مرتجع، وأجر المندوب هيتحسب بقواعد الفشل الحالية. المندوب هيوصله إشعار بالموافقة.'
+          : 'رفض فشل الطلب #${o['order_number']}؟ المندوب هيكمّل التوصيل وهتوصله ملاحظة بالرفض.',
+      ok: approve ? kApproveFailure : kReject,
+    );
     if (!ok) return;
-    await _run(() async => Api.i.post('orders/${o['order_id']}/fail-decision', {'approve': approve}), approve ? kFailureApproved : kFailureRejected);
+    final r = await cubit.failDecision(o, approve);
+    if (context.mounted) _toastRes(context, r);
   }
 
-  Future<void> _reset(Map<String, dynamic> o) async {
-    final d = '${o['detail']}';
-    final purpose = d == 'delivery' ? 'delivery' : d == 'return' ? 'return' : 'pickup';
-    if (!await confirmDialog(context, 'صفّر محاولات الكود للطلب #${o['order_number']}؟ اتأكد بالتليفون الأول إن المندوب عند المتجر أو العميل فعلاً.', ok: kReset)) return;
-    await _run(() async => Api.i.post('orders/${o['order_id']}/reset-attempts', {'purpose': purpose}), kAttemptsReset);
+  Future<void> _reset(BuildContext context, Map<String, dynamic> o) async {
+    final cubit = context.read<CourierStuckCubit>();
+    if (!await confirmDialog(
+      context,
+      'صفّر محاولات الكود للطلب #${o['order_number']}؟ اتأكد بالتليفون الأول إن المندوب عند المتجر أو العميل فعلاً.',
+      ok: kReset,
+    ))
+      return;
+    final r = await cubit.resetAttempts(o);
+    if (context.mounted) _toastRes(context, r);
   }
 
-  Widget _card(Map<String, dynamic> o) {
+  Widget _card(BuildContext context, Map<String, dynamic> o, bool busy) {
     final reason = '${o['reason']}';
     final mins = numOf(o['minutes']).toInt();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('طلب #${o['order_number']}  •  ${o['courier_name'] ?? kNoCourierYet}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-          const SizedBox(height: 4),
-          Text(_reasonAr[reason] ?? reason, style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.w700)),
-          if (reason == 'store_problem' && '${o['detail'] ?? ''}'.isNotEmpty) Text('الملاحظة: ${o['detail']}'),
-          if (reason == 'max_offers' && '${o['detail'] ?? ''}'.isNotEmpty) Text('عدد العروض: ${o['detail']}'),
-          Text('بقاله $mins دقيقة   •   آخر موقع للمندوب: ${o['last_location_at'] == null ? kNone : dt(o['last_location_at'])}',
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            if (o['courier_id'] != null)
-            OutlinedButton.icon(
-                onPressed: () => showCourierLocation(context, '${o['order_id']}'),
-                icon: const Icon(Icons.place_outlined, size: 18),
-                label: const Text(kCourierLocation)),
-            if (reason == 'fail_request')
-              FilledButton(
-                  onPressed: _busy ? null : () => _failDecision(o, true),
-                  style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-                  child: const Text(kApproveFailure)),
-            if (reason == 'fail_request')
-              OutlinedButton(onPressed: _busy ? null : () => _failDecision(o, false), child: const Text(kReject)),
-            if (reason == 'code_locked')
-              OutlinedButton(onPressed: _busy ? null : () => _reset(o), child: const Text(kResetAttempts)),
-            if (reason != 'awaiting_return')
-              OutlinedButton(onPressed: _busy ? null : () => _reassign(o), child: const Text(kReassign)),
-            if (o['pickup_verified_at'] == null)
-              OutlinedButton(
-                  onPressed: _busy ? null : () => _close(o),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-                  child: const Text(kCloseOrder)),
-          ]),
-          if (o['pickup_verified_at'] != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(kCourierDeliveredCannotClose,
-                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'طلب #${o['order_number']}  •  ${o['courier_name'] ?? kNoCourierYet}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15.5,
+              ),
             ),
-        ]),
+            const SizedBox(height: 4),
+            Text(
+              _reasonAr[reason] ?? reason,
+              style: TextStyle(
+                color: Colors.orange.shade800,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (reason == 'store_problem' && '${o['detail'] ?? ''}'.isNotEmpty)
+              Text('الملاحظة: ${o['detail']}'),
+            if (reason == 'max_offers' && '${o['detail'] ?? ''}'.isNotEmpty)
+              Text('عدد العروض: ${o['detail']}'),
+            Text(
+              'بقاله $mins دقيقة   •   آخر موقع للمندوب: ${o['last_location_at'] == null ? kNone : dt(o['last_location_at'])}',
+              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (o['courier_id'] != null)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        showCourierLocation(context, '${o['order_id']}'),
+                    icon: const Icon(Icons.place_outlined, size: 18),
+                    label: const Text(kCourierLocation),
+                  ),
+                if (reason == 'fail_request')
+                  FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () => _failDecision(context, o, true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.red.shade700,
+                    ),
+                    child: const Text(kApproveFailure),
+                  ),
+                if (reason == 'fail_request')
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => _failDecision(context, o, false),
+                    child: const Text(kReject),
+                  ),
+                if (reason == 'code_locked')
+                  OutlinedButton(
+                    onPressed: busy ? null : () => _reset(context, o),
+                    child: const Text(kResetAttempts),
+                  ),
+                if (reason != 'awaiting_return')
+                  OutlinedButton(
+                    onPressed: busy ? null : () => _reassign(context, o),
+                    child: const Text(kReassign),
+                  ),
+                if (o['pickup_verified_at'] == null)
+                  OutlinedButton(
+                    onPressed: busy ? null : () => _close(context, o),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                    ),
+                    child: const Text(kCloseOrder),
+                  ),
+              ],
+            ),
+            if (o['pickup_verified_at'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  kCourierDeliveredCannotClose,
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavCourierStuck, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
-      Expanded(
-        child: Loader<dynamic>(
-          future: _f,
-          onRetry: _load,
-          builder: (j) {
-            final rows = ((j as Map)['orders'] as List).cast<Map<String, dynamic>>();
-            if (rows.isEmpty) return emptyState(kStuckEmpty);
-            return ListView(padding: pagePad(context, top: 8), children: [for (final o in rows) _card(o)]);
-          },
+    final cubit = context.read<CourierStuckCubit>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          kNavCourierStuck,
+          actions: [
+            IconButton(onPressed: cubit.load, icon: const Icon(Icons.refresh)),
+          ],
         ),
-      ),
-    ]);
+        Expanded(
+          child: BlocBuilder<CourierStuckCubit, CourierStuckState>(
+            builder: (context, st) => Loader<dynamic>(
+              future: st.orders,
+              onRetry: cubit.load,
+              builder: (j) {
+                final rows = ((j as Map)['orders'] as List)
+                    .cast<Map<String, dynamic>>();
+                if (rows.isEmpty) return emptyState(kStuckEmpty);
+                return ListView(
+                  padding: pagePad(context, top: 8),
+                  children: [for (final o in rows) _card(context, o, st.busy)],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

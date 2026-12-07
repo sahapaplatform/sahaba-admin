@@ -1,63 +1,30 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
+
 import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
+import '../domain/modifiers_repo.dart';
+import '../state/modifiers_cubit.dart';
 
-class ModifiersPage extends StatefulWidget {
-  const ModifiersPage({super.key});
-  @override
-  State<ModifiersPage> createState() => _ModifiersPageState();
-}
-
-class _ModData {
-  final List<Map<String, dynamic>> groups, options;
-  _ModData(this.groups, this.options);
-}
-
-class _ModifiersPageState extends State<ModifiersPage> {
-  List<Map<String, dynamic>> _rs = [];
-  String? _rid;
-  Future<_ModData>? _f;
-  String _q = '';
+/// الإضافات: مجموعات وخيارات لكل متجر.
+/// الشاشة بترسم ModifiersState بس، والنداءات كلها فى ModifiersCubit.
+class ModifiersPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final ModifiersRepo? repo;
+  const ModifiersPage({super.key, this.repo});
 
   @override
-  void initState() {
-    super.initState();
-    Api.i.list('restaurants').then((r) {
-      if (!mounted) return;
-      setState(() {
-        _rs = r;
-        if (r.isNotEmpty) _rid = r.first['id'] as String;
-      });
-      _load();
-    }).catchError((e) {
-      if (mounted) toast(context, errText(e), error: true);
-    });
-  }
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => ModifiersCubit(repo: repo),
+        child: const _ModifiersView(),
+      );
+}
 
-  void _load() {
-    if (_rid == null) return;
-    final q = {'restaurant_id': _rid!};
-    setState(() {
-      _f = () async {
-        final g = await Api.i.list('modifier-groups', query: q);
-        final o = await Api.i.list('modifier-options', query: q);
-        return _ModData(g, o);
-      }();
-    });
-  }
+class _ModifiersView extends StatelessWidget {
+  const _ModifiersView();
 
-  Future<void> _guard(Future<void> Function() fn, {String? done}) async {
-    try {
-      await fn();
-      if (done != null && mounted) toast(context, done);
-      _load();
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
-  }
-
-  Future<void> _editGroup([Map<String, dynamic>? g]) async {
+  Future<void> _editGroup(BuildContext context, [Map<String, dynamic>? g]) async {
+    final cubit = context.read<ModifiersCubit>();
     final name = TextEditingController(text: '${g?['name'] ?? ''}');
     final sort = TextEditingController(text: '${g?['sort_order'] ?? 0}');
     final ok = await showForm(context, g == null ? kModNewGroup : kModEditGroup, [
@@ -66,16 +33,12 @@ class _ModifiersPageState extends State<ModifiersPage> {
     ], check: () => name.text.trim().isEmpty ? kModGroupNameEmpty : null);
     if (!ok || name.text.trim().isEmpty) return;
     final body = {'name': name.text.trim(), 'sort_order': int.tryParse(sort.text.trim()) ?? 0};
-    _guard(() async {
-      if (g == null) {
-        await Api.i.create('modifier-groups', {'restaurant_id': _rid, 'is_active': true, ...body});
-      } else {
-        await Api.i.update('modifier-groups', g['id'] as String, body);
-      }
-    }, done: kSaved);
+    final res = await cubit.saveGroup(id: g?['id'] as String?, body: body);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
-  Future<void> _editOption(Map<String, dynamic> g, [Map<String, dynamic>? o]) async {
+  Future<void> _editOption(BuildContext context, Map<String, dynamic> g, [Map<String, dynamic>? o]) async {
+    final cubit = context.read<ModifiersCubit>();
     final name = TextEditingController(text: '${o?['name'] ?? ''}');
     final price = TextEditingController(text: o == null ? '0' : '${numOf(o['price'])}');
     final sort = TextEditingController(text: '${o?['sort_order'] ?? 0}');
@@ -90,121 +53,128 @@ class _ModifiersPageState extends State<ModifiersPage> {
     if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {
-      toast(context, kModNamePriceRequired, error: true);
+      if (context.mounted) toast(context, kModNamePriceRequired, error: true);
       return;
     }
     final body = {'name': name.text.trim(), 'price': p, 'sort_order': int.tryParse(sort.text.trim()) ?? 0};
-    _guard(() async {
-      if (o == null) {
-        await Api.i.create('modifier-options',
-            {'restaurant_id': _rid, 'modifier_group_id': g['id'], 'is_active': true, ...body});
-      } else {
-        await Api.i.update('modifier-options', o['id'] as String, body);
-      }
-    }, done: kSaved);
+    final res = await cubit.saveOption(id: o?['id'] as String?, groupId: g['id'] as String, body: body);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
-  /// Pull-to-refresh: drop cached reads so the screen really refetches, then
-  /// reload it and wait for the new data.
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    _load();
-    try {
-      await _f;
-    } catch (_) {}
+  Future<void> _delGroup(BuildContext context, Map<String, dynamic> g) async {
+    if (!await confirmDialog(context, 'مسح مجموعة "${g['name']}"؟', ok: kClear)) return;
+    if (!context.mounted) return;
+    final res = await context.read<ModifiersCubit>().deleteGroup(g['id'] as String);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
+  }
+
+  Future<void> _delOption(BuildContext context, Map<String, dynamic> o) async {
+    if (!await confirmDialog(context, 'مسح "${o['name']}"؟', ok: kClear)) return;
+    if (!context.mounted) return;
+    final res = await context.read<ModifiersCubit>().deleteOption(o['id'] as String);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
+  }
+
+  Future<void> _toggleGroup(BuildContext context, Map<String, dynamic> g, bool v) async {
+    final res = await context.read<ModifiersCubit>().setGroupActive(g['id'] as String, v);
+    if (context.mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
+  }
+
+  Future<void> _toggleOption(BuildContext context, Map<String, dynamic> o, bool v) async {
+    final res = await context.read<ModifiersCubit>().setOptionActive(o['id'] as String, v);
+    if (context.mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
   }
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<ModifiersCubit>();
     return PullToRefresh(
-      onRefresh: _reload,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavModifiers, actions: [
-        SearchBox(hint: kModSearchHint, onChanged: (v) => setState(() => _q = v)),
-        RestaurantPicker(
-            restaurants: _rs,
-            value: _rid,
-            allowAll: false,
-            onChanged: (v) {
-              _rid = v;
-              _load();
-            }),
-        const SizedBox(width: 8),
-        IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-        FilledButton.icon(onPressed: _rid == null ? null : () => _editGroup(), icon: const Icon(Icons.add), label: const Text(kModGroup)),
-      ]),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24),
-        child: Text(kModLinkTip, style: TextStyle(color: Colors.grey)),
-      ),
-      Expanded(
-        child: _rid == null
-            ? emptyPage(kPickStore)
-            : Loader<_ModData>(
-                future: _f,
-                onRetry: _load,
-                builder: (d) {
-                  if (d.groups.isEmpty) return emptyPage(kModEmptyGroups);
-                  return ListView(padding: pagePad(context), children: [
-                    for (final g in d.groups.where((g) =>
-                        _q.trim().isEmpty ||
-                        '${g['name']}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
-                        d.options.any((o) =>
-                            o['modifier_group_id'] == g['id'] &&
-                            '${o['name']}'.toLowerCase().contains(_q.trim().toLowerCase()))))
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(children: [
-                              Expanded(
-                                  child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
-                              IconButton(onPressed: () => _editOption(g), icon: const Icon(Icons.add_circle_outline), tooltip: kAdd),
-                              Switch(
-                                value: g['is_active'] == true,
-                                onChanged: (v) => _guard(() => Api.i.update('modifier-groups', g['id'] as String, {'is_active': v})),
-                              ),
-                              IconButton(onPressed: () => _editGroup(g), icon: const Icon(Icons.edit_outlined)),
-                              IconButton(
-                                  onPressed: () async {
-                                    if (!await confirmDialog(context, 'مسح مجموعة "${g['name']}"؟', ok: kClear)) return;
-                                    _guard(() => Api.i.remove('modifier-groups', g['id'] as String), done: kDeletedF);
-                                  },
-                                  icon: const Icon(Icons.delete_outline)),
-                            ]),
-                            const Divider(height: 8),
-                            for (final o in d.options.where((o) => o['modifier_group_id'] == g['id']))
-                              ResTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text('${o['name']}'),
-                                actions: [
-                                  Text('+ ${money(o['price'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                  const SizedBox(width: 8),
-                                  Switch(
-                                    value: o['is_active'] == true,
-                                    onChanged: (v) => _guard(() => Api.i.update('modifier-options', o['id'] as String, {'is_active': v})),
-                                  ),
-                                  IconButton(onPressed: () => _editOption(g, o), icon: const Icon(Icons.edit_outlined, size: 18)),
+      onRefresh: cubit.reload,
+      child: BlocBuilder<ModifiersCubit, ModifiersState>(
+        builder: (context, s) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          PageHeader(kNavModifiers, actions: [
+            SearchBox(hint: kModSearchHint, onChanged: cubit.setQuery),
+            RestaurantPicker(
+                restaurants: s.restaurants,
+                value: s.rid,
+                allowAll: false,
+                onChanged: cubit.setRestaurant),
+            const SizedBox(width: 8),
+            IconButton(onPressed: cubit.refresh, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+            FilledButton.icon(
+                onPressed: s.rid == null ? null : () => _editGroup(context),
+                icon: const Icon(Icons.add),
+                label: const Text(kModGroup)),
+          ]),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: Text(kModLinkTip, style: TextStyle(color: Colors.grey)),
+          ),
+          Expanded(
+            child: s.rid == null
+                ? emptyPage(kPickStore)
+                : Loader<ModifiersData>(
+                    future: s.future,
+                    onRetry: cubit.load,
+                    builder: (d) {
+                      if (d.groups.isEmpty) return emptyPage(kModEmptyGroups);
+                      return ListView(padding: pagePad(context), children: [
+                        for (final g in ModifiersCubit.visibleGroups(d, s.query))
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  Expanded(
+                                      child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
+                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                                   IconButton(
-                                      onPressed: () async {
-                                        if (!await confirmDialog(context, 'مسح "${o['name']}"؟', ok: kClear)) return;
-                                        _guard(() => Api.i.remove('modifier-options', o['id'] as String), done: kDeletedF);
-                                      },
-                                      icon: const Icon(Icons.delete_outline, size: 18)),
-                                ],
-                              ),
-                            if (!d.options.any((o) => o['modifier_group_id'] == g['id']))
-                              const Padding(padding: EdgeInsets.all(8), child: Text(kModEmptyModifiers, style: TextStyle(color: Colors.grey))),
-                          ]),
-                        ),
-                      ),
-                  ]);
-                },
-              ),
+                                      onPressed: () => _editOption(context, g),
+                                      icon: const Icon(Icons.add_circle_outline),
+                                      tooltip: kAdd),
+                                  Switch(
+                                    value: g['is_active'] == true,
+                                    onChanged: (v) => _toggleGroup(context, g, v),
+                                  ),
+                                  IconButton(onPressed: () => _editGroup(context, g), icon: const Icon(Icons.edit_outlined)),
+                                  IconButton(
+                                      onPressed: () => _delGroup(context, g),
+                                      icon: const Icon(Icons.delete_outline)),
+                                ]),
+                                const Divider(height: 8),
+                                for (final o in d.options.where((o) => o['modifier_group_id'] == g['id']))
+                                  ResTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text('${o['name']}'),
+                                    actions: [
+                                      Text('+ ${money(o['price'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      const SizedBox(width: 8),
+                                      Switch(
+                                        value: o['is_active'] == true,
+                                        onChanged: (v) => _toggleOption(context, o, v),
+                                      ),
+                                      IconButton(
+                                          onPressed: () => _editOption(context, g, o),
+                                          icon: const Icon(Icons.edit_outlined, size: 18)),
+                                      IconButton(
+                                          onPressed: () => _delOption(context, o),
+                                          icon: const Icon(Icons.delete_outline, size: 18)),
+                                    ],
+                                  ),
+                                if (!d.options.any((o) => o['modifier_group_id'] == g['id']))
+                                  const Padding(
+                                      padding: EdgeInsets.all(8),
+                                      child: Text(kModEmptyModifiers, style: TextStyle(color: Colors.grey))),
+                              ]),
+                            ),
+                          ),
+                      ]);
+                    },
+                  ),
+          ),
+        ]),
       ),
-    ]),
     );
   }
 }

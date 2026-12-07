@@ -18,6 +18,7 @@ import '../features/reports/presentation/reports_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/store_types/presentation/store_types_page.dart';
+import '../features/zones/presentation/zones_page.dart';
 import '../core/constants/app_strings.dart';
 
 /// One screen of the admin: URL path, menu title, icon and page builder.
@@ -48,6 +49,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
   AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, Icons.report_problem_outlined, (k, _) => CourierStuckPage(key: k)),
   AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
+  AppRoute('zones', kNavZones, kNavGroupOps, Icons.map_outlined, (k, _) => ZonesPage(key: k)),
   AppRoute('coupons', kNavCoupons, kNavGroupOffers, Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', kNavDiscounts, kNavGroupOffers, Icons.percent, (k, _) => DiscountsPage(key: k)),
   AppRoute('refunds', kNavRefunds, kNavGroupMoney, Icons.undo, (k, _) => RefundsPage(key: k)),

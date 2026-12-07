@@ -1,0 +1,67 @@
+import 'dart:convert';
+
+import '../../../core/network/api.dart';
+
+/// صف أجر محافظة زى ما جاي من السيرفر (من غير مفتاح داخلى للشاشة).
+typedef CourierPayRowSnapshot = ({int? govId, Map<String, String> pay});
+
+/// الداتا اللى شاشة أجر المندوب بتحتاجها مرة واحدة.
+typedef CourierPaySnapshot = ({
+  List<Map<String, dynamic>> govs,
+  Map<String, String> def,
+  List<CourierPayRowSnapshot> rows,
+});
+
+/// الواجهة اللى أجر المندوب بيتكلم بيها مع البيانات (admin/courier-pay + admin/governorates).
+abstract class CourierPayRepo {
+  Future<CourierPaySnapshot> load();
+  Future<void> save({int? govId, required Map<String, String> pay});
+  Future<void> remove(int govId);
+  void clearCache();
+}
+
+/// التنفيذ الحقيقى فوق Api.i.
+class ApiCourierPayRepo implements CourierPayRepo {
+  const ApiCourierPayRepo();
+
+  @override
+  Future<CourierPaySnapshot> load() async {
+    final g = await Api.i.get('governorates') as Map;
+    final p = await Api.i.get('courier-pay') as Map;
+    final govs = (g['governorates'] as List).cast<Map<String, dynamic>>();
+    var def = <String, String>{};
+    final rows = <CourierPayRowSnapshot>[];
+    for (final r in (p['rows'] as List).cast<Map>()) {
+      final key = '${r['key']}'.replaceFirst('courier_pay:', '');
+      Map v;
+      try {
+        v = jsonDecode('${r['value']}') as Map;
+      } catch (_) {
+        continue;
+      }
+      final pay = {for (final e in v.entries) '${e.key}': '${e.value ?? ''}'};
+      if (key == 'default') {
+        def = pay;
+      } else if (int.tryParse(key) != null) {
+        rows.add((govId: int.parse(key), pay: pay));
+      }
+    }
+    return (govs: govs, def: def, rows: rows);
+  }
+
+  @override
+  Future<void> save({int? govId, required Map<String, String> pay}) async {
+    await Api.i.put('courier-pay', {
+      'governorate': govId == null ? null : '$govId',
+      'pay': pay,
+    });
+  }
+
+  @override
+  Future<void> remove(int govId) async {
+    await Api.i.del('courier-pay', {'governorate': '$govId'});
+  }
+
+  @override
+  void clearCache() => Api.i.clearCache();
+}

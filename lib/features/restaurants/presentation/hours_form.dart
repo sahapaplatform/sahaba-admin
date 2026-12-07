@@ -1,138 +1,156 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
-import '../../../core/core.dart';
 
-class RestaurantHoursForm extends StatefulWidget {
+import '../../../core/core.dart';
+import '../state/hours_cubit.dart';
+
+/// حوار ساعات العمل: بيرسم HoursState بس، وكل تغيير بيروح للـHoursCubit.
+class RestaurantHoursForm extends StatelessWidget {
   final Map<String, dynamic> r;
   final List<Map<String, dynamic>> hours;
-  const RestaurantHoursForm(this.r, this.hours);
+  const RestaurantHoursForm(this.r, this.hours, {super.key});
+
   @override
-  State<RestaurantHoursForm> createState() => _HoursFormState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => HoursCubit(r['id'] as String, hours),
+    child: _HoursDialog(r: r),
+  );
 }
 
-class _HoursFormState extends State<RestaurantHoursForm> {
-  static const _names = [kSunday, kMondayShort, kTuesdayShort, kWednesdayShort, kThursday, kFriday, kSaturday];
-  // Database days: 0 = Sunday ... 6 = Saturday.
-  late final List<bool> _closed;
-  late final List<TimeOfDay> _open;
-  late final List<TimeOfDay> _close;
-  bool _always = false;
-  bool _busy = false;
+class _HoursDialog extends StatelessWidget {
+  final Map<String, dynamic> r;
+  const _HoursDialog({required this.r});
 
-  static TimeOfDay _parse(dynamic v, TimeOfDay d) {
-    final p = '${v ?? ''}'.split(':');
-    if (p.length < 2) return d;
-    return TimeOfDay(hour: int.tryParse(p[0]) ?? d.hour, minute: int.tryParse(p[1]) ?? d.minute);
-  }
+  static const _names = [
+    kSunday,
+    kMondayShort,
+    kTuesdayShort,
+    kWednesdayShort,
+    kThursday,
+    kFriday,
+    kSaturday,
+  ];
 
-  @override
-  void initState() {
-    super.initState();
-    _always = widget.hours.isEmpty;
-    _closed = List.filled(7, false);
-    _open = List.filled(7, const TimeOfDay(hour: 10, minute: 0));
-    _close = List.filled(7, const TimeOfDay(hour: 23, minute: 59));
-    for (final h in widget.hours) {
-      final d = h['day_of_week'] as int;
-      _closed[d] = h['is_closed'] == true;
-      _open[d] = _parse(h['opens_at'], _open[d]);
-      _close[d] = _parse(h['closes_at'], _close[d]);
+  Future<void> _pickTime(BuildContext context, int d, bool open) async {
+    final c = context.read<HoursCubit>();
+    final t = await showTimePicker(
+      context: context,
+      initialTime: open ? c.state.open[d] : c.state.close[d],
+    );
+    if (t == null) return;
+    if (open) {
+      c.setOpen(d, t);
+    } else {
+      c.setClose(d, t);
     }
   }
 
-  String _fmt(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-  Future<void> _pickTime(int d, bool open) async {
-    final t = await showTimePicker(context: context, initialTime: open ? _open[d] : _close[d]);
-    if (t == null) return;
-    setState(() => open ? _open[d] = t : _close[d] = t);
-  }
-
-  void _copyFirst() {
-    setState(() {
-      for (var i = 0; i < 7; i++) {
-        _closed[i] = _closed[0];
-        _open[i] = _open[0];
-        _close[i] = _close[0];
-      }
-    });
-  }
-
-  Future<void> _save() async {
-    setState(() => _busy = true);
+  Future<void> _save(BuildContext context) async {
+    final c = context.read<HoursCubit>();
     try {
-      final rows = [
-        for (var d = 0; d < 7; d++)
-          {
-            'day_of_week': d,
-            'is_closed': _always ? false : _closed[d],
-            'opens_at': _always ? '00:00' : (_closed[d] ? null : _fmt(_open[d])),
-            'closes_at': _always ? '23:59' : (_closed[d] ? null : _fmt(_close[d])),
-          }
-      ];
-      await Api.i.putHours(widget.r['id'] as String, rows);
-      if (mounted) {
-        toast(context, kHoursSaved);
-        Navigator.pop(context, true);
-      }
+      await c.save();
+      if (!context.mounted) return;
+      toast(context, kHoursSaved);
+      Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) {
-        toast(context, errText(e), error: true);
-        setState(() => _busy = false);
-      }
+      if (!context.mounted) return;
+      toast(context, errText(e), error: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('ساعات عمل ${widget.r['name']}'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(kOpen24h),
-              value: _always,
-              onChanged: (v) => setState(() => _always = v),
-            ),
-            if (!_always) ...[
-              const Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(kHoursAfterMidnightTip,
-                      style: TextStyle(fontSize: 12, color: Colors.grey))),
-              for (var d = 0; d < 7; d++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    SizedBox(width: 60, child: Text(_names[d], style: const TextStyle(fontWeight: FontWeight.w600))),
-                    Switch(value: !_closed[d], onChanged: (v) => setState(() => _closed[d] = !v)),
-                    if (_closed[d])
-                      const Expanded(child: Text(kOnLeave, style: TextStyle(color: Colors.grey)))
-                    else ...[
-                      Expanded(
-                          child: OutlinedButton(
-                              onPressed: () => _pickTime(d, true), child: Text('من ${_fmt(_open[d])}'))),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: OutlinedButton(
-                              onPressed: () => _pickTime(d, false), child: Text('إلى ${_fmt(_close[d])}'))),
-                    ],
-                  ]),
+    return BlocBuilder<HoursCubit, HoursState>(
+      builder: (context, s) => AlertDialog(
+        title: Text('ساعات عمل ${r['name']}'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(kOpen24h),
+                  value: s.always,
+                  onChanged: (v) => context.read<HoursCubit>().setAlways(v),
                 ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _copyFirst, child: const Text(kCopySundayToAll)),
-              ),
-            ],
-          ]),
+                if (!s.always) ...[
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      kHoursAfterMidnightTip,
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ),
+                  for (var d = 0; d < 7; d++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 60,
+                            child: Text(
+                              _names[d],
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Switch(
+                            value: !s.closed[d],
+                            onChanged: (v) =>
+                                context.read<HoursCubit>().setDayOpen(d, v),
+                          ),
+                          if (s.closed[d])
+                            const Expanded(
+                              child: Text(
+                                kOnLeave,
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            )
+                          else ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _pickTime(context, d, true),
+                                child: Text('من ${formatClock(s.open[d])}'),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _pickTime(context, d, false),
+                                child: Text('إلى ${formatClock(s.close[d])}'),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () =>
+                          context.read<HoursCubit>().copySundayToAll(),
+                      child: const Text(kCopySundayToAll),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(kAuditActionCancel),
+          ),
+          FilledButton(
+            onPressed: s.busy ? null : () => _save(context),
+            child: const Text(kSave),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
-      ],
     );
   }
 }

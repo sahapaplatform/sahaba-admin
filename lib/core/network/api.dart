@@ -163,14 +163,24 @@ class Api {
   Future<void> completePasswordReset({
     required String accessToken,
     required String newPassword,
+    String? mfaCode,
   }) async {
+    // حساب عليه تحقق بخطوتين بيرفض الحفظ من جلسة aal1 (401 insufficient_aal).
+    // دى مش لينك منتهى: بنرفع الجلسة بكود الـ٦ أرقام الأول وبعدين نكتب كلمة السر.
+    var token = accessToken;
+    if (mfaCode != null) {
+      final factorId = await recoveryMfaFactor(accessToken);
+      if (factorId == null) throw ApiException('MFA_FAILED', 401);
+      token = await elevateRecoverySession(
+          accessToken: accessToken, factorId: factorId, code: mfaCode);
+    }
     http.Response r;
     try {
       r = await http.put(
         Uri.parse('$supaUrl/auth/v1/user'),
         headers: {
           'apikey': anonKey,
-          'authorization': 'Bearer $accessToken',
+          'authorization': 'Bearer $token',
           'content-type': 'application/json',
         },
         body: jsonEncode({'password': newPassword}),
@@ -178,9 +188,13 @@ class Api {
     } catch (_) {
       throw ApiException('network', 0);
     }
-    if (r.statusCode == 401 || r.statusCode == 403 || r.statusCode == 404) {
+    if (r.statusCode == 401 || r.statusCode == 403) {
+      // 401 هنا ليها معنيين مختلفين خالص: جلسة aal1 محتاجة كود، أو توكن بايظ.
+      if (_needsAal2(r.body)) throw ApiException('MFA_NEEDED', r.statusCode);
       throw ApiException('RESET_LINK_EXPIRED', r.statusCode);
     }
+    if (r.statusCode == 404) throw ApiException('RESET_LINK_EXPIRED', r.statusCode);
+    if (r.statusCode >= 500) throw ApiException('SERVER_ERROR', r.statusCode);
     if (r.statusCode >= 400) {
       var c = 'INVALID_REQUEST';
       try {
@@ -196,6 +210,109 @@ class Api {
     // Fresh login: picks up valid tokens even if the password change revoked
     // the recovery session, and re-checks admin rights like any login.
     await login(mail, newPassword);
+    // الكود اللى الأدمن كتبه لسه بيصلح للجلسة الجديدة، فبنكمّل بيه على طول
+    // بدل ما نطلب نفس الكود تانى. لو نافذته قفلت، بوابة التحقق هتطلبه من جديد
+    // وكلمة السر محفوظة خلاص.
+    if (mfaCode != null) {
+      try {
+        final f = await pendingMfaFactor();
+        if (f != null) await mfaVerify(f, mfaCode);
+      } on ApiException {
+        // مش مشكلة: الشاشة اللى بعد كده هى اللى بتطلب كود جديد.
+      }
+    }
+  }
+
+  /// هل 401 من حفظ كلمة السر معناها «محتاج جلسة aal2» مش «اللينك منتهى»؟
+  /// GoTrue بيرجّع `insufficient_aal` ورسالة فيها AAL2.
+  static bool _needsAal2(String body) {
+    final b = body.toLowerCase();
+    return b.contains('insufficient_aal') || b.contains('aal2') || b.contains('mfa');
+  }
+
+  /// العامل المفعّل على حساب صاحب لينك الاستعادة، بالـrecovery token نفسه
+  /// (مش جلسة التطبيق). null يعنى مفيش عامل مفعّل على الحساب.
+  Future<String?> recoveryMfaFactor(String accessToken) async {
+    http.Response r;
+    try {
+      r = await http.get(
+        Uri.parse('$supaUrl/auth/v1/user'),
+        headers: {
+          'apikey': anonKey,
+          'authorization': 'Bearer $accessToken',
+          'content-type': 'application/json',
+        },
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (r.statusCode >= 500) throw ApiException('SERVER_ERROR', r.statusCode);
+    if (r.statusCode != 200) return null;
+    try {
+      final j = jsonDecode(r.body);
+      final fs = j is Map ? j['factors'] : null;
+      if (fs is! List) return null;
+      for (final f in fs) {
+        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+          return f['id'] as String;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// بيرفع جلسة الاستعادة لـaal2 بكود الـ٦ أرقام ويرجّع الـaccess token الجديد.
+  /// مش بيلمس جلسة التطبيق: التوكنات دى بتاعة صاحب اللينك، مش بتاعة الجهاز.
+  Future<String> elevateRecoverySession({
+    required String accessToken,
+    required String factorId,
+    required String code,
+  }) async {
+    final h = {
+      'apikey': anonKey,
+      'authorization': 'Bearer $accessToken',
+      'content-type': 'application/json',
+    };
+    http.Response ch;
+    try {
+      ch = await http.post(
+        Uri.parse('$supaUrl/auth/v1/factors/$factorId/challenge'),
+        headers: h,
+        body: '{}',
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (ch.statusCode >= 500) throw ApiException('SERVER_ERROR', ch.statusCode);
+    if (ch.statusCode != 200) throw ApiException('MFA_FAILED', ch.statusCode);
+    String? cid;
+    try {
+      final j = jsonDecode(ch.body);
+      cid = j is Map ? j['id'] as String? : null;
+    } catch (_) {}
+    if (cid == null) throw ApiException('MFA_FAILED', ch.statusCode);
+    http.Response v;
+    try {
+      v = await http.post(
+        Uri.parse('$supaUrl/auth/v1/factors/$factorId/verify'),
+        headers: h,
+        body: jsonEncode({'challenge_id': cid, 'code': code.trim()}),
+      );
+    } catch (_) {
+      throw ApiException('network', 0);
+    }
+    if (v.statusCode == 400 || v.statusCode == 403 || v.statusCode == 422) {
+      throw ApiException('MFA_CODE_WRONG', v.statusCode);
+    }
+    if (v.statusCode >= 500) throw ApiException('SERVER_ERROR', v.statusCode);
+    if (v.statusCode != 200) throw ApiException('MFA_FAILED', v.statusCode);
+    String? t;
+    try {
+      final j = jsonDecode(v.body);
+      t = j is Map ? j['access_token'] as String? : null;
+    } catch (_) {}
+    if (t == null || t.isEmpty) throw ApiException('MFA_FAILED', v.statusCode);
+    return t;
   }
 
   /// هل الرد معناه «محتاج تحقق بخطوتين» مش «الجلسة بايظة»؟
@@ -273,27 +390,48 @@ class Api {
     }
   }
 
+  /// GET /auth/v1/user مع محاولة تانية واحدة بعد ٤٠٠ مللى.
+  ///
+  /// null معناها إن السيرفر رد فعلًا وقال مفيش جلسة (401/403) — يعنى «مفيش factor».
+  /// فشل الشبكة (استثناء أو 5xx) بعد المحاولتين بيرمى ApiException('network')
+  /// ومش بيلمس الجلسة: الأدمن مايتطردش عشان الشبكة قطعت.
+  Future<Map<String, dynamic>?> _userJson() async {
+    for (var attempt = 0;; attempt++) {
+      http.Response r;
+      try {
+        r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
+      } catch (_) {
+        if (attempt >= 1) throw ApiException('network', 0);
+        await Future.delayed(const Duration(milliseconds: 400));
+        continue;
+      }
+      if (r.statusCode == 200) {
+        try {
+          final j = jsonDecode(r.body);
+          return j is Map<String, dynamic> ? j : null;
+        } catch (_) {
+          return null;
+        }
+      }
+      if (r.statusCode == 401 || r.statusCode == 403) return null;
+      if (attempt >= 1) throw ApiException('network', r.statusCode);
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+  }
+
   /// The verified factor this account has, or null. Asked right after the
   /// password so the app knows whether to show the code screen.
   Future<String?> pendingMfaFactor() async {
     if (_token == null || assuranceLevel == 'aal2') return null;
-    http.Response r;
-    try {
-      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
-    } catch (_) {
-      return null;
-    }
-    if (r.statusCode != 200) return null;
-    try {
-      final j = jsonDecode(r.body);
-      final fs = j is Map ? j['factors'] : null;
-      if (fs is! List) return null;
-      for (final f in fs) {
-        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
-          return f['id'] as String;
-        }
+    final j = await _userJson();
+    if (j == null) return null;
+    final fs = j['factors'];
+    if (fs is! List) return null;
+    for (final f in fs) {
+      if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+        return f['id'] as String;
       }
-    } catch (_) {}
+    }
     return null;
   }
 
@@ -302,24 +440,16 @@ class Api {
   /// second enrolment the auth server would refuse.
   Future<({String id, String? name})?> verifiedFactor() async {
     if (_token == null) return null;
-    http.Response r;
-    try {
-      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
-    } catch (_) {
-      return null;
-    }
-    if (r.statusCode != 200) return null;
-    try {
-      final j = jsonDecode(r.body);
-      final fs = j is Map ? j['factors'] : null;
-      if (fs is! List) return null;
-      for (final f in fs) {
-        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
-          final n = f['friendly_name'];
-          return (id: f['id'] as String, name: n is String ? n : null);
-        }
+    final j = await _userJson();
+    if (j == null) return null;
+    final fs = j['factors'];
+    if (fs is! List) return null;
+    for (final f in fs) {
+      if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+        final n = f['friendly_name'];
+        return (id: f['id'] as String, name: n is String ? n : null);
       }
-    } catch (_) {}
+    }
     return null;
   }
 

@@ -1,7 +1,8 @@
 part of 'menu_page.dart';
 
-extension on _MenuPageState {
-  Future<void> _editCat([Map<String, dynamic>? c]) async {
+extension on _MenuView {
+  Future<void> _editCat(BuildContext context, [Map<String, dynamic>? c]) async {
+    final cubit = context.read<MenuCubit>();
     final name = TextEditingController(text: '${c?['name'] ?? ''}');
     final desc = TextEditingController(text: '${c?['description'] ?? ''}');
     final img = TextEditingController(text: '${c?['image_url'] ?? ''}');
@@ -19,7 +20,7 @@ extension on _MenuPageState {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kSectionName)),
                 TextField(controller: desc, decoration: const InputDecoration(labelText: kDescriptionOptional)),
-                ImageField(controller: img, restaurantId: _rid!, kind: 'categories'),
+                ImageField(controller: img, restaurantId: cubit.state.rid!, kind: 'categories'),
                 numField(sort, kSortHint),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -38,7 +39,7 @@ extension on _MenuPageState {
     );
     if (ok != true) return;
     if (name.text.trim().isEmpty) {
-      if (mounted) toast(context, kNameRequired, error: true);
+      if (context.mounted) toast(context, kNameRequired, error: true);
       return;
     }
     final body = {
@@ -48,23 +49,21 @@ extension on _MenuPageState {
       'sort_order': _int(sort.text) ?? 0,
       'is_active': active,
     };
-    _guard(() async {
-      if (c == null) {
-        await Api.i.create('categories', {'restaurant_id': _rid, ...body});
-      } else {
-        await Api.i.update('categories', c['id'] as String, body);
-      }
-    }, done: kSaved);
+    final res = await cubit.saveCategory(id: c?['id'] as String?, body: body);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
-  Future<void> _delCat(Map<String, dynamic> c) async {
+  Future<void> _delCat(BuildContext context, Map<String, dynamic> c) async {
     if (!await confirmDialog(context, 'مسح القسم "${c['name']}"؟ لازم يكون فاضي.', ok: kClear)) return;
-    _guard(() => Api.i.remove('categories', c['id'] as String), done: kDeleted);
+    if (!context.mounted) return;
+    final res = await context.read<MenuCubit>().deleteCategory(c['id'] as String);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
   // ---------- items ----------
-  Future<void> _editItem(Map<String, dynamic> cat, [Map<String, dynamic>? it]) async {
-    final d = _last!;
+  Future<void> _editItem(BuildContext context, Map<String, dynamic> cat, [Map<String, dynamic>? it]) async {
+    final cubit = context.read<MenuCubit>();
+    final d = cubit.state.data!;
     final name = TextEditingController(text: '${it?['name'] ?? ''}');
     final desc = TextEditingController(text: '${it?['description'] ?? ''}');
     final img = TextEditingController(text: '${it?['image_url'] ?? ''}');
@@ -77,17 +76,15 @@ extension on _MenuPageState {
     final before = <String>{};
     if (it != null && d.groups.isNotEmpty) {
       try {
-        final j = await Api.i.get('item-modifier-groups', query: {'menu_item_id': it['id'] as String});
-        for (final l in ((j as Map)['links'] as List)) {
-          before.add((l as Map)['modifier_group_id'] as String);
-        }
-        linked = {...before};
+        final b = await cubit.itemGroupLinks(it['id'] as String);
+        before.addAll(b);
+        linked = {...b};
       } catch (e) {
-        if (mounted) toast(context, errText(e), error: true);
+        if (context.mounted) toast(context, errText(e), error: true);
         return;
       }
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     final ok = await showDialogChecked(
       () {
         final p = num.tryParse(price.text.trim());
@@ -103,7 +100,7 @@ extension on _MenuPageState {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kItemName)),
                 TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: kDescriptionOptional)),
-                ImageField(controller: img, restaurantId: _rid!, kind: 'items'),
+                ImageField(controller: img, restaurantId: cubit.state.rid!, kind: 'items'),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
@@ -156,7 +153,7 @@ extension on _MenuPageState {
     if (ok != true) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || (mode == 'single' && (p == null || p < 0))) {
-      if (mounted) toast(context, kModNamePriceRequired, error: true);
+      if (context.mounted) toast(context, kModNamePriceRequired, error: true);
       return;
     }
     final body = {
@@ -168,28 +165,26 @@ extension on _MenuPageState {
       'sort_order': _int(sort.text) ?? 0,
       'is_available': avail,
     };
-    _guard(() async {
-      if (it == null) {
-        await Api.i.create('items', {'restaurant_id': _rid, 'category_id': cat['id'], ...body});
-      } else {
-        await Api.i.update('items', it['id'] as String, body);
-        for (final g in linked.difference(before)) {
-          await Api.i.post('item-modifier-groups', {'menu_item_id': it['id'], 'modifier_group_id': g});
-        }
-        for (final g in before.difference(linked)) {
-          await Api.i.del('item-modifier-groups', {'menu_item_id': it['id'], 'modifier_group_id': g});
-        }
-      }
-    }, done: kSaved);
+    final res = await cubit.saveItem(
+      id: it?['id'] as String?,
+      categoryId: cat['id'] as String,
+      body: body,
+      link: linked.difference(before),
+      unlink: before.difference(linked),
+    );
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
-  Future<void> _delItem(Map<String, dynamic> it) async {
+  Future<void> _delItem(BuildContext context, Map<String, dynamic> it) async {
     if (!await confirmDialog(context, 'مسح "${it['name']}"؟ لو فيه طلبات قديمة عليه، اقفله من زر "متاح" بدل المسح.', ok: kClear)) return;
-    _guard(() => Api.i.remove('items', it['id'] as String), done: kDeleted);
+    if (!context.mounted) return;
+    final res = await context.read<MenuCubit>().deleteItem(it['id'] as String);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
   // ---------- variants ----------
-  Future<void> _editVariant(Map<String, dynamic> it, [Map<String, dynamic>? v]) async {
+  Future<void> _editVariant(BuildContext context, Map<String, dynamic> it, [Map<String, dynamic>? v]) async {
+    final cubit = context.read<MenuCubit>();
     final name = TextEditingController(text: '${v?['variant_name'] ?? ''}');
     final price = TextEditingController(text: v == null ? '' : '${numOf(v['price'])}');
     final sort = TextEditingController(text: '${v?['sort_order'] ?? 0}');
@@ -204,22 +199,18 @@ extension on _MenuPageState {
     if (!ok) return;
     final p = num.tryParse(price.text.trim());
     if (name.text.trim().isEmpty || p == null || p < 0) {
-      if (mounted) toast(context, kModNamePriceRequired, error: true);
+      if (context.mounted) toast(context, kModNamePriceRequired, error: true);
       return;
     }
     final body = {'variant_name': name.text.trim(), 'price': p, 'sort_order': _int(sort.text) ?? 0};
-    _guard(() async {
-      if (v == null) {
-        await Api.i.create('variants',
-            {'restaurant_id': _rid, 'menu_item_id': it['id'], 'is_available': true, ...body});
-      } else {
-        await Api.i.update('variants', v['id'] as String, body);
-      }
-    }, done: kSaved);
+    final res = await cubit.saveVariant(id: v?['id'] as String?, itemId: it['id'] as String, body: body);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 
-  Future<void> _delVariant(Map<String, dynamic> v) async {
+  Future<void> _delVariant(BuildContext context, Map<String, dynamic> v) async {
     if (!await confirmDialog(context, 'مسح الحجم "${v['variant_name']}"؟', ok: kClear)) return;
-    _guard(() => Api.i.remove('variants', v['id'] as String), done: kDeleted);
+    if (!context.mounted) return;
+    final res = await context.read<MenuCubit>().deleteVariant(v['id'] as String);
+    if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
 }

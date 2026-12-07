@@ -1,15 +1,16 @@
 part of 'restaurant_form.dart';
 
-extension on _RestaurantFormState {
-  String _badgeAutoFg() {
+extension on _FormBodyState {
+  String _badgeAutoFg(RestaurantFormState s) {
     final hex = _bColor.text.trim();
     final ok = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex);
-    final base = Color(int.parse('FF${(ok ? hex : _RestaurantFormState._defaultBadgeHex).substring(1)}', radix: 16));
-    final al = _bOpacity / 100;
+    final base = Color(int.parse('FF${(ok ? hex : defaultBadgeHex).substring(1)}', radix: 16));
+    final al = s.badgeOpacity / 100;
     double mix(double c) => c * 255 * al + 255 * (1 - al);
     final lum = (mix(base.r) * 299 + mix(base.g) * 587 + mix(base.b) * 114) / 1000;
     return lum > 160 ? '#222222' : '#FFFFFF';
   }
+
   /// سطر "؟ توضيح" صغير: الشرح الكامل بيفتح في تول تب عند الضغط (قاعدة التول تب)
   Widget _h(String t) => Padding(
         padding: const EdgeInsets.only(top: 3, bottom: 12),
@@ -20,7 +21,7 @@ extension on _RestaurantFormState {
       );
 
   Widget _f(String l, TextEditingController c, String help,
-      {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
+          {bool ltr = false, TextInputType? kb, int? maxLength, String? hint, ValueChanged<String>? onChanged}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 18),
         child: TextField(
@@ -50,7 +51,7 @@ extension on _RestaurantFormState {
           textAlign: TextAlign.right,
           onTap: () async {
             final n = await _pickDT(v);
-            if (n != null) _setState(() => set(n));
+            if (n != null) set(n);
           },
           decoration: InputDecoration(
               label: fieldLabel(l, help),
@@ -60,10 +61,7 @@ extension on _RestaurantFormState {
               floatingLabelBehavior: FloatingLabelBehavior.always,
               prefixIcon: v == null
                   ? const Icon(Icons.event_outlined)
-                  : IconButton(
-                      icon: const Icon(Icons.close),
-                      tooltip: kClear,
-                      onPressed: () => _setState(() => set(null))),
+                  : IconButton(icon: const Icon(Icons.close), tooltip: kClear, onPressed: () => set(null)),
               border: const OutlineInputBorder()),
         ),
       );
@@ -72,10 +70,7 @@ extension on _RestaurantFormState {
   Widget _sub(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
-          Container(
-              width: 4,
-              height: 15,
-              decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(2))),
+          Container(width: 4, height: 15, decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 8),
           Text(t, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
         ]),
@@ -89,21 +84,21 @@ extension on _RestaurantFormState {
         ]),
       );
 
-  Widget _badgePreview() {
+  Widget _badgePreview(RestaurantFormState s) {
     final now = DateTime.now();
     String st;
     Color sc;
-    if (!_bOn) {
+    if (!s.badgeOn) {
       st = kBadgeStopped;
       sc = Colors.grey.shade700;
-    } else if (_bStart != null && _bStart!.isAfter(now)) {
-      st = 'لسه ما بدأتش، هتظهر ${_fmt(_bStart)}';
+    } else if (s.badgeStart != null && s.badgeStart!.isAfter(now)) {
+      st = 'لسه ما بدأتش، هتظهر ${_fmt(s.badgeStart)}';
       sc = Colors.orange.shade800;
-    } else if (_bEnd != null && !_bEnd!.isAfter(now)) {
+    } else if (s.badgeEnd != null && !s.badgeEnd!.isAfter(now)) {
       st = kEndedNotVisible;
       sc = Colors.red.shade800;
     } else {
-      st = _bEnd == null ? kActiveNoEnd : 'شغالة دلوقتي وتنتهي ${_fmt(_bEnd)}';
+      st = s.badgeEnd == null ? kActiveNoEnd : 'شغالة دلوقتي وتنتهي ${_fmt(s.badgeEnd)}';
       sc = Colors.green.shade800;
     }
     return Padding(

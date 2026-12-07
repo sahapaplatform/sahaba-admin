@@ -1063,6 +1063,7 @@ const kConfirmAndEnable = 'تأكيد وتفعيل';
 const kPasswordMin12 = 'كلمة السر لازم تكون 12 حرف على الأقل';
 const kPasswordMismatch = 'كلمتا السر مش متطابقتين';
 const kResetPasswordTitle = 'إعادة تعيين كلمة السر';
+const kResetMfaWhy = 'الحساب عليه تحقق بخطوتين، فمحتاجين الكود من تطبيق المصادقة قبل ما نحفظ كلمة السر الجديدة.';
 const kNewPasswordHint = 'اكتب كلمة سر جديدة للوحة التحكم';
 const kNewPassword = 'كلمة السر الجديدة';
 const kConfirmPassword = 'تأكيد كلمة السر';
@@ -1116,3 +1117,26 @@ const kDayOffTodaySuffix = ' (إجازة النهاردة)';
 
 // ===== app =====
 const kExpiredLinkHint = 'اللينك ده منتهي أو اتستخدم قبل كده. اطلب لينك جديد من «نسيت كلمة السر؟» تحت.';
+
+// ---- مناطق التشغيل (٧ ديسمبر ٢٠٢٦): تغطية المنصة كلها كمضلعات ----
+const kNavZones = 'مناطق التشغيل';
+const kZonesTip = 'المنطقة اللي بتتقفل، العميل اللي جواها مش هيقدر يطلب وبيشوف رسالة إننا مش بنوصّل منطقته لسه. '
+    'المناطق دي بتاعة سحابة كلها، مش متجر بعينه: مدى توصيل كل متجر ورسومه زي ما هم.';
+const kZonesEmpty = 'مفيش مناطق لسه. اعمل منطقة وحدد كورنرزها على الخريطة.';
+const kZoneNew = 'منطقة جديدة';
+const kZoneEdit = 'تعديل المنطقة';
+const kZoneName = 'اسم المنطقة';
+const kZoneTapHint = 'اضغط على الخريطة عشان تحط كورنر. ٣ كورنرز على الأقل، وبترتيب حوالين الشكل.';
+const kZoneCorners = 'كورنر';
+const kZoneOpenLabel = 'مفتوحة';
+const kZoneClosedLabel = 'مقفولة';
+const kZoneSwitchHint = 'المقفولة بتعتبر العميل اللي جواها بره التغطية لحد ما تفتحها.';
+const kZoneUndo = 'امسح آخر كورنر';
+const kZoneClearAll = 'امسح الكل';
+const kZoneNeed3 = 'محتاج ٣ كورنرز على الأقل عشان المنطقة تتقفل';
+const kZoneNameRequired = 'اكتب اسم للمنطقة';
+const kZoneOpened = 'المنطقة اتفتحت';
+const kZoneClosedMsg = 'المنطقة اتقفلت';
+const kZoneDelete = 'مسح منطقة';
+const kZoneDeleteBody = 'المسح بيرجّع كل العملاء اللي جواها لبره التغطية فوراً. الطلبات اللي اتعملت خلاص مابتتأثرش.';
+const kZoneDeleted = 'المنطقة اتمسحت';

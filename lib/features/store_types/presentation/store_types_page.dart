@@ -1,9 +1,11 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
+
 import '../../../core/core.dart';
-import '../../../core/utils/compress.dart';
-import '../../../core/widgets/forms.dart';
+import '../domain/store_types_repo.dart';
+import '../state/store_type_form_cubit.dart';
+import '../state/store_types_cubit.dart';
 
 part 'store_types_edit.dart';
 
@@ -12,192 +14,203 @@ part 'store_types_edit.dart';
 /// وكل تصنيف فرعي (برجر، بيتزا...) بيتبع تصنيف رئيسي واحد من شاشة التصنيفات الفرعية.
 /// الشريط في الرئيسية عند العميل بيظهر لما يبقى فيه أكتر من تصنيف مفعّل،
 /// وطول ما المفعّل هو "مطاعم" بس مفيش أي تغيير ظاهر للعميل.
-class StoreTypesPage extends StatefulWidget {
-  const StoreTypesPage({super.key});
+/// الويدجت بيرسم StoreTypesState بس، والنداءات كلها فى StoreTypesCubit.
+class StoreTypesPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final StoreTypesRepo? repo;
+  const StoreTypesPage({super.key, this.repo});
+
   @override
-  State<StoreTypesPage> createState() => _StoreTypesPageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => StoreTypesCubit(repo: repo),
+    child: const _StoreTypesView(),
+  );
 }
 
-class _StoreTypesPageState extends State<StoreTypesPage> {
-  Future<List<Map<String, dynamic>>>? _f;
-  Map<String, int> _restCounts = {};
-  Map<String, int> _catCounts = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  void _load() {
-    setState(() {
-      _f = Api.i.list('store-types');
-    });
-    Api.i.list('restaurants').then((rows) {
-      final m = <String, int>{};
-      for (final r in rows) {
-        final k = '${r['store_type_id'] ?? ''}';
-        if (k.isEmpty) continue;
-        m[k] = (m[k] ?? 0) + 1;
-      }
-      if (mounted) setState(() => _restCounts = m);
-    }).catchError((_) {});
-    Api.i.list('food-categories').then((rows) {
-      final m = <String, int>{};
-      for (final c in rows) {
-        final k = '${c['store_type_id'] ?? ''}';
-        if (k.isEmpty) continue;
-        m[k] = (m[k] ?? 0) + 1;
-      }
-      if (mounted) setState(() => _catCounts = m);
-    }).catchError((_) {});
-  }
-
-  Future<bool> _guard(Future<void> Function() fn, {String? done}) async {
-    try {
-      await fn();
-      if (done != null && mounted) toast(context, done);
-      Api.i.clearCache();
-      _load();
-      return true;
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-      return false;
-    }
-  }
-
-  Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
-    final url = '${t['image_url'] ?? ''}';
-    final name = '${t['name_ar'] ?? t['name_en'] ?? ''}';
-    final color = hexColor('${t['color'] ?? ''}');
-    if (url.startsWith('http')) {
-      return CircleAvatar(
-          radius: r,
-          backgroundImage: NetworkImage(url),
-          onBackgroundImageError: (_, __) {},
-          backgroundColor: Colors.grey.shade200);
-    }
+Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
+  final url = '${t['image_url'] ?? ''}';
+  final name = '${t['name_ar'] ?? t['name_en'] ?? ''}';
+  final color = hexColor('${t['color'] ?? ''}');
+  if (url.startsWith('http')) {
     return CircleAvatar(
       radius: r,
-      backgroundColor: color ?? kBrandSoft,
-      child: Text(name.isEmpty ? kQuestionMark : name.substring(0, 1),
-          style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: r * .8,
-              color: color == null ? kBrand : Colors.white)),
+      backgroundImage: NetworkImage(url),
+      onBackgroundImageError: (_, __) {},
+      backgroundColor: Colors.grey.shade200,
     );
   }
+  return CircleAvatar(
+    radius: r,
+    backgroundColor: color ?? kBrandSoft,
+    child: Text(
+      name.isEmpty ? kQuestionMark : name.substring(0, 1),
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: r * .8,
+        color: color == null ? kBrand : Colors.white,
+      ),
+    ),
+  );
+}
 
-  static Color? hexColor(String s) {
-    if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(s)) return null;
-    return Color(int.parse('FF${s.substring(1)}', radix: 16));
-  }
+Color? hexColor(String s) {
+  if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(s)) return null;
+  return Color(int.parse('FF${s.substring(1)}', radix: 16));
+}
 
-  /// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
-  static Widget _h(String t) => Padding(
-        padding: const EdgeInsets.only(top: 3, bottom: 10),
-        child: Text(t, style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700)),
-      );
+/// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
+Widget _h(String t) => Padding(
+  padding: const EdgeInsets.only(top: 3, bottom: 10),
+  child: Text(
+    t,
+    style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700),
+  ),
+);
 
-  /// أسماء الأنواع المفعّلة دلوقتي (بترتيب الشاشة) — الشرح فوق بيتكتب من البيانات مش ثابت.
-  String _activeNames(List<Map<String, dynamic>> list) {
-    final on = [
-      for (final t in list)
-        if (t['is_active'] == true) '${t['name_ar'] ?? t['name_en'] ?? ''}'
-    ];
-    return on.isEmpty ? kStoreTypesNoneEnabled : on.join(kCommaSeparator);
-  }
+class _StoreTypesView extends StatelessWidget {
+  const _StoreTypesView();
 
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    _load();
+  Future<void> _reload(BuildContext context) async {
+    final cubit = context.read<StoreTypesCubit>();
+    cubit.reload();
+    final f = cubit.state.future;
+    if (f == null) return;
     try {
-      await _f;
+      await f;
     } catch (_) {}
   }
 
-  Future<void> _confirmDelete(Map<String, dynamic> t) async {
-    final n = _restCounts['${t['id']}'] ?? 0;
-    final k = _catCounts['${t['id']}'] ?? 0;
+  Future<void> _confirmDelete(
+    BuildContext context,
+    Map<String, dynamic> t,
+  ) async {
+    final s = context.read<StoreTypesCubit>().state;
+    final n = s.restCounts['${t['id']}'] ?? 0;
+    final k = s.catCounts['${t['id']}'] ?? 0;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('مسح تصنيف رئيسي "${t['name_ar']}"؟'),
-        content: Text(n > 0 || k > 0
-            ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
-            : kStoreTypeDeleteConfirm),
+        content: Text(
+          n > 0 || k > 0
+              ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
+              : kStoreTypeDeleteConfirm,
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(kAuditActionCancel),
+          ),
           if (n == 0 && k == 0)
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kDeleteIt)),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text(kDeleteIt),
+            ),
         ],
       ),
     );
-    if (ok == true) {
-      await _guard(() => Api.i.remove('store-types', t['id'] as String), done: kDeleted);
-    }
+    if (ok != true || !context.mounted) return;
+    final res = await context.read<StoreTypesCubit>().remove(t);
+    if (context.mounted) toast(context, res.$1, error: res.$2);
   }
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<StoreTypesCubit>();
     return PullToRefresh(
-      onRefresh: _reload,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader(kNavStoreTypes, actions: [
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text(kAuditEntityStoreType)),
-        ]),
-        Expanded(
-          child: Loader<List<Map<String, dynamic>>>(
-            future: _f,
-            onRetry: _load,
-            builder: (list) {
-              if (list.isEmpty) return emptyPage(kStoreTypesEmpty);
-              return ListView(padding: pagePad(context), children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                      kStoreTypesIntroTip +
-                      'المفعّل دلوقتي: ${_activeNames(list)}.',
-                      style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
-                ),
-                for (final t in list)
-                  Card(
-                    child: ResTile(
-                      leading: _avatar(t),
-                      title: Text('${t['name_ar'] ?? t['name_en'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(
-                        [
-                          if ('${t['name_en'] ?? ''}'.isNotEmpty) '${t['name_en']}',
-                          'ترتيب ${t['sort_order'] ?? 0}',
-                          '${_restCounts['${t['id']}'] ?? 0} متجر',
-                          '${_catCounts['${t['id']}'] ?? 0} تصنيف',
-                          if (t['is_active'] != true) kDisabled,
-                        ].join('  •  '),
-                      ),
-                      actions: [
-                        Switch(
-                          value: t['is_active'] == true,
-                          onChanged: (v) =>
-                              _guard(() => Api.i.update('store-types', t['id'] as String, {'is_active': v}),
-                                  done: v ? kActivated : kDeactivated),
-                        ),
-                        IconButton(
-                            onPressed: () => _edit(t),
-                            icon: const Icon(Icons.edit_outlined),
-                            tooltip: kEdit),
-                        IconButton(
-                            onPressed: () => _confirmDelete(t),
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: kClear),
-                      ],
-                    ),
-                  ),
-              ]);
-            },
+      onRefresh: () => _reload(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeader(
+            kNavStoreTypes,
+            actions: [
+              IconButton(
+                onPressed: cubit.reload,
+                icon: const Icon(Icons.refresh),
+                tooltip: kRefresh,
+              ),
+              FilledButton.icon(
+                onPressed: () => showStoreTypeEditor(context),
+                icon: const Icon(Icons.add),
+                label: const Text(kAuditEntityStoreType),
+              ),
+            ],
           ),
-        ),
-      ]),
+          Expanded(
+            child: BlocBuilder<StoreTypesCubit, StoreTypesState>(
+              builder: (context, s) => Loader<List<Map<String, dynamic>>>(
+                future: s.future,
+                onRetry: cubit.reload,
+                builder: (list) {
+                  if (list.isEmpty) return emptyPage(kStoreTypesEmpty);
+                  return ListView(
+                    padding: pagePad(context),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          kStoreTypesIntroTip +
+                              'المفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ),
+                      for (final t in list)
+                        Card(
+                          child: ResTile(
+                            leading: _avatar(t),
+                            title: Text(
+                              '${t['name_ar'] ?? t['name_en'] ?? ''}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(
+                              [
+                                if ('${t['name_en'] ?? ''}'.isNotEmpty)
+                                  '${t['name_en']}',
+                                'ترتيب ${t['sort_order'] ?? 0}',
+                                '${s.restCounts['${t['id']}'] ?? 0} متجر',
+                                '${s.catCounts['${t['id']}'] ?? 0} تصنيف',
+                                if (t['is_active'] != true) kDisabled,
+                              ].join('  •  '),
+                            ),
+                            actions: [
+                              Switch(
+                                value: t['is_active'] == true,
+                                onChanged: (v) async {
+                                  final res = await cubit.setActive(t, v);
+                                  if (res.$1.isEmpty || !context.mounted)
+                                    return;
+                                  toast(context, res.$1, error: res.$2);
+                                },
+                              ),
+                              IconButton(
+                                onPressed: () =>
+                                    showStoreTypeEditor(context, type: t),
+                                icon: const Icon(Icons.edit_outlined),
+                                tooltip: kEdit,
+                              ),
+                              IconButton(
+                                onPressed: () => _confirmDelete(context, t),
+                                icon: const Icon(Icons.delete_outline),
+                                tooltip: kClear,
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
