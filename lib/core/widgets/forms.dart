@@ -4,11 +4,9 @@ import '../network/api.dart';
 import '../utils/compress.dart';
 import '../core.dart';
 import '../constants/app_strings.dart';
+import 'pending_image.dart';
 
-/// Holds an image picked before the owning record exists (new restaurant).
-class PendingImage {
-  PreparedImage? image;
-}
+
 
 /// Image picker with upload (gallery, camera or computer) and a preview. No manual URLs.
 class ImageField extends StatefulWidget {
@@ -145,3 +143,4 @@ Future<bool> showForm(BuildContext context, String title, List<Widget> children,
   );
   return r == true;
 }
+export 'pending_image.dart';

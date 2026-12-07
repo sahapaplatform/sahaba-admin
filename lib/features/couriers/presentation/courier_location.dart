@@ -3,12 +3,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../../core/theme/app_colors.dart';
+import 'location_dialog.dart';
 
 /// نافذة "مكان المندوب" (للأدمن بس): آخر موقع معروف على الخريطة + المسافة من المتجر ومن العميل
 /// + مكانه لحظة الاستلام والتسليم. الداتا: GET admin/orders/:id/courier-location.
 /// مش بتظهر لا للعميل ولا للمتجر، ومفيش تتبع مباشر: التطبيق بيبعت الموقع كل كام ثانية (إعداد) وهو معاه طلب بس.
 Future<void> showCourierLocation(BuildContext context, String orderId) {
-  return showDialog<void>(context: context, builder: (_) => _LocationDialog(orderId));
+  return showDialog<void>(context: context, builder: (_) => LocationDialog(orderId));
 }
 String _dist(dynamic m) {
   if (m == null) return kUnknown;
@@ -16,26 +17,9 @@ String _dist(dynamic m) {
   return v >= 1000 ? '${(v / 1000).toStringAsFixed(1)} كم' : '$v م';
 }
 
-class _LocationDialog extends StatefulWidget {
-  final String orderId;
-  const _LocationDialog(this.orderId);
-  @override
-  State<_LocationDialog> createState() => _LocationDialogState();
-}
 
-class _LocationDialogState extends State<_LocationDialog> {
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(kCourierLocation),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(child: CourierLocationPanel(widget.orderId)),
-      ),
-      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
-    );
-  }
-}
+
+
 
 /// نفس محتوى «مكان المندوب» لكن من غير نافذة: بيتحط جوه شاشة الطلب نفسها،
 /// عشان مايبقاش فيه نافذة فوق نافذة.

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import 'pay_row.dart';
 
 /// شاشة "أجر المندوب": أجر كل طلب من ٤ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
 /// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل.
@@ -11,33 +12,12 @@ class CourierPayPage extends StatefulWidget {
   State<CourierPayPage> createState() => _CourierPayPageState();
 }
 
-class _PayRow {
-  int? govId; // null = الافتراضي
-  bool saved;
-  final pk = TextEditingController();
-  final pf = TextEditingController();
-  final dk = TextEditingController();
-  final df = TextEditingController();
-  _PayRow({this.govId, this.saved = false});
-  void dispose() {
-    pk.dispose();
-    pf.dispose();
-    dk.dispose();
-    df.dispose();
-  }
 
-  void fill(Map v) {
-    pk.text = '${v['per_km_pickup'] ?? ''}';
-    pf.text = '${v['pickup_fee'] ?? ''}';
-    dk.text = '${v['per_km_delivery'] ?? ''}';
-    df.text = '${v['delivery_fee'] ?? ''}';
-  }
-}
 
 class _CourierPayPageState extends State<CourierPayPage> {
   Future<void>? _f;
-  final _def = _PayRow(saved: true);
-  final List<_PayRow> _rows = [];
+  final _def = PayRow(saved: true);
+  final List<PayRow> _rows = [];
   List<Map<String, dynamic>> _govs = [];
   bool _busy = false;
 
@@ -77,14 +57,14 @@ class _CourierPayPageState extends State<CourierPayPage> {
       if (key == 'default') {
         _def.fill(v);
       } else if (int.tryParse(key) != null) {
-        _rows.add(_PayRow(govId: int.parse(key), saved: true)..fill(v));
+        _rows.add(PayRow(govId: int.parse(key), saved: true)..fill(v));
       }
     }
   }
 
   static bool _ok(String t) => t.trim().isNotEmpty && num.tryParse(t.trim()) != null && num.parse(t.trim()) >= 0;
 
-  Future<void> _save(_PayRow r) async {
+  Future<void> _save(PayRow r) async {
     if (_busy) return;
     if (![r.pk, r.pf, r.dk, r.df].every((c) => _ok(c.text))) {
       toast(context, kCourierPayNumbersInvalid, error: true);
@@ -114,7 +94,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
     }
   }
 
-  Future<void> _remove(_PayRow r) async {
+  Future<void> _remove(PayRow r) async {
     if (r.saved && r.govId != null) {
       if (!await confirmDialog(context, kGovernoratePayDeleteConfirm, ok: kClear)) return;
       try {
@@ -130,14 +110,14 @@ class _CourierPayPageState extends State<CourierPayPage> {
     });
   }
 
-  Widget _fields(_PayRow r) => Wrap(spacing: 10, runSpacing: 6, children: [
+  Widget _fields(PayRow r) => Wrap(spacing: 10, runSpacing: 6, children: [
         SizedBox(width: 190, child: numField(r.pk, kCourierToStoreKm, tip: kCourierToStoreKmTip)),
         SizedBox(width: 150, child: numField(r.pf, kPickupFee, tip: kPickupFeeTip)),
         SizedBox(width: 190, child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip)),
         SizedBox(width: 150, child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip)),
       ]);
 
-  Widget _card(String title, Widget head, _PayRow r, {String? help, bool canRemove = false}) => Card(
+  Widget _card(String title, Widget head, PayRow r, {String? help, bool canRemove = false}) => Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -161,7 +141,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
         ),
       );
 
-  Widget _govCard(_PayRow r) {
+  Widget _govCard(PayRow r) {
     final taken = _rows.where((x) => x != r && x.govId != null).map((x) => x.govId).toSet();
     final items = _govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
     return _card(
@@ -203,7 +183,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
-                  onPressed: () => setState(() => _rows.add(_PayRow())),
+                  onPressed: () => setState(() => _rows.add(PayRow())),
                   icon: const Icon(Icons.add),
                   label: const Text(kCourierCustomGovernoratePay),
                 ),

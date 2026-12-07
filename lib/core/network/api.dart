@@ -4,21 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config.dart';
 import '../constants/api_errors.dart';
 import '../constants/app_strings.dart';
+import 'api_exception.dart';
 
-class ApiException implements Exception {
-  final String code;
-  final int status;
 
-  /// Seconds the server asked us to wait before another try, when it said so.
-  final int? waitSeconds;
-  ApiException(this.code, this.status, {this.waitSeconds});
-  String get message {
-    if (code == 'RATE_LIMITED' && waitSeconds != null) return rateLimitText(waitSeconds!);
-    return kApiErrorsAr[code] ?? 'خطأ: $code';
-  }
-  @override
-  String toString() => message;
-}
 
 /// The "you can only request this after N seconds" wait Supabase sends with a
 /// 429, read from the body so the screen can name the exact time to wait.
@@ -582,3 +570,4 @@ class Api {
     return j['public_url'] as String;
   }
 }
+export 'api_exception.dart';
