@@ -2,6 +2,8 @@ import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMat
 import 'package:material_ui/material_ui.dart';
 import '../core/core.dart';
 import '../features/auth/presentation/login_page.dart';
+import '../features/auth/presentation/mfa_code_page.dart';
+import '../features/auth/presentation/mfa_enroll_page.dart';
 import '../features/auth/presentation/reset_password_page.dart';
 import '../features/shell/presentation/shell.dart';
 import 'theme.dart';
@@ -17,7 +19,13 @@ class AdminApp extends StatefulWidget {
 }
 
 class _AdminAppState extends State<AdminApp> {
+  final _nav = GlobalKey<NavigatorState>();
   bool _in = false;
+
+  /// بوابة واحدة للتحقق بخطوتين: بتتفتح مرة واحدة مهما كترت النداءات اللى
+  /// ردّت MFA_REQUIRED، والشل بيتعاد بناؤه بعد نجاحها.
+  bool _mfaGate = false;
+  Key _shellKey = UniqueKey();
   Map<String, String>? _recovery;
   String? _notice;
 
@@ -37,17 +45,52 @@ class _AdminAppState extends State<AdminApp> {
         _notice = kSessionExpired;
       });
     };
+    Api.onMfaRequired = _openMfaGate;
   }
 
   @override
   void dispose() {
     Api.onSessionExpired = null;
+    Api.onMfaRequired = null;
     super.dispose();
+  }
+
+  /// أى نداء أدمن بيرد 401 MFA_REQUIRED بيعدّى من هنا: بنفتح شاشة الكود لو
+  /// فيه عامل مفعّل، أو شاشة التفعيل لو مفيش، وبعد النجاح بنعيد فحص الحقوق
+  /// ونعيد بناء الشل بداتا جديدة. مفيش sign-out فى المسار ده.
+  Future<void> _openMfaGate() async {
+    if (_mfaGate) return;
+    _mfaGate = true;
+    try {
+      final nav = _nav.currentState;
+      if (nav == null) return;
+      String? factor;
+      try {
+        factor = await Api.i.pendingMfaFactor();
+      } on ApiException catch (e) {
+        if (mounted) setState(() => _notice = errText(e));
+        return;
+      }
+      if (!mounted) return;
+      final id = factor;
+      final ok = await nav.push<bool>(MaterialPageRoute(
+        builder: (_) => id != null ? MfaCodePage(factorId: id) : const MfaEnrollPage(),
+      ));
+      if (ok != true) return;
+      await Api.i.verifyAdmin();
+      if (!mounted) return;
+      setState(() => _shellKey = UniqueKey());
+    } catch (_) {
+      // لو فضل مرفوض، الشاشة اللى فشلت بتبقى لسه بتعرض خطأها وزر المحاولة.
+    } finally {
+      _mfaGate = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _nav,
       title: kAppName,
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
@@ -71,7 +114,7 @@ class _AdminAppState extends State<AdminApp> {
               onCancel: () => setState(() => _recovery = null),
             )
           : _in
-              ? Shell(onLogout: () async {
+              ? Shell(key: _shellKey, onLogout: () async {
                   await Api.i.logout();
                   setState(() => _in = false);
                 })
