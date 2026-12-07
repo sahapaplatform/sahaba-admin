@@ -66,6 +66,23 @@ class _FormBodyState extends State<_FormBody> {
   final _logoPend = PendingImage();
   final _coverPend = PendingImage();
 
+  /// أخطاء الحقول من آخر محاولة حفظ: مفتاح الحقل ← الرسالة (الشاشة بتعلّم الحقل نفسه).
+  final Map<String, String> _fieldErrors = {};
+  final _gName = GlobalKey();
+  final _gGov = GlobalKey();
+  final _gType = GlobalKey();
+
+  GlobalKey? _keyOf(String f) => switch (f) {
+        'name' => _gName,
+        'gov' => _gGov,
+        'storeType' => _gType,
+        _ => null,
+      };
+
+  void _clearField(String f) {
+    if (_fieldErrors.remove(f) != null) _bump();
+  }
+
   /// بديل setState القديم: أي تغيير فى نص كونترولر بيزوّد الرقم فيعيد الرسم.
   final _tick = ValueNotifier<int>(0);
 
@@ -156,7 +173,8 @@ class _FormBodyState extends State<_FormBody> {
               padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Section(kBasicsSection, Icons.storefront_outlined, [
-                  _f(kStoreNameLabel, _name, kStoreNameTip),
+                  _f(kStoreNameLabel, _name, kStoreNameTip,
+                      key: _gName, error: _fieldErrors['name'], onChanged: (_) => _clearField('name')),
                   _f(kBranch, _branch, kStoreBranchTip, hint: kExampleBranch, maxLength: 60),
                   _f(kPhone, _phone, kStorePhoneTip, ltr: true, kb: TextInputType.phone),
                 ], step: 1, hint: kStoreBasicsTip, open: s.isOpen(kBasicsSection), onToggle: () => c.toggleSection(kBasicsSection)),
@@ -164,7 +182,9 @@ class _FormBodyState extends State<_FormBody> {
                 _Section(kTaxonomySection, Icons.category_outlined, [
                   DropdownButtonFormField<String>(
                     initialValue: s.types.any((t) => '${t['id']}' == s.storeTypeId) ? s.storeTypeId : null,
-                    decoration: const InputDecoration(labelText: kStoreTypeLabel),
+                    key: _gType,
+                    decoration: InputDecoration(
+                        labelText: kStoreTypeLabel, errorText: _fieldErrors['storeType']),
                     items: [
                       for (final t in s.types)
                         DropdownMenuItem(
@@ -204,7 +224,9 @@ class _FormBodyState extends State<_FormBody> {
                     ),
                 ], step: 3, hint: kStoreCategoriesTip, open: s.isOpen(kTaxonomySection, collapsed: !isNew), onToggle: () => c.toggleSection(kTaxonomySection, collapsed: !isNew)),
                 _Section(kStoreLocation, Icons.place_outlined, [
-                  _f(kGovernorateLabel, _gov, kGovernorateWriteTip, hint: kExampleAlexandria, maxLength: 80),
+                  _f(kGovernorateLabel, _gov, kGovernorateWriteTip,
+                      hint: kExampleAlexandria, maxLength: 80,
+                      key: _gGov, error: _fieldErrors['gov'], onChanged: (_) => _clearField('gov')),
                   _f(kArea, _area, kStoreAreaTip, hint: kExampleSmouha, maxLength: 80),
                   _f(kAddressDetails, _addr, kStoreAddressTip),
                   const Padding(

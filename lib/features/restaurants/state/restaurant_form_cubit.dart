@@ -43,8 +43,19 @@ class RestaurantFormDraft {
 class SaveResult {
   final String? error;
   final List<String> warnings;
-  const SaveResult.ok([this.warnings = const []]) : error = null;
-  const SaveResult.fail(this.error) : warnings = const [];
+  /// أخطاء مربوطة بحقل معيّن (مفتاح الحقل ← الرسالة) عشان الشاشة تعلّم الحقل نفسه.
+  /// `error` بيفضل أول رسالة بنفس ترتيب التحقق القديم، فالنص اللي بيتعرض ما اتغيرش.
+  final Map<String, String> fields;
+  const SaveResult.ok([this.warnings = const []])
+      : error = null,
+        fields = const {};
+  const SaveResult.fail(this.error)
+      : warnings = const [],
+        fields = const {};
+  SaveResult.fields(Map<String, String> f)
+      : error = f.isEmpty ? null : f.values.first,
+        warnings = const [],
+        fields = Map.unmodifiable(f);
   bool get ok => error == null;
 }
 
@@ -288,6 +299,12 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     emit(state.copyWith(catSel: next));
   }
 
+  /// بيفتح القسم من غير ما يقلبه: الشاشة بتحتاجه لما حقل جوه قسم مقفول يطلع ناقص.
+  void openSection(String title) {
+    if (state.isOpen(title, collapsed: true)) return;
+    emit(state.copyWith(openSections: {...state.openSections, title}..remove('!$title')));
+  }
+
   void toggleSection(String title, {bool collapsed = false}) {
     final open = {...state.openSections};
     final isOpen = open.contains(title) || (!collapsed && !open.contains('!$title'));
@@ -350,9 +367,13 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     PendingImage? logoPend,
     PendingImage? coverPend,
   }) async {
-    if (d.name.trim().isEmpty) return const SaveResult.fail(kStoreNameEmpty);
-    if (d.gov.trim().isEmpty) return const SaveResult.fail(kGovernorateEmpty);
-    if (state.types.isNotEmpty && state.storeTypeId == null) return const SaveResult.fail(kPickStoreType);
+    // أول تلات حقول إلزامية بتتجمّع مع بعض عشان الشاشة تعلّم كل اللي ناقص مرة واحدة،
+    // والرسالة المعروضة تفضل أول واحدة بنفس الترتيب القديم.
+    final missing = <String, String>{};
+    if (d.name.trim().isEmpty) missing['name'] = kStoreNameEmpty;
+    if (d.gov.trim().isEmpty) missing['gov'] = kGovernorateEmpty;
+    if (state.types.isNotEmpty && state.storeTypeId == null) missing['storeType'] = kPickStoreType;
+    if (missing.isNotEmpty) return SaveResult.fields(missing);
     final tMin = int.tryParse(d.dtMin.trim());
     final tMax = int.tryParse(d.dtMax.trim());
     if ((d.dtMin.trim().isNotEmpty && tMin == null) ||
