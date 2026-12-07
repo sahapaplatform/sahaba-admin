@@ -94,6 +94,8 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text(kFinNoEditor), findsNWidgets(5));
+    // مفيش أي أيقونة تعديل جنب أي صف — الشاشة قراءة بس
+    expect(find.byIcon(AppIcons.edit), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -101,16 +103,16 @@ void main() {
     final repo = FakeFinancialSettingsRepo(buildFinancialSettings(_vals, _govs));
     await _open(tester, repo);
 
-    // مجموعة «رسوم العميل» عنوانها هو نفس اسم الشاشة المالكة، فالزرار «تعديل» بس.
-    await tester.tap(find.text(kEdit).first);
+    // مجموعة «رسوم العميل» عنوانها هو نفس اسم الشاشة المالكة، فالزرار «روح للتعديل» بس.
+    await tester.tap(find.text(kFinGoEdit).first);
     await tester.pump();
     expect(opened, ['settings']);
 
-    await tester.tap(find.text('$kEdit · $kNavCustomerDelivery').first);
+    await tester.tap(find.text('$kFinGoEdit · $kNavCustomerDelivery').first);
     await tester.pump();
     expect(opened, ['settings', 'customer-delivery']);
 
-    await tester.tap(find.text('$kEdit · $kNavCourierPay').first);
+    await tester.tap(find.text('$kFinGoEdit · $kNavCourierPay').first);
     await tester.pump();
     expect(opened, ['settings', 'customer-delivery', 'courier-pay']);
     await tester.pumpWidget(const SizedBox());

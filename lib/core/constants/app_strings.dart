@@ -1314,6 +1314,7 @@ const kNavFinancialSettings = 'الإعدادات المالية';
 const kFinReadOnlyNote =
     'الشاشة دي للقراءة بس. كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه.';
 const kFinKeyLabel = 'المفتاح';
+const kFinGoEdit = 'روح للتعديل';
 const kFinNoEditor = 'مفيش شاشة تعديل لسه';
 const kFinInheritsDefault = 'بياخد القيمة الافتراضية';
 const kFinDefaultRate = 'القيمة الافتراضية';
