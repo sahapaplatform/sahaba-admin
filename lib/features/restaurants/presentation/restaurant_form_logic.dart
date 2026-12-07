@@ -10,12 +10,16 @@ extension on _RestaurantFormState {
   Future<DateTime?> _pickDT(DateTime? cur) async {
     final base = cur ?? DateTime.now();
     final day = await showDatePicker(
-        context: context,
-        initialDate: base,
-        firstDate: DateTime(2024),
-        lastDate: DateTime(2100));
+      context: context,
+      initialDate: base,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2100),
+    );
     if (day == null || !mounted) return null;
-    final tm = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(base));
+    final tm = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(base),
+    );
     if (tm == null) return null;
     return DateTime(day.year, day.month, day.day, tm.hour, tm.minute);
   }
@@ -35,7 +39,9 @@ extension on _RestaurantFormState {
     }
     final tMin = int.tryParse(_dtMin.text.trim());
     final tMax = int.tryParse(_dtMax.text.trim());
-    if ((_dtMin.text.trim().isNotEmpty && tMin == null) || (_dtMax.text.trim().isNotEmpty && tMax == null) || (tMin == null) != (tMax == null)) {
+    if ((_dtMin.text.trim().isNotEmpty && tMin == null) ||
+        (_dtMax.text.trim().isNotEmpty && tMax == null) ||
+        (tMin == null) != (tMax == null)) {
       toast(context, kDeliveryTimeInvalid, error: true);
       return;
     }
@@ -44,7 +50,9 @@ extension on _RestaurantFormState {
       return;
     }
     final base = num.tryParse(_feeBase.text.trim());
-    final per = num.tryParse(_feePerKm.text.trim().isEmpty ? '0' : _feePerKm.text.trim());
+    final per = num.tryParse(
+      _feePerKm.text.trim().isEmpty ? '0' : _feePerKm.text.trim(),
+    );
     final maxKm = num.tryParse(_maxKm.text.trim());
     if (base == null || base < 0 || per == null || per < 0) {
       toast(context, kDeliveryPriceInvalid, error: true);
@@ -54,7 +62,9 @@ extension on _RestaurantFormState {
       toast(context, kStoreMaxKmInvalid, error: true);
       return;
     }
-    final minO = _minOrder.text.trim().isEmpty ? null : num.tryParse(_minOrder.text.trim());
+    final minO = _minOrder.text.trim().isEmpty
+        ? null
+        : num.tryParse(_minOrder.text.trim());
     if (_minOrder.text.trim().isNotEmpty && (minO == null || minO < 0)) {
       toast(context, kStoreMinOrderInvalid, error: true);
       return;
@@ -64,8 +74,14 @@ extension on _RestaurantFormState {
       [_chipStart, _chipEnd, kAd],
       [_planStart, _planEnd, kPlanBadge],
     ]) {
-      if (p[0] != null && p[1] != null && !(p[1] as DateTime).isAfter(p[0] as DateTime)) {
-        toast(context, '${p[2]}: وقت النهاية لازم يكون بعد وقت البداية', error: true);
+      if (p[0] != null &&
+          p[1] != null &&
+          !(p[1] as DateTime).isAfter(p[0] as DateTime)) {
+        toast(
+          context,
+          '${p[2]}: وقت النهاية لازم يكون بعد وقت البداية',
+          error: true,
+        );
         return;
       }
     }
@@ -79,7 +95,10 @@ extension on _RestaurantFormState {
       toast(context, bFgErr, error: true);
       return;
     }
-    final chipFgErr = BadgeStyleControls.colorError(_chipColor.text, kAdTextColor);
+    final chipFgErr = BadgeStyleControls.colorError(
+      _chipColor.text,
+      kAdTextColor,
+    );
     if (chipFgErr != null) {
       toast(context, chipFgErr, error: true);
       return;
@@ -90,10 +109,19 @@ extension on _RestaurantFormState {
       return;
     }
     final chipFg = BadgeStyleControls.finalFg(_chipColor.text);
-    final finalChipBg = BadgeStyleControls.finalBg(_chipBg.text, _chipBgOpacity, _RestaurantFormState._defaultChipBgHex);
-    final finalColor = BadgeStyleControls.finalBg(_bColor.text, _bOpacity, _RestaurantFormState._defaultBadgeHex);
+    final finalChipBg = BadgeStyleControls.finalBg(
+      _chipBg.text,
+      _chipBgOpacity,
+      _RestaurantFormState._defaultChipBgHex,
+    );
+    final finalColor = BadgeStyleControls.finalBg(
+      _bColor.text,
+      _bOpacity,
+      _RestaurantFormState._defaultBadgeHex,
+    );
     final finalBadgeFg = BadgeStyleControls.finalFg(_bFg.text)?.toUpperCase();
-    String? nz(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    String? nz(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : c.text.trim();
     final body = {
       'badge_enabled': _bOn,
       'show_plan_badge': _showPlan,
@@ -148,10 +176,20 @@ extension on _RestaurantFormState {
         final up = <String, dynamic>{};
         try {
           if (_logoPend.image != null) {
-            up['logo_url'] = await Api.i.uploadImage(id, 'logo', _logoPend.image!.ext, _logoPend.image!.bytes);
+            up['logo_url'] = await Api.i.uploadImage(
+              id,
+              'logo',
+              _logoPend.image!.ext,
+              _logoPend.image!.bytes,
+            );
           }
           if (_coverPend.image != null) {
-            up['cover_url'] = await Api.i.uploadImage(id, 'cover', _coverPend.image!.ext, _coverPend.image!.bytes);
+            up['cover_url'] = await Api.i.uploadImage(
+              id,
+              'cover',
+              _coverPend.image!.ext,
+              _coverPend.image!.bytes,
+            );
           }
           if (up.isNotEmpty) await Api.i.update('restaurants', id, up);
         } catch (e) {

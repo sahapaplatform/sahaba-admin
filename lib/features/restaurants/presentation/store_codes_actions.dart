@@ -23,18 +23,28 @@ class StoreCodesActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget btn(IconData i, String t, VoidCallback f) => SizedBox(
-        height: 48,
-        child: OutlinedButton.icon(
-            onPressed: f,
-            icon: Icon(i, size: 18),
-            label: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis)));
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: f,
+        icon: Icon(i, size: 18),
+        label: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(children: [
-        Expanded(child: btn(Icons.dashboard_customize_outlined, kMerchantCode, onMerchantCode)),
-        const SizedBox(width: 10),
-        Expanded(child: btn(Icons.vpn_key, kReceptionCode, onReceptionCode)),
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: btn(
+              Icons.dashboard_customize_outlined,
+              kMerchantCode,
+              onMerchantCode,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: btn(Icons.vpn_key, kReceptionCode, onReceptionCode)),
+        ],
+      ),
     );
   }
 }

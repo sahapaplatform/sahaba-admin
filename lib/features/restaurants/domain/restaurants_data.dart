@@ -3,7 +3,11 @@ import '../../../core/constants/app_strings.dart';
 // Data bundle for the restaurants feature: restaurants, subscriptions, plans and places.
 
 class RestaurantsData {
-  final List<Map<String, dynamic>> restaurants, subs, plans, governorates, areas;
+  final List<Map<String, dynamic>> restaurants,
+      subs,
+      plans,
+      governorates,
+      areas;
   final Map<String, int> itemCount;
 
   /// التصنيفات المختارة لكل متجر (id المتجر -> أسماء التصنيفات بالترتيب).
@@ -11,11 +15,20 @@ class RestaurantsData {
 
   /// أنواع المتاجر (id -> اسم) لعرض نوع كل متجر.
   final List<Map<String, dynamic>> storeTypes;
-  RestaurantsData(this.restaurants, this.subs, this.plans, this.governorates, this.areas,
-      {this.itemCount = const {}, this.foodCats = const {}, this.storeTypes = const []});
+  RestaurantsData(
+    this.restaurants,
+    this.subs,
+    this.plans,
+    this.governorates,
+    this.areas, {
+    this.itemCount = const {},
+    this.foodCats = const {},
+    this.storeTypes = const [],
+  });
 
   /// أسماء التصنيفات المربوطة بالمتجر (فاضية لو لسه مختارش).
-  List<String> catsOf(Map<String, dynamic> r) => foodCats['${r['id']}'] ?? const [];
+  List<String> catsOf(Map<String, dynamic> r) =>
+      foodCats['${r['id']}'] ?? const [];
 
   /// اسم نوع المتجر (زي \"متاجر\") أو null لو مش محدد.
   String? typeNameOf(Map<String, dynamic> r) {
@@ -29,7 +42,9 @@ class RestaurantsData {
 
   /// بيبني الخريطة من قايمة التصنيفات وروابط المتاجر (restaurant-food-categories).
   static Map<String, List<String>> buildFoodCats(
-      List<Map<String, dynamic>> cats, List<Map<String, dynamic>> links) {
+    List<Map<String, dynamic>> cats,
+    List<Map<String, dynamic>> links,
+  ) {
     final names = <String, String>{};
     final order = <String, int>{};
     for (final c in cats) {
@@ -44,10 +59,16 @@ class RestaurantsData {
     }
     return {
       for (final e in byRest.entries)
-        e.key: (e.value..sort((a, b) => order[a]!.compareTo(order[b]!))).map((id) => names[id]!).toList(),
+        e.key: (e.value..sort((a, b) => order[a]!.compareTo(order[b]!)))
+            .map((id) => names[id]!)
+            .toList(),
     };
   }
-  static Map<String, int> countBy(List<Map<String, dynamic>> rows, {bool activeOnly = false}) {
+
+  static Map<String, int> countBy(
+    List<Map<String, dynamic>> rows, {
+    bool activeOnly = false,
+  }) {
     final m = <String, int>{};
     for (final x in rows) {
       if (activeOnly && x['is_active'] == false) continue;
@@ -75,19 +96,21 @@ class RestaurantsData {
     return m.isEmpty ? '' : '${m.first['name_ar']}';
   }
 
-  String place(Map<String, dynamic> r) =>
-      [placeText(r, 'governorate'), placeText(r, 'area')].where((x) => x.isNotEmpty).join(' · ');
+  String place(Map<String, dynamic> r) => [
+    placeText(r, 'governorate'),
+    placeText(r, 'area'),
+  ].where((x) => x.isNotEmpty).join(' · ');
   Map<String, dynamic>? subOf(String rid) {
     Map<String, dynamic>? best;
     for (final s in subs) {
       if (s['restaurant_id'] != rid) continue;
       if (best == null ||
-          (DateTime.tryParse('${s['ends_at']}') ?? DateTime(2000))
-              .isAfter(DateTime.tryParse('${best['ends_at']}') ?? DateTime(2000))) {
+          (DateTime.tryParse('${s['ends_at']}') ?? DateTime(2000)).isAfter(
+            DateTime.tryParse('${best['ends_at']}') ?? DateTime(2000),
+          )) {
         best = s;
       }
     }
     return best;
   }
 }
-
