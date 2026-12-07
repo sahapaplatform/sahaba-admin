@@ -1,132 +1,176 @@
 part of 'store_types_page.dart';
 
-extension on _StoreTypesPageState {
-  Future<void> _edit([Map<String, dynamic>? t]) async {
-    final isNew = t == null;
-    final nameAr = TextEditingController(text: '${t?['name_ar'] ?? ''}');
-    final nameEn = TextEditingController(text: '${t?['name_en'] ?? ''}');
-    final color = TextEditingController(text: '${t?['color'] ?? ''}');
-    final sort = TextEditingController(text: '${t?['sort_order'] ?? 0}');
-    var active = t?['is_active'] != false;
-    String imageUrl = '${t?['image_url'] ?? ''}';
-    bool uploading = false;
+/// فتح حوار التصنيف الرئيسي: [type] موجود = تعديل، null = تصنيف جديد.
+Future<void> showStoreTypeEditor(
+  BuildContext context, {
+  Map<String, dynamic>? type,
+}) async {
+  final page = context.read<StoreTypesCubit>();
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => BlocProvider(
+      create: (_) => StoreTypeFormCubit(
+        typeId: type?['id'] as String?,
+        type: type,
+        repo: page.repo,
+      ),
+      child: _StoreTypeEditor(type: type),
+    ),
+  );
+  if (saved == true) page.reload();
+}
 
-    String? check() {
-      if (nameAr.text.trim().isEmpty) return kStoreTypeNameEmpty;
-      final cErr = BadgeStyleControls.colorError(color.text, kColor);
-      if (cErr != null) return cErr;
-      if (int.tryParse(sort.text.trim()) == null) return kSortMustBeNumber;
-      return null;
-    }
+/// الحوار بيرسم StoreTypeFormState بس، والرفع والتحقق والحفظ فى StoreTypeFormCubit.
+class _StoreTypeEditor extends StatelessWidget {
+  final Map<String, dynamic>? type;
+  const _StoreTypeEditor({this.type});
 
-    Future<void> pick(void Function(void Function()) set) async {
-      final r = await FilePicker.pickFiles(type: FileType.image);
-      if (r.isEmpty) return;
-      final bytes = await r.first.readAsBytes();
-      if (bytes.length > 20 * 1024 * 1024) {
-        toast(context, kImageTooLarge, error: true);
-        return;
-      }
-      set(() => uploading = true);
-      try {
-        final prepared = await prepareImage(bytes, maxDim: 512);
-        if (prepared == null) {
-          toast(context, kNotAnImage, error: true);
-          return;
-        }
-        imageUrl = await Api.i.uploadPublicImage('store-types', prepared.ext, prepared.bytes);
-        toast(context, 'اترفعت: ${prepared.summary}');
-      } catch (e) {
-        toast(context, errText(e), error: true);
-      } finally {
-        set(() => uploading = false);
-      }
-    }
+  Future<void> _pick(BuildContext context) async {
+    final cubit = context.read<StoreTypeFormCubit>();
+    final r = await FilePicker.pickFiles(type: FileType.image);
+    if (r.isEmpty) return;
+    final bytes = await r.first.readAsBytes();
+    final res = await cubit.upload(bytes);
+    if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
+  }
 
-    final ok = await showDialogChecked(
-      check,
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) {
-          final hasImg = imageUrl.startsWith('http');
-          return AlertDialog(
-            title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
-            content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Center(
-                    child: Column(children: [
-                      uploading
-                          ? const SizedBox(width: 72, height: 72, child: Center(child: CircularProgressIndicator()))
-                          : hasImg
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Image.network(imageUrl, width: 96, height: 72, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 40)),
-                                )
-                              : _avatar({'name_ar': nameAr.text, 'name_en': nameEn.text, 'color': color.text}, r: 36),
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<StoreTypeFormCubit>();
+    final isNew = type == null;
+    final nameAr = TextEditingController(text: '${type?['name_ar'] ?? ''}');
+    final nameEn = TextEditingController(text: '${type?['name_en'] ?? ''}');
+    final color = TextEditingController(text: '${type?['color'] ?? ''}');
+    final sort = TextEditingController(text: '${type?['sort_order'] ?? 0}');
+
+    StoreTypeFormInputs inputs() => StoreTypeFormInputs(
+      nameAr: nameAr.text,
+      nameEn: nameEn.text,
+      color: color.text,
+      sort: sort.text,
+    );
+
+    return BlocBuilder<StoreTypeFormCubit, StoreTypeFormState>(
+      builder: (context, s) => AlertDialog(
+        title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Column(
+                    children: [
+                      s.uploading
+                          ? const SizedBox(
+                              width: 72,
+                              height: 72,
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : s.hasImage
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.network(
+                                s.imageUrl,
+                                width: 96,
+                                height: 72,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 40,
+                                ),
+                              ),
+                            )
+                          : _avatar({
+                              'name_ar': nameAr.text,
+                              'name_en': nameEn.text,
+                              'color': color.text,
+                            }, r: 36),
                       const SizedBox(height: 8),
-                      Wrap(spacing: 8, children: [
-                        OutlinedButton.icon(
-                          onPressed: uploading ? null : () => pick(set),
-                          icon: const Icon(Icons.upload_outlined, size: 18),
-                          label: Text(hasImg ? kChangeImage : kUploadImage),
-                        ),
-                        if (hasImg && !uploading)
-                          TextButton(onPressed: () => set(() => imageUrl = ''), child: const Text(kRemove)),
-                      ]),
-                    ]),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: s.uploading
+                                ? null
+                                : () => _pick(context),
+                            icon: const Icon(Icons.upload_outlined, size: 18),
+                            label: Text(
+                              s.hasImage ? kChangeImage : kUploadImage,
+                            ),
+                          ),
+                          if (s.hasImage && !s.uploading)
+                            TextButton(
+                              onPressed: cubit.clearImage,
+                              child: const Text(kRemove),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
-                  _StoreTypesPageState._h(kStoreTypeImageTip),
-                  TextField(
-                      controller: nameAr,
-                      decoration: const InputDecoration(labelText: kStoreTypeNameAr)),
-                  _StoreTypesPageState._h(kStoreTypeNameHint),
-                  TextField(
-                      controller: nameEn,
-                      decoration: const InputDecoration(labelText: kStoreTypeNameEn)),
-                  _StoreTypesPageState._h(kNameEnTip),
-                  TextField(
-                      controller: color,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(labelText: kStoreTypeColorLabel, hintText: '#0F6944')),
-                  _StoreTypesPageState._h(kStoreTypeColorTip),
-                  numField(sort, kSortOrder),
-                  _StoreTypesPageState._h(kStoreTypesSortTip),
-                  SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(kEnabled),
-                      subtitle: const Text(kStoreTypesTip),
-                      value: active,
-                      onChanged: (v) => set(() => active = v)),
-                  _StoreTypesPageState._h(kStoreTypeEnabledTip),
-                ]),
-              ),
+                ),
+                _h(kStoreTypeImageTip),
+                TextField(
+                  controller: nameAr,
+                  decoration: const InputDecoration(
+                    labelText: kStoreTypeNameAr,
+                  ),
+                ),
+                _h(kStoreTypeNameHint),
+                TextField(
+                  controller: nameEn,
+                  decoration: const InputDecoration(
+                    labelText: kStoreTypeNameEn,
+                  ),
+                ),
+                _h(kNameEnTip),
+                TextField(
+                  controller: color,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(
+                    labelText: kStoreTypeColorLabel,
+                    hintText: '#0F6944',
+                  ),
+                ),
+                _h(kStoreTypeColorTip),
+                numField(sort, kSortOrder),
+                _h(kStoreTypesSortTip),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(kEnabled),
+                  subtitle: const Text(kStoreTypesTip),
+                  value: s.active,
+                  onChanged: cubit.setActive,
+                ),
+                _h(kStoreTypeEnabledTip),
+              ],
             ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text(kSave)),
-            ],
-          );
-        },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(kAuditActionCancel),
+          ),
+          FilledButton(
+            onPressed: s.uploading || s.busy
+                ? null
+                : () async {
+                    final res = await cubit.save(inputs());
+                    if (res == null || !context.mounted) return;
+                    if (res.$2) {
+                      toast(context, res.$1, error: true);
+                      return;
+                    }
+                    toast(context, res.$1);
+                    Navigator.pop(context, true);
+                  },
+            child: const Text(kSaved),
+          ),
+        ],
       ),
     );
-    if (ok != true) return;
-    final body = <String, dynamic>{
-      'name_ar': nameAr.text.trim(),
-      'name_en': nameEn.text.trim().isEmpty ? null : nameEn.text.trim(),
-      'image_url': imageUrl.startsWith('http') ? imageUrl : null,
-      'color': color.text.trim().isEmpty ? null : color.text.trim().toUpperCase(),
-      'sort_order': int.tryParse(sort.text.trim()) ?? 0,
-      'is_active': active,
-    };
-    await _guard(() async {
-      if (isNew) {
-        await Api.i.create('store-types', body);
-      } else {
-        await Api.i.update('store-types', t['id'] as String, body);
-      }
-    }, done: kSaved);
   }
 }

@@ -5,9 +5,7 @@ import 'package:sahaba_admin/features/couriers/presentation/courier_ledger.dart'
 import 'test_fonts.dart';
 
 class _FakeRepo implements CourierLedgerRepo {
-  _FakeRepo({this.net = 250});
-
-  final num net;
+  static const num net = 250;
 
   @override
   Future<dynamic> ledger(String courierId) async => {
