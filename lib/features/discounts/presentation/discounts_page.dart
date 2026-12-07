@@ -1,62 +1,44 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
+
 import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
+import '../domain/discounts_repo.dart';
+import '../state/discounts_cubit.dart';
 
 /// Discounts: a percentage or fixed amount off the item price, for all restaurants or one restaurant
 /// (the whole menu or chosen items). The customer site shows a badge on the restaurant card and the
 /// old price struck through next to the new one. Everything is read from the backend.
-class DiscountsPage extends StatefulWidget {
-  const DiscountsPage({super.key});
+/// الويدجت بيرسم DiscountsState بس، والنداءات كلها فى DiscountsCubit.
+class DiscountsPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final DiscountsRepo? repo;
+  const DiscountsPage({super.key, this.repo});
+
   @override
-  State<DiscountsPage> createState() => _DiscountsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => DiscountsCubit(repo: repo),
+        child: const _DiscountsView(),
+      );
 }
 
-class _DiscountsPageState extends State<DiscountsPage> {
-  List<Map<String, dynamic>> _rs = [];
-  String? _rid; // list filter: null = all
-  String _q = '';
-  Future<List<Map<String, dynamic>>>? _f;
+String _rname(List<Map<String, dynamic>> rs, dynamic id) =>
+    id == null ? kAllStores : rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
 
-  @override
-  void initState() {
-    super.initState();
-    Api.i.list('restaurants').then((r) {
-      if (mounted) setState(() => _rs = r);
-    }).catchError((e) {
-      if (mounted) toast(context, errText(e), error: true);
-    });
-    _load();
-  }
+String _when(Map<String, dynamic> d) {
+  final s = d['starts_at'], e = d['ends_at'];
+  if (s == null && e == null) return kNoSchedule;
+  return '${s == null ? kFromNow : 'من ${dOnly(s)}'}  ${e == null ? kNoEndDate : 'إلى ${dOnly(e)}'}';
+}
 
-  // The list always loads everything (a discount for all restaurants has no restaurant), then filters here.
-  void _load() => setState(() => _f = Api.i.list('discounts'));
+class _DiscountsView extends StatelessWidget {
+  const _DiscountsView();
 
-  Future<bool> _guard(Future<void> Function() fn, {String? done}) async {
-    try {
-      await fn();
-      if (done != null && mounted) toast(context, done);
-      Api.i.clearCache();
-      _load();
-      return true;
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-      return false;
-    }
-  }
-
-  String _rname(dynamic id) =>
-      id == null ? kAllStores : _rs.firstWhere((r) => r['id'] == id, orElse: () => {'name': '-'})['name'] as String;
-
-  String _when(Map<String, dynamic> d) {
-    final s = d['starts_at'], e = d['ends_at'];
-    if (s == null && e == null) return kNoSchedule;
-    return '${s == null ? kFromNow : 'من ${dOnly(s)}'}  ${e == null ? kNoEndDate : 'إلى ${dOnly(e)}'}';
-  }
-
-  Future<void> _edit([Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
+  Future<void> _edit(BuildContext context, DiscountsState s, [Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
+    final cubit = context.read<DiscountsCubit>();
+    final rs = s.restaurants;
     final src = draft ?? c;
-    String? rid = src == null ? _rid : src['restaurant_id'] as String?;
+    String? rid = src == null ? s.rid : src['restaurant_id'] as String?;
     final isNew = c == null;
     final title = TextEditingController(text: '${src?['title'] ?? ''}');
     final value = TextEditingController(text: src == null ? '' : '${numOf(src['discount_value'])}');
@@ -108,7 +90,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
           if (rid != null && itemsFor != rid && !loadingItems) {
             loadingItems = true;
             final want = rid!;
-            Api.i.list('items', query: {'restaurant_id': want}).then((r) {
+            cubit.items(want).then((r) {
               items = r;
               itemsFor = want;
               loadingItems = false;
@@ -149,7 +131,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       const Text(kIncludes, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       RestaurantPicker(
-                        restaurants: _rs,
+                        restaurants: rs,
                         value: rid,
                         onChanged: (v) => set(() {
                           rid = v;
@@ -163,7 +145,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
                     ] else
                       Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text('يشمل: ${_rname(rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                          child: Text('يشمل: ${_rname(rs, rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
                     const SizedBox(height: 8),
                     TextField(controller: title, decoration: const InputDecoration(labelText: kInternalNameOptional)),
                     const SizedBox(height: 10),
@@ -315,85 +297,84 @@ class _DiscountsPageState extends State<DiscountsPage> {
       'min_order_amount': minOrder.text.trim().isEmpty ? null : num.parse(minOrder.text.trim()),
       'max_discount_amount': maxDisc.text.trim().isEmpty ? null : num.parse(maxDisc.text.trim()),
     };
-    final okSave = await _guard(() async {
-      if (isNew) {
-        await Api.i.create('discounts', {'restaurant_id': rid, ...body});
-      } else {
-        await Api.i.update('discounts', c['id'] as String, body);
-      }
-    }, done: kSaved);
-    if (!okSave && mounted) _edit(c, {'restaurant_id': rid, ...body});
+    final res = await cubit.save(id: isNew ? null : c['id'] as String, body: isNew ? {'restaurant_id': rid, ...body} : body);
+    if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
+    if (res != null && res.$2 && context.mounted) _edit(context, s, c, {'restaurant_id': rid, ...body});
   }
 
-  Future<void> _del(Map<String, dynamic> c) async {
+
+  Future<void> _del(BuildContext context, Map<String, dynamic> c) async {
     if (!await confirmDialog(context, kDiscountDeleteConfirm, ok: kClear)) return;
-    _guard(() => Api.i.remove('discounts', c['id'] as String), done: kDeleted);
-  }
-
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    _load();
-    try {
-      await _f;
-    } catch (_) {}
+    if (!context.mounted) return;
+    final res = await context.read<DiscountsCubit>().remove(c['id'] as String);
+    if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return PullToRefresh(
-      onRefresh: _reload,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader(kNavDiscounts, actions: [
-          infoTip(
-              kDiscountsIntroTip),
-          SearchBox(hint: kDiscountsSearchHint, onChanged: (v) => setState(() => _q = v)),
-          RestaurantPicker(
-              restaurants: _rs,
-              value: _rid,
-              onChanged: (v) => setState(() => _rid = v)),
-          const SizedBox(width: 8),
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-          FilledButton.icon(onPressed: _rs.isEmpty ? null : () => _edit(), icon: const Icon(Icons.add), label: const Text(kAuditEntityDiscount)),
-        ]),
-        Expanded(
-          child: Loader<List<Map<String, dynamic>>>(
-            future: _f,
-            onRetry: _load,
-            builder: (all) {
-              // a restaurant filter also shows the discounts that cover every restaurant
-              var list = _rid == null ? all : all.where((d) => d['restaurant_id'] == null || d['restaurant_id'] == _rid).toList();
-              if (_q.trim().isNotEmpty) {
-                list = list.where((d) {
-                  final r = _rs.where((x) => x['id'] == d['restaurant_id']);
-                  return '${d['title'] ?? ''}'.toLowerCase().contains(_q.trim().toLowerCase()) ||
-                      (r.isNotEmpty && storeMatches(r.first, _q));
-                }).toList();
-              }
-              if (list.isEmpty) return emptyPage(kDiscountsEmpty);
-              return ListView(padding: pagePad(context), children: [
-                for (final d in list)
-                  Card(
-                    child: ResTile(
-                      title: Text(
-                          '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(
-                          '${storeNo(_rs.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
-                      actions: [
-                        Switch(
-                          value: d['is_active'] == true,
-                          onChanged: (v) => _guard(() => Api.i.update('discounts', d['id'] as String, {'is_active': v})),
+  Widget build(BuildContext context) => BlocBuilder<DiscountsCubit, DiscountsState>(
+        builder: (context, s) {
+          final cubit = context.read<DiscountsCubit>();
+          return PullToRefresh(
+            onRefresh: cubit.reload,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              PageHeader(kNavDiscounts, actions: [
+                infoTip(kDiscountsIntroTip),
+                SearchBox(hint: kDiscountsSearchHint, onChanged: cubit.setQuery),
+                RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: cubit.setRestaurant),
+                const SizedBox(width: 8),
+                IconButton(onPressed: cubit.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+                FilledButton.icon(
+                    onPressed: s.restaurants.isEmpty ? null : () => _edit(context, s),
+                    icon: const Icon(Icons.add),
+                    label: const Text(kAuditEntityDiscount)),
+              ]),
+              Expanded(
+                child: Loader<List<Map<String, dynamic>>>(
+                  future: s.future,
+                  onRetry: cubit.load,
+                  builder: (all) {
+                    // a restaurant filter also shows the discounts that cover every restaurant
+                    var list = s.rid == null
+                        ? all
+                        : all.where((d) => d['restaurant_id'] == null || d['restaurant_id'] == s.rid).toList();
+                    if (s.query.trim().isNotEmpty) {
+                      list = list.where((d) {
+                        final r = s.restaurants.where((x) => x['id'] == d['restaurant_id']);
+                        return '${d['title'] ?? ''}'.toLowerCase().contains(s.query.trim().toLowerCase()) ||
+                            (r.isNotEmpty && storeMatches(r.first, s.query));
+                      }).toList();
+                    }
+                    if (list.isEmpty) return emptyPage(kDiscountsEmpty);
+                    return ListView(padding: pagePad(context), children: [
+                      for (final d in list)
+                        Card(
+                          child: ResTile(
+                            title: Text(
+                                '${d['discount_type'] == 'percentage' ? '${numOf(d['discount_value'])}%' : money(d['discount_value'])}   ${('${d['title'] ?? ''}').isEmpty ? '' : '• ${d['title']}'}',
+                                style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(
+                                '${storeNo(s.restaurants.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(s.restaurants, d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
+                            actions: [
+                              Switch(
+                                value: d['is_active'] == true,
+                                onChanged: (v) => _toggle(context, d, v),
+                              ),
+                              IconButton(onPressed: () => _edit(context, s, d), icon: const Icon(Icons.edit_outlined)),
+                              IconButton(onPressed: () => _del(context, d), icon: const Icon(Icons.delete_outline)),
+                            ],
+                          ),
                         ),
-                        IconButton(onPressed: () => _edit(d), icon: const Icon(Icons.edit_outlined)),
-                        IconButton(onPressed: () => _del(d), icon: const Icon(Icons.delete_outline)),
-                      ],
-                    ),
-                  ),
-              ]);
-            },
-          ),
-        ),
-      ]),
-    );
+                    ]);
+                  },
+                ),
+              ),
+            ]),
+          );
+        },
+      );
+
+  Future<void> _toggle(BuildContext context, Map<String, dynamic> d, bool v) async {
+    final res = await context.read<DiscountsCubit>().toggleActive(d['id'] as String, v);
+    if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
   }
 }
