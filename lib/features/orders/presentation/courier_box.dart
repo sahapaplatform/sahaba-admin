@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../couriers/presentation/courier_location.dart';
 import '../../../core/theme/app_colors.dart';
+import '../domain/courier_box_repo.dart';
 import '../state/courier_box_cubit.dart';
 
 /// مندوب الطلب (للتوصيل بسحابة بس): إسناد / نقل لمندوب تاني / سحب. مقفول بعد استلام الطلب من المتجر.
@@ -10,11 +11,13 @@ import '../state/courier_box_cubit.dart';
 class CourierBox extends StatelessWidget {
   final String orderId;
   final String status;
-  const CourierBox(this.orderId, this.status, {super.key});
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final CourierBoxRepo? repo;
+  const CourierBox(this.orderId, this.status, {this.repo, super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => CourierBoxCubit(orderId),
+        create: (_) => CourierBoxCubit(orderId, repo: repo),
         child: const _CourierBoxView(),
       );
 }
