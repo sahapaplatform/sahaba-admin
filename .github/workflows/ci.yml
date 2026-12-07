@@ -84,7 +84,6 @@ jobs:
     # والـrunner بتاعها بيرفض أى مشروع غير pwwixjkpgworyhprkakh بالاسم.
     needs: [changes, db-tests]
     # مش بوابة على النشر: بيلمس الـstaging بطلبات حقيقية، ففشله مايقفلش النشر.
-    continue-on-error: true
     if: needs.changes.outputs.db == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
