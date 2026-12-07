@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import '../../merchant_money/presentation/merchant_money_section.dart';
 import '../../plans/presentation/billing_labels.dart';
 import '../domain/billing_statement_repo.dart';
 import '../state/billing_statement_cubit.dart';
@@ -220,6 +221,7 @@ child: FutureBuilder<Map<String, dynamic>>(
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
+                  MerchantMoneySection(restaurantId: '${r['restaurant_id']}'),
                   const SectionTitle(kLatestEntries, kLedgerEntriesTip),
                   if (entries.isEmpty) const HelpText(kNoEntriesDot),
                   for (final e in entries)

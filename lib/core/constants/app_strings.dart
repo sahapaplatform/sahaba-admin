@@ -1360,3 +1360,36 @@ const kFinGroupLimits = 'حدود ومديونية';
 const kFinGroupLimitsTip = 'سقف مديونية المتجر، وأيام السماح بعد انتهاء الاشتراك.';
 const kFinDebtCap = 'سقف مديونية المتجر';
 const kFinGraceDays = 'أيام السماح بعد انتهاء الاشتراك';
+
+// ===== features/merchant_money: دفتر حركة الفلوس بين التاجر والمنصة =====
+const kMoneySectionTitle = 'حركة الفلوس';
+const kMoneySectionTip =
+    'كل حركة بتتسجل مرة واحدة ومبتتعدّلش ومبتتمسحش. لو فيه غلط في مبلغ، التصحيح بيبقى حركة جديدة في الاتجاه المعاكس وملاحظتها بتقول إنها تصحيح.';
+const kMoneyDirToSahabaLabel = 'التاجر دفع لنا';
+const kMoneyDirToMerchantLabel = 'دفعنا للتاجر';
+const kMoneyMethodBank = 'تحويل بنكي';
+const kMoneyMethodWallet = 'فودافون كاش';
+const kMoneyMethodCash = 'كاش في المكتب';
+const kMoneyMethodOther = 'أخرى';
+const kMoneyAmountLabel = 'المبلغ';
+const kMoneyMethodLabel = 'الطريقة';
+const kMoneyReferenceLabel = 'المرجع';
+const kMoneyDateLabel = 'التاريخ';
+const kMoneyNoteLabel = 'ملاحظة';
+const kMoneyPeriodLabel = 'الشهر';
+const kMoneyAmountInvalid = 'اكتب مبلغ أكبر من صفر';
+const kMoneyReferenceRequired = 'المرجع مطلوب — مفيش حفظ من غير مرجع';
+const kMoneyReferenceTooLong = 'المرجع أطول من ١٢٠ حرف';
+const kMoneyDateInvalid = 'التاريخ مش مفهوم';
+const kMoneyPeriodInvalid = 'اكتب الشهر بصيغة سنة-شهر، مثال 2027-01';
+const kMoneyDuplicateReference = 'المرجع ده متسجل قبل كده في نفس الاتجاه';
+const kMoneyCarryExists = 'فيه ترحيل مسجل للشهر ده بالفعل';
+const kMoneyDirectionRequired = 'الاتجاه مطلوب';
+const kMoneyTotalToSahaba = 'إجمالي اللي التاجر دفعه';
+const kMoneyTotalToMerchant = 'إجمالي اللي دفعناه للتاجر';
+const kMoneyEmpty = 'مفيش حركات مسجلة';
+const kMoneyCarryButton = 'رحّل للشهر الجاي';
+const kMoneyCarryTitle = 'ترحيل رصيد للشهر الجاي';
+const kMoneySaved = 'اتسجلت الحركة';
+const kMoneyCarrySaved = 'اتسجل الترحيل';
+const kMoneyNoEditNote = 'الدفتر مش بيتعدّل: التصحيح حركة جديدة في الاتجاه المعاكس';
