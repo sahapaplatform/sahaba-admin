@@ -1,36 +1,62 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/network/api.dart';
+
 import '../../../core/core.dart';
+
 import 'package:url_launcher/url_launcher.dart';
+
 import 'blocked_phones.dart';
 import 'courier_box.dart';
+import '../domain/block_phone_repo.dart';
+import '../domain/courier_box_repo.dart';
+import '../domain/order_status_repo.dart';
+import '../state/order_dialog_cubit.dart';
 import '../../../core/theme/app_colors.dart';
 
-class OrderDialog extends StatefulWidget {
+class OrderDialog extends StatelessWidget {
   final Map<String, dynamic> o;
-  const OrderDialog(this.o);
+
+  /// بيتبدّلوا بـfake فى الاختبارات.
+  final OrderStatusRepo? repo;
+  final CourierBoxRepo? courierBoxRepo;
+  final BlockPhoneRepo? blockPhoneRepo;
+  const OrderDialog(
+    this.o, {
+    super.key,
+    this.repo,
+    this.courierBoxRepo,
+    this.blockPhoneRepo,
+  });
+
   @override
-  State<OrderDialog> createState() => _OrderDialogState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => OrderDialogCubit(o['id'] as String, repo: repo),
+    child: _OrderDialogView(
+      o,
+      courierBoxRepo: courierBoxRepo,
+      blockPhoneRepo: blockPhoneRepo,
+    ),
+  );
 }
 
-class _OrderDialogState extends State<OrderDialog> {
-  bool _busy = false;
+class _OrderDialogView extends StatelessWidget {
+  final Map<String, dynamic> o;
+  final CourierBoxRepo? courierBoxRepo;
+  final BlockPhoneRepo? blockPhoneRepo;
+  const _OrderDialogView(this.o, {this.courierBoxRepo, this.blockPhoneRepo});
 
-  Future<void> _set(String s) async {
-    // الإلغاء محتاج سبب: بنقفل الطلب ونسأل في الصفحة، مش dialog فوق dialog
-    if (s == 'cancelled') {
-      Navigator.pop(context, 'cancel-request');
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await Api.i.setOrderStatus(widget.o['id'] as String, s);
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e), error: true);
-        setState(() => _busy = false);
-      }
+  Future<void> _set(BuildContext context, String s) async {
+    final nav = Navigator.of(context);
+    final r = await context.read<OrderDialogCubit>().setStatus(s);
+    if (!context.mounted) return;
+    switch (r) {
+      // الإلغاء محتاج سبب: بنقفل الطلب ونسأل في الصفحة، مش dialog فوق dialog
+      case OrderCancelRequested():
+        nav.pop('cancel-request');
+      case OrderStatusChanged():
+        nav.pop(true);
+      case OrderStatusFailed(:final message):
+        toast(context, message, error: true);
     }
   }
 
@@ -38,15 +64,20 @@ class _OrderDialogState extends State<OrderDialog> {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 110, child: Text(k, style: const TextStyle(color: Colors.grey))),
-            Expanded(child: SelectableText('$v')),
-          ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 110,
+                child: Text(k, style: const TextStyle(color: Colors.grey)),
+              ),
+              Expanded(child: SelectableText('$v')),
+            ],
+          ),
         );
 
   @override
   Widget build(BuildContext context) {
-    final o = widget.o;
     final items = (o['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
     final addr = [
       o['delivery_address'],
@@ -56,72 +87,120 @@ class _OrderDialogState extends State<OrderDialog> {
       o['address_landmark'],
     ].where((e) => e != null && '$e'.isNotEmpty).join(kCommaSeparator);
     final status = '${o['status']}';
+    final busy = context.select((OrderDialogCubit c) => c.state.busy);
     return AlertDialog(
-      title: Row(children: [Text('طلب #${o['order_number']}'), const SizedBox(width: 10), StatusChip(status)]),
+      title: Row(
+        children: [
+          Text('طلب #${o['order_number']}'),
+          const SizedBox(width: 10),
+          StatusChip(status),
+        ],
+      ),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _row(kAuditActorCustomer, o['customer_name']),
-            _row(kPhone, o['customer_phone']),
-            if (o['restaurant_id'] is String && o['customer_phone'] is String)
-              BlockPhoneButton(restaurantId: o['restaurant_id'] as String, phone: o['customer_phone'] as String),
-            _row(kType, o['order_type'] == 'delivery' ? kDeliveryType : kPickup),
-            if (o['delivery_lat'] != null && o['delivery_lng'] != null)
-              _row(kDistance, '${o['delivery_distance_km'] ?? '-'} كم'),
-            if (o['delivery_lat'] != null && o['delivery_lng'] != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps?q=${o['delivery_lat']},${o['delivery_lng']}'),
-                      mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.map_outlined, size: 18),
-                  label: const Text(kOpenCustomerMap),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _row(kAuditActorCustomer, o['customer_name']),
+              _row(kPhone, o['customer_phone']),
+              if (o['restaurant_id'] is String && o['customer_phone'] is String)
+                BlockPhoneButton(
+                  restaurantId: o['restaurant_id'] as String,
+                  phone: o['customer_phone'] as String,
+                  repo: blockPhoneRepo,
                 ),
+              _row(
+                kType,
+                o['order_type'] == 'delivery' ? kDeliveryType : kPickup,
               ),
-            _row(kAddress, addr),
-            _row(kNotes, o['customer_notes']),
-            _row(kPayment, '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}'),
-            _row(kTime, dt(o['created_at'])),
-            _row(kCancelReason, o['cancellation_reason']),
-            const Divider(height: 24),
-            for (final it in items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(
-                        '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
-                        '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join(kCommaSeparator)}' : ''}'
-                        '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}'),
+              if (o['delivery_lat'] != null && o['delivery_lng'] != null)
+                _row(kDistance, '${o['delivery_distance_km'] ?? '-'} كم'),
+              if (o['delivery_lat'] != null && o['delivery_lng'] != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(
+                        'https://www.google.com/maps?q=${o['delivery_lat']},${o['delivery_lng']}',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 18),
+                    label: const Text(kOpenCustomerMap),
                   ),
-                  Text(money(it['total_price'])),
-                ]),
+                ),
+              _row(kAddress, addr),
+              _row(kNotes, o['customer_notes']),
+              _row(
+                kPayment,
+                '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}',
               ),
-            const Divider(height: 24),
-            _row(kSubtotal, money(o['subtotal'])),
-            _row(kDelivery, money(o['delivery_fee'])),
-            if (numOf(o['service_fee']) > 0) _row(kServiceFee, money(o['service_fee'])),
-            if (numOf(o['coupon_discount']) > 0) _row(kDiscount, '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}'),
-            _row(kTotal, money(o['total'])),
-            CourierBox('${o['id']}', status),
-            const SizedBox(height: 16),
-            if (status != 'delivered' && status != 'cancelled') ...[
-              const Text(kChangeStatus, style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final s in orderStatuses.where((s) => s != 'new' && s != status))
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _set(s),
-                    style: OutlinedButton.styleFrom(foregroundColor: statusColor[s]),
-                    child: Text(statusAr[s]!),
+              _row(kTime, dt(o['created_at'])),
+              _row(kCancelReason, o['cancellation_reason']),
+              const Divider(height: 24),
+              for (final it in items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
+                          '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join(kCommaSeparator)}' : ''}'
+                          '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}',
+                        ),
+                      ),
+                      Text(money(it['total_price'])),
+                    ],
                   ),
-              ]),
+                ),
+              const Divider(height: 24),
+              _row(kSubtotal, money(o['subtotal'])),
+              _row(kDelivery, money(o['delivery_fee'])),
+              if (numOf(o['service_fee']) > 0)
+                _row(kServiceFee, money(o['service_fee'])),
+              if (numOf(o['coupon_discount']) > 0)
+                _row(
+                  kDiscount,
+                  '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}',
+                ),
+              _row(kTotal, money(o['total'])),
+              CourierBox('${o['id']}', status, repo: courierBoxRepo),
+              const SizedBox(height: 16),
+              if (status != 'delivered' && status != 'cancelled') ...[
+                const Text(
+                  kChangeStatus,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in orderStatuses.where(
+                      (s) => s != 'new' && s != status,
+                    ))
+                      OutlinedButton(
+                        onPressed: busy ? null : () => _set(context, s),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: statusColor[s],
+                        ),
+                        child: Text(statusAr[s]!),
+                      ),
+                  ],
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text(kClose))],
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text(kClose),
+        ),
+      ],
     );
   }
 }
