@@ -82,11 +82,23 @@ class ResponsiveGrid extends StatelessWidget {
     this.maxColumns = 4,
   });
 
+  /// عدد أعمدة متوازن: بيفضّل صفوف كاملة على صف أخير فيه عنصر واحد أو اتنين
+  /// (٤ كروت على ٣ أعمدة = ٣ + ١ بايخة، فبتنزل لـ٢ = ٢ + ٢).
+  static int _balancedColumns(int count, int fits) {
+    if (count <= 1 || fits <= 1) return fits;
+    for (var c = fits; c >= 2; c--) {
+      final rest = count % c;
+      if (rest == 0 || rest * 2 >= c) return c;
+    }
+    return fits;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) {
           final available = c.maxWidth.isFinite ? c.maxWidth : MediaQuery.sizeOf(context).width;
-          final columns = ((available + spacing) / (minItemWidth + spacing)).floor().clamp(1, maxColumns);
+          final fits = ((available + spacing) / (minItemWidth + spacing)).floor().clamp(1, maxColumns);
+          final columns = _balancedColumns(children.length, fits);
           final width = (available - spacing * (columns - 1)) / columns;
           return Wrap(
             spacing: spacing,

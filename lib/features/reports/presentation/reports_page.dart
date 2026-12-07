@@ -176,7 +176,7 @@ class _ReportsView extends StatelessWidget {
     final totalRev = items.fold<num>(0, (a, i) => a + numOf(i['revenue']));
     final totalQty = items.fold<num>(0, (a, i) => a + numOf(i['qty']));
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportItemsSold, value: '${items.length}', icon: Icons.lunch_dining_outlined, tip: kReportDistinctItemsDesc),
         StatCard(label: kReportTotalPieces, value: '$totalQty', icon: Icons.inventory_2_outlined, tip: kTotalQtyDesc),
         StatCard(label: kReportItemsRevenue, value: money(totalRev), icon: Icons.payments_outlined, color: kSuccessDeep, tip: kItemsRevenueDesc),
@@ -203,7 +203,7 @@ class _ReportsView extends StatelessWidget {
     final totalC = rs.fold<num>(0, (a, r) => a + numOf(r['cancelled']));
     final pct = totalO == 0 ? 0 : (totalC * 100 / totalO);
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportMonthOrders, value: '$totalO', icon: Icons.receipt_long_outlined, tip: kAllMonthOrdersDesc),
         StatCard(label: kCancelledF, value: '$totalC', icon: Icons.cancel_outlined, color: kDanger, tip: kReportCancellationsDesc),
         StatCard(label: kCancelRate, value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : kDanger, tip: kCancellationRateDesc),
@@ -280,7 +280,7 @@ class _ReportsView extends StatelessWidget {
     final totalDisc = cs.fold<num>(0, (a, c) => a + numOf(c['month_discount']));
     final totalUses = cs.fold<num>(0, (a, c) => a + numOf(c['month_uses']));
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportMonthUses, value: '$totalUses', icon: Icons.confirmation_number_outlined, tip: kReportCouponOrdersDesc),
         StatCard(label: kReportCouponsCost, value: money(totalDisc), icon: Icons.sell_outlined, color: kDanger, tip: kReportCouponsCostDesc),
       ]),
@@ -306,7 +306,7 @@ class _ReportsView extends StatelessWidget {
     final ss = (d['stores'] as List).cast<Map<String, dynamic>>();
     final never = ss.where((s) => s['last_order_at'] == null).length;
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kIdleStores, value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من \$days يوم أو أكتر.'),
         StatCard(label: kNoOrdersAtAll, value: '$never', icon: Icons.new_releases_outlined, color: kDanger, tip: kNeverDeliveredDesc),
       ]),

@@ -118,7 +118,7 @@ class _BillingView extends StatelessWidget {
                   }
                   return ListView(padding: pagePad(context, top: 8), children: [
                     DSection(kMonthSummary, Icons.insights_outlined, [
-                      Wrap(spacing: 8, runSpacing: 8, children: [
+                      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
                         StatCard(
                             label: kDeliveredOrdersCount,
                             value: '${t['delivered_orders'] ?? 0}',

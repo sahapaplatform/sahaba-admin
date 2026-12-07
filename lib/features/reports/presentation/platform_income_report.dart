@@ -60,10 +60,7 @@ class PlatformIncomeReport extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (cur != null)
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
+          ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
               StatCard(
                 label:
                     'دخل ${kMonthsAr[DateTime.parse('${cur['month']}').month - 1]}',
@@ -179,8 +176,7 @@ class PlatformIncomeReport extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
+            ),          ),
       ],
     );
   }

@@ -24,7 +24,7 @@ class _OverviewView extends StatelessWidget {
   const _OverviewView(this.goTo);
 
   Widget _cols(BuildContext context, List<Widget> kids) {
-    if (isNarrow(context) || MediaQuery.of(context).size.width < 900) {
+    if (context.isMobile) {
       return Column(
         children: [
           for (var i = 0; i < kids.length; i++) ...[
@@ -124,11 +124,11 @@ class _OverviewView extends StatelessWidget {
                   }
 
                   return ListView(
-                    padding: pagePad(context, top: 16),
+                    padding: pagePad(context, top: AppSpacing.lg),
                     children: [
-                      Wrap(
-                        spacing: 14,
-                        runSpacing: 14,
+                      ResponsiveGrid(
+                        minItemWidth: 240,
+                        maxColumns: 4,
                         children: [
                           _stat(
                             kOverviewActiveStores,
