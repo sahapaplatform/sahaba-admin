@@ -162,6 +162,7 @@ class CourierPayCubit extends Cubit<CourierPayState> {
       pay['pickup_fee'],
       pay['per_km_delivery'],
       pay['delivery_fee'],
+      pay['order_fee'],
     ].every(_ok)) {
       return (kCourierPayNumbersInvalid, true);
     }
