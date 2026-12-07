@@ -497,10 +497,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_ui
-      sha256: "222670e8b0340f8dd873b21e7a5fcc7fd1872402faa3b21848cd6d96366a3c88"
+      sha256: a6b19012df437a356cbc01f8ea22a105e07194c47c9a6009da0032a0ce35c4ab
       url: "https://pub.dev"
     source: hosted
-    version: "1.12.0"
+    version: "1.11.1"
   meta:
     dependency: transitive
     description:
@@ -713,11 +713,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.2.0"
-      resolved-ref: "3c5862ab4448dd69f4ae3e9f6f0b5966f152c4e7"
+      ref: "v0.2.1"
+      resolved-ref: "7e6018a56f16f8df2e8db07e587bfdc0914f3686"
       url: "https://github.com/sahapaplatform/sahaba-ui.git"
     source: git
-    version: "0.1.0"
+    version: "0.2.1"
   shared_preferences:
     dependency: "direct main"
     description:

@@ -34,8 +34,8 @@ dependencies:
   sahaba_ui:
     git:
       url: https://github.com/sahapaplatform/sahaba-ui.git
-      ref: v0.2.0
-  material_ui: ^1.1.0
+      ref: v0.2.1
+  material_ui: 1.11.1
   # بديل GlobalCupertinoLocalizations اللى بقى deprecated فى flutter_localizations.
   cupertino_ui: ^1.1.7
   http: ^1.6.0
