@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
 
 /// شاشة "أداء المناديب" (للأدمن بس): لكل مندوب في الفترة المختارة عدد الطلبات المسلّمة والفاشلة والملغية،
@@ -20,24 +21,43 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
     _load();
   }
 
-  static String _d(DateTime t) => '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+  static String _d(DateTime t) =>
+      '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
 
   void _load() {
     // اليوم بتوقيت القاهرة (UTC+2 ثابت في الحساب ده كفاية لتحديد اليوم)
     final today = DateTime.now().toUtc().add(const Duration(hours: 2));
     final from = today.subtract(Duration(days: _days - 1));
-    setState(() => _f = Api.i.get('courier-performance', query: {'from': _d(from), 'to': _d(today)}));
+    setState(
+      () => _f = Api.i.get(
+        'courier-performance',
+        query: {'from': _d(from), 'to': _d(today)},
+      ),
+    );
   }
 
   static String _min(dynamic v) => v == null ? '-' : '$v د';
 
   Widget _stat(String label, String value, {Color? color}) => Padding(
-        padding: const EdgeInsets.only(left: 18, top: 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
-          Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color)),
-        ]),
-      );
+    padding: const EdgeInsets.only(left: 18, top: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _card(Map<String, dynamic> k) {
     final delivered = (k['delivered'] as num).toInt();
@@ -47,60 +67,91 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? kSuspendedSuffix : ''}',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-          Wrap(children: [
-            _stat(kAssigned, '${k['assigned']}'),
-            _stat(kDelivered, '$delivered', color: Colors.green.shade700),
-            _stat(kFailed, '$failed', color: failed > 0 ? Colors.red.shade700 : null),
-            _stat(kCancelled, '${k['cancelled']}'),
-            _stat(kSuccessRate, rate),
-            _stat(kAvgStoreArrival, _min(k['avg_to_store_min'])),
-            _stat(kAvgCustomerPickup, _min(k['avg_delivery_min'])),
-            _stat(kCourierTotalPay, '${k['earnings']} ج.م'),
-          ]),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? kSuspendedSuffix : ''}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15.5,
+              ),
+            ),
+            Wrap(
+              children: [
+                _stat(kAssigned, '${k['assigned']}'),
+                _stat(kDelivered, '$delivered', color: Colors.green.shade700),
+                _stat(
+                  kFailed,
+                  '$failed',
+                  color: failed > 0 ? Colors.red.shade700 : null,
+                ),
+                _stat(kCancelled, '${k['cancelled']}'),
+                _stat(kSuccessRate, rate),
+                _stat(kAvgStoreArrival, _min(k['avg_to_store_min'])),
+                _stat(kAvgCustomerPickup, _min(k['avg_delivery_min'])),
+                _stat(kCourierTotalPay, '${k['earnings']} ج.م'),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavCourierPerformance, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
-      Padding(
-        padding: pagePad(context, top: 0),
-        child: Wrap(spacing: 8, children: [
-          for (final d in const [1, 7, 30])
-            ChoiceChip(
-              label: Text(d == 1 ? kToday : 'آخر $d يوم'),
-              selected: _days == d,
-              onSelected: (_) {
-                _days = d;
-                _load();
-              },
-            ),
-        ]),
-      ),
-      Expanded(
-        child: Loader<dynamic>(
-          future: _f,
-          onRetry: _load,
-          builder: (j) {
-            final rows = ((j as Map)['couriers'] as List).cast<Map<String, dynamic>>();
-            if (rows.isEmpty) return emptyState(kCouriersEmpty);
-            return ListView(padding: pagePad(context, top: 8), children: [
-              for (final r in rows) _card(r),
-              const Padding(
-                padding: EdgeInsets.all(8),
-                child: Text(kCourierPerformanceTip,
-                    style: TextStyle(fontSize: 12, color: Colors.black54)),
-              ),
-            ]);
-          },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          kNavCourierPerformance,
+          actions: [
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ],
         ),
-      ),
-    ]);
+        Padding(
+          padding: pagePad(context, top: 0),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final d in const [1, 7, 30])
+                ChoiceChip(
+                  label: Text(d == 1 ? kToday : 'آخر $d يوم'),
+                  selected: _days == d,
+                  onSelected: (_) {
+                    _days = d;
+                    _load();
+                  },
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Loader<dynamic>(
+            future: _f,
+            onRetry: _load,
+            builder: (j) {
+              final rows = ((j as Map)['couriers'] as List)
+                  .cast<Map<String, dynamic>>();
+              if (rows.isEmpty) return emptyState(kCouriersEmpty);
+              return ListView(
+                padding: pagePad(context, top: 8),
+                children: [
+                  for (final r in rows) _card(r),
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text(
+                      kCourierPerformanceTip,
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 }

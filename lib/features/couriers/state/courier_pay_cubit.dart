@@ -8,15 +8,24 @@ import '../domain/courier_pay_repo.dart';
 /// وهل الصف ده متسجل على السيرفر بالفعل. القيم اللى فى الخانات بتتقرا
 /// من الشاشة وقت الحفظ، فمش متخزنة هنا.
 class CourierPayRowData extends Equatable {
-  const CourierPayRowData({required this.key, this.govId, this.saved = false, this.pay = const {}});
+  const CourierPayRowData({
+    required this.key,
+    this.govId,
+    this.saved = false,
+    this.pay = const {},
+  });
 
   final int key;
   final int? govId;
   final bool saved;
   final Map<String, String> pay;
 
-  CourierPayRowData copyWith({int? govId, bool? saved}) =>
-      CourierPayRowData(key: key, govId: govId ?? this.govId, saved: saved ?? this.saved, pay: pay);
+  CourierPayRowData copyWith({int? govId, bool? saved}) => CourierPayRowData(
+    key: key,
+    govId: govId ?? this.govId,
+    saved: saved ?? this.saved,
+    pay: pay,
+  );
 
   @override
   List<Object?> get props => [key, govId, saved, pay];
@@ -24,7 +33,11 @@ class CourierPayRowData extends Equatable {
 
 /// الداتا اللى بترجع من السيرفر: المحافظات، الأجر الافتراضي، وتجاوزات المحافظات.
 class CourierPayData extends Equatable {
-  const CourierPayData({required this.govs, required this.def, required this.rows});
+  const CourierPayData({
+    required this.govs,
+    required this.def,
+    required this.rows,
+  });
 
   static const empty = CourierPayData(govs: [], def: {}, rows: []);
 
@@ -37,7 +50,12 @@ class CourierPayData extends Equatable {
 }
 
 class CourierPayState extends Equatable {
-  const CourierPayState({required this.future, this.busy = false, this.rows = const [], this.def = const {}});
+  const CourierPayState({
+    required this.future,
+    this.busy = false,
+    this.rows = const [],
+    this.def = const {},
+  });
 
   final Future<CourierPayData> future;
   final bool busy;
@@ -51,13 +69,12 @@ class CourierPayState extends Equatable {
     bool? busy,
     List<CourierPayRowData>? rows,
     Map<String, String>? def,
-  }) =>
-      CourierPayState(
-        future: future ?? this.future,
-        busy: busy ?? this.busy,
-        rows: rows ?? this.rows,
-        def: def ?? this.def,
-      );
+  }) => CourierPayState(
+    future: future ?? this.future,
+    busy: busy ?? this.busy,
+    rows: rows ?? this.rows,
+    def: def ?? this.def,
+  );
 
   @override
   List<Object?> get props => [future, busy, rows, def];
@@ -67,8 +84,12 @@ class CourierPayState extends Equatable {
 /// كل الدوال اللى بترجع (رسالة، هل هى خطأ؟) الشاشة بتطلّعها toast.
 class CourierPayCubit extends Cubit<CourierPayState> {
   CourierPayCubit({CourierPayRepo? repo})
-      : _repo = repo ?? const ApiCourierPayRepo(),
-        super(CourierPayState(future: Future<CourierPayData>.value(CourierPayData.empty))) {
+    : _repo = repo ?? const ApiCourierPayRepo(),
+      super(
+        CourierPayState(
+          future: Future<CourierPayData>.value(CourierPayData.empty),
+        ),
+      ) {
     reload();
   }
 
@@ -76,14 +97,21 @@ class CourierPayCubit extends Cubit<CourierPayState> {
   int _next = 1;
 
   Future<CourierPayData> _fetch() {
-    final f = _repo.load().then((snap) => CourierPayData(
-          govs: snap.govs,
-          def: snap.def,
-          rows: [
-            for (final r in snap.rows)
-              CourierPayRowData(key: _next++, govId: r.govId, saved: true, pay: r.pay),
-          ],
-        ));
+    final f = _repo.load().then(
+      (snap) => CourierPayData(
+        govs: snap.govs,
+        def: snap.def,
+        rows: [
+          for (final r in snap.rows)
+            CourierPayRowData(
+              key: _next++,
+              govId: r.govId,
+              saved: true,
+              pay: r.pay,
+            ),
+        ],
+      ),
+    );
     f.then((d) {
       if (!isClosed) emit(state.copyWith(rows: d.rows, def: d.def));
     }, onError: (_) {});
@@ -92,11 +120,22 @@ class CourierPayCubit extends Cubit<CourierPayState> {
 
   void reload() => emit(state.copyWith(future: _fetch()));
 
-  void addRow() => emit(state.copyWith(rows: [...state.rows, CourierPayRowData(key: _next++)]));
+  void addRow() => emit(
+    state.copyWith(
+      rows: [
+        ...state.rows,
+        CourierPayRowData(key: _next++),
+      ],
+    ),
+  );
 
-  void setGov(int key, int? v) => emit(state.copyWith(rows: [
+  void setGov(int key, int? v) => emit(
+    state.copyWith(
+      rows: [
         for (final r in state.rows) r.key == key ? r.copyWith(govId: v) : r,
-      ]));
+      ],
+    ),
+  );
 
   static bool _ok(String? t) {
     final s = (t ?? '').trim();
@@ -104,9 +143,18 @@ class CourierPayCubit extends Cubit<CourierPayState> {
   }
 
   /// [key] = 0 للصف الافتراضي. بيرجع رسالة الحفظ أو رسالة الخطأ.
-  Future<(String, bool)?> save({required int key, int? govId, required Map<String, String> pay}) async {
+  Future<(String, bool)?> save({
+    required int key,
+    int? govId,
+    required Map<String, String> pay,
+  }) async {
     if (state.busy) return null;
-    if (![pay['per_km_pickup'], pay['pickup_fee'], pay['per_km_delivery'], pay['delivery_fee']].every(_ok)) {
+    if (![
+      pay['per_km_pickup'],
+      pay['pickup_fee'],
+      pay['per_km_delivery'],
+      pay['delivery_fee'],
+    ].every(_ok)) {
       return (kCourierPayNumbersInvalid, true);
     }
     if (govId == null && key != 0) return (kPickGovernorateFirst, true);
@@ -115,9 +163,14 @@ class CourierPayCubit extends Cubit<CourierPayState> {
       await _repo.save(govId: govId, pay: pay);
       _repo.clearCache();
       if (key != 0) {
-        emit(state.copyWith(rows: [
-          for (final r in state.rows) r.key == key ? r.copyWith(saved: true) : r,
-        ]));
+        emit(
+          state.copyWith(
+            rows: [
+              for (final r in state.rows)
+                r.key == key ? r.copyWith(saved: true) : r,
+            ],
+          ),
+        );
       }
       return (kSaved, false);
     } catch (e) {
@@ -144,10 +197,14 @@ class CourierPayCubit extends Cubit<CourierPayState> {
         return (errText(e), true);
       }
     }
-    emit(state.copyWith(rows: [
-      for (final r in state.rows)
-        if (r.key != key) r,
-    ]));
+    emit(
+      state.copyWith(
+        rows: [
+          for (final r in state.rows)
+            if (r.key != key) r,
+        ],
+      ),
+    );
     return null;
   }
 }

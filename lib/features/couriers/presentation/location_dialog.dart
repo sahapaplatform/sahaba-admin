@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
 import 'courier_location.dart';
 
@@ -16,9 +17,16 @@ class _LocationDialogState extends State<LocationDialog> {
       title: const Text(kCourierLocation),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(child: CourierLocationPanel(widget.orderId)),
+        child: SingleChildScrollView(
+          child: CourierLocationPanel(widget.orderId),
+        ),
       ),
-      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(kClose),
+        ),
+      ],
     );
   }
 }

@@ -15,9 +15,9 @@ class RefundsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => RefundsCubit(repo: repo),
-        child: const _RefundsView(),
-      );
+    create: (_) => RefundsCubit(repo: repo),
+    child: const _RefundsView(),
+  );
 }
 
 const _statusAr = {
@@ -42,30 +42,47 @@ class _RefundsView extends StatelessWidget {
       child: ListTile(
         title: Text('طلب #${r['order_number']}  •  ${r['amount']} ج.م'),
         subtitle: Text(
-            '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}'),
-        trailing: failed ? TextButton(onPressed: busy ? null : () => _retry(context, r), child: const Text(kRetry)) : null,
+          '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}',
+        ),
+        trailing: failed
+            ? TextButton(
+                onPressed: busy ? null : () => _retry(context, r),
+                child: const Text(kRetry),
+              )
+            : null,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => BlocBuilder<RefundsCubit, RefundsState>(
-        builder: (context, s) {
-          final c = context.read<RefundsCubit>();
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            PageHeader(kNavRefunds, actions: [IconButton(onPressed: c.load, icon: const Icon(Icons.refresh))]),
-            Expanded(
-              child: Loader<List<Map<String, dynamic>>>(
-                future: s.future,
-                onRetry: c.load,
-                builder: (rows) => rows.isEmpty
-                    ? emptyState(kRefundsEmpty)
-                    : ListView(padding: pagePad(context, top: 8), children: [
+    builder: (context, s) {
+      final c = context.read<RefundsCubit>();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeader(
+            kNavRefunds,
+            actions: [
+              IconButton(onPressed: c.load, icon: const Icon(Icons.refresh)),
+            ],
+          ),
+          Expanded(
+            child: Loader<List<Map<String, dynamic>>>(
+              future: s.future,
+              onRetry: c.load,
+              builder: (rows) => rows.isEmpty
+                  ? emptyState(kRefundsEmpty)
+                  : ListView(
+                      padding: pagePad(context, top: 8),
+                      children: [
                         for (final r in rows) _card(context, r, s.busy),
-                      ]),
-              ),
+                      ],
+                    ),
             ),
-          ]);
-        },
+          ),
+        ],
       );
+    },
+  );
 }
