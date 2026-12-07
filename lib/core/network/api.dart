@@ -87,6 +87,10 @@ class Api {
     } else {
       await p.setString('rt', _refresh!);
     }
+    // The prefs cache in this tab never sees a write made by another tab, so
+    // the token is mirrored into shared browser storage where both tabs read
+    // it. Wired in main(); null off the web, where there is no second tab.
+    await crossTabWrite?.call(_mirrorKey, _refresh);
   }
 
   void _apply(Map<String, dynamic> j) {
@@ -345,24 +349,121 @@ class Api {
   /// token is never used twice (which would end the session).
   Future<void> _doRefresh() => _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
 
-  Future<void> _refreshOnce() async {
-    http.Response r;
-    try {
-      r = await http.post(
-      Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
-      headers: {'apikey': anonKey, 'content-type': 'application/json'},
-      body: jsonEncode({'refresh_token': _refresh}),
-    );
-    } catch (_) {
-      throw ApiException('network', 0);
+  // ---- shared session storage between tabs ---------------------------------
+
+  static const _mirrorKey = 'sahaba.rt';
+  static const _lockKey = 'sahaba.rt.lock';
+  static const _lockStale = Duration(seconds: 20);
+  static const _refreshTries = 3;
+
+  /// Reads a key straight out of shared browser storage, past this tab's prefs
+  /// cache. Set in main() on the web; null elsewhere.
+  static String? Function(String key)? crossTabRead;
+  static Future<void> Function(String key, String? value)? crossTabWrite;
+
+  String? _lockId;
+
+  /// Picks up a token another tab already rotated in. Returns true when the
+  /// token in memory changed, so the caller knows a retry is worth making.
+  bool _adoptNewerToken(SharedPreferences p) {
+    final seen = _refresh;
+    final stored = crossTabRead?.call(_mirrorKey) ?? p.getString('rt');
+    if (stored == null || stored.isEmpty || stored == seen) return false;
+    _refresh = stored;
+    return true;
+  }
+
+  /// True only when the auth server says the refresh token itself is finished.
+  /// A bare 400, a 401, a rate limit or a 5xx must never end the session: those
+  /// are what logged admins out of a perfectly good session.
+  static bool _tokenGone(String body) {
+    final b = body.toLowerCase();
+    return b.contains('invalid_grant') ||
+        b.contains('refresh_token_not_found') ||
+        b.contains('refresh token not found');
+  }
+
+  /// One refresh channel for the whole browser: a tab only refreshes while it
+  /// holds the lock, so two tabs never burn the same rotating token.
+  Future<bool> _takeRefreshLock() async {
+    final read = crossTabRead;
+    final write = crossTabWrite;
+    if (read == null || write == null) return true;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final held = read(_lockKey);
+    if (held != null) {
+      final at = int.tryParse(held.split(':').first) ?? 0;
+      if (now - at < _lockStale.inMilliseconds) return false;
     }
-    if (r.statusCode != 200) {
-      if (r.statusCode >= 500) throw ApiException('network', r.statusCode);
+    final me = '$now:${DateTime.now().microsecondsSinceEpoch}';
+    _lockId = me;
+    await write(_lockKey, me);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return read(_lockKey) == me;
+  }
+
+  Future<void> _releaseRefreshLock() async {
+    final read = crossTabRead;
+    final write = crossTabWrite;
+    final me = _lockId;
+    _lockId = null;
+    if (read == null || write == null || me == null) return;
+    if (read(_lockKey) == me) await write(_lockKey, null);
+  }
+
+  /// Renews the access token. The session only ends when the server says the
+  /// refresh token is gone for good; a 429, a 5xx, a dropped socket or a token
+  /// another tab already replaced all keep it and try again.
+  Future<void> _refreshOnce() async {
+    final p = await SharedPreferences.getInstance();
+    _adoptNewerToken(p);
+    for (var attempt = 0; attempt < _refreshTries; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+        _adoptNewerToken(p);
+      }
+      if (_refresh == null) break;
+      if (!await _takeRefreshLock()) {
+        // Another tab is refreshing right now. Wait for its result and use the
+        // token it rotates in instead of refreshing over it.
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        _adoptNewerToken(p);
+        continue;
+      }
+      try {
+        http.Response r;
+        try {
+          r = await http.post(
+            Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
+            headers: {'apikey': anonKey, 'content-type': 'application/json'},
+            body: jsonEncode({'refresh_token': _refresh}),
+          );
+        } catch (_) {
+          continue; // network hiccup: keep the session and try again
+        }
+        if (r.statusCode == 200) {
+          _apply(jsonDecode(r.body) as Map<String, dynamic>);
+          await _save();
+          return;
+        }
+        if (r.statusCode == 429 || r.statusCode >= 500) continue; // transient
+        if (!_tokenGone(r.body)) {
+          // An unnamed 400/401 is often just the other tab rotating the same
+          // token; a newer one on disk makes that a retry, not a sign-out.
+          if (_adoptNewerToken(p)) continue;
+        }
+        await _expire();
+        throw ApiException('UNAUTHENTICATED', 401);
+      } finally {
+        await _releaseRefreshLock();
+      }
+    }
+    if (_refresh == null) {
       await _expire();
       throw ApiException('UNAUTHENTICATED', 401);
     }
-    _apply(jsonDecode(r.body) as Map<String, dynamic>);
-    await _save();
+    // Nothing said the token was gone, so the session stays; the next call tries again.
+    throw ApiException('network', 0);
   }
 
   Future<void> logout() async {

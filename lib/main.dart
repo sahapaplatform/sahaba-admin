@@ -77,6 +77,21 @@ void _reloadOnIncomingRecoveryFragment() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The refresh token is mirrored into localStorage so a second tab sees the
+  // token the first one rotated in, and the refresh lock is shared the same
+  // way. Without this a reload in one tab can end the session in the other.
+  // ignore: deprecated_member_use
+  Api.crossTabRead = (key) => html.window.localStorage[key];
+  Api.crossTabWrite = (key, value) async {
+    // ignore: deprecated_member_use
+    if (value == null) {
+      // ignore: deprecated_member_use
+      html.window.localStorage.remove(key);
+    } else {
+      // ignore: deprecated_member_use
+      html.window.localStorage[key] = value;
+    }
+  };
   if (_handOffRecoveryToken()) return;
   _reloadOnIncomingRecoveryFragment();
   final recovery = _recoveryFromUrl();
