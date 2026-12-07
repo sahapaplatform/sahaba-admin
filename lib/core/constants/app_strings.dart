@@ -768,6 +768,12 @@ const kChangeStatus = 'غيّر الحالة';
 const kAllStatuses = 'كل الحالات';
 const kNoFreeCourier = 'مفيش مندوب فاضي دلوقتي';
 const kNoCourierAssignedYet = 'مفيش مندوب لسه';
+
+/// تفاصيل الطلب: مين بيوصّل، وليه كنترول التعيين ظاهر أو مخفي.
+const kDeliveryByUnset = 'مش محدد — الطلب مش متسجل له مين بيوصّل';
+const kNeedsCourierBadge = 'الطلب مستني مندوب: مفيش مندوب متعيّن عليه';
+const kAssignSahabaOnlyTip =
+    'تعيين المندوب متاح لأوردرات «توصيل سحابة» بس. الأوردر ده مش توصيل سحابة، فمفيش مندوب يتعيّن عليه.';
 const kNotes = 'ملاحظات';
 const kMoveToAnotherCourier = 'نقل لمندوب تاني';
 

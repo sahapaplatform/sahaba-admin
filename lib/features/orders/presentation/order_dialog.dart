@@ -167,6 +167,39 @@ child: Column(
                   '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}',
                 ),
               _row(kTotal, money(o['total'])),
+              _row(
+                kDeliveryBy,
+                o['delivery_by'] == 'sahaba'
+                    ? kDeliveryBySahaba
+                    : o['delivery_by'] == 'restaurant'
+                    ? kDeliveryByStore
+                    : kDeliveryByUnset,
+              ),
+              if (o['needs_courier'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    kNeedsCourierBadge,
+                    style: const TextStyle(
+                      color: kDanger,
+                      fontWeight: FontWeight.w700,
+                      fontSize: AppText.sizeXs,
+                    ),
+                  ),
+                ),
+              if (o['delivery_by'] != 'sahaba' &&
+                  status != 'delivered' &&
+                  status != 'cancelled')
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    kAssignSahabaOnlyTip,
+                    style: const TextStyle(
+                      color: kInkMuted,
+                      fontSize: AppText.sizeXs,
+                    ),
+                  ),
+                ),
               CourierBox('${o['id']}', status, repo: courierBoxRepo),
               const SizedBox(height: AppSpacing.lg),
               if (status != 'delivered' && status != 'cancelled') ...[
