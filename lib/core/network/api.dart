@@ -651,17 +651,19 @@ class Api {
   void clearCache() => _cache.clear();
 
   Future<dynamic> _req(String method, String path,
-      {Map<String, String>? query, Object? body}) {
+      {Map<String, String>? query, Object? body, Duration? timeout, int? attempts}) {
     if (method != 'GET') {
       _cache.clear();
-      return _reqRaw(method, path, query: query, body: body);
+      return _reqRaw(method, path, query: query, body: body, timeout: timeout, attempts: attempts);
     }
-    if (path == 'orders' || path.startsWith('orders')) return _reqRaw(method, path, query: query);
+    if (path == 'orders' || path.startsWith('orders')) {
+      return _reqRaw(method, path, query: query, timeout: timeout, attempts: attempts);
+    }
     final key = '$path?${query ?? ''}';
     final hit = _cache[key];
     final ttl = _stable.contains(path) ? const Duration(minutes: 10) : const Duration(seconds: 12);
     if (hit != null && DateTime.now().difference(hit.at) < ttl) return hit.f;
-    final f = _reqRaw(method, path, query: query);
+    final f = _reqRaw(method, path, query: query, timeout: timeout, attempts: attempts);
     _cache[key] = (at: DateTime.now(), f: f);
     f.catchError((_) {
       if (_cache[key]?.f == f) _cache.remove(key);
@@ -671,7 +673,7 @@ class Api {
   }
 
   Future<dynamic> _reqRaw(String method, String path,
-      {Map<String, String>? query, Object? body}) async {
+      {Map<String, String>? query, Object? body, Duration? timeout, int? attempts}) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
     if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
     // تثبيت منطقة الدالة على منطقة قاعدة البيانات (eu-west-1): من غير كده سوبابيز بتشغّل الدالة عند
@@ -709,10 +711,12 @@ class Api {
     // المهلة 45 ثانية مش 20: أول طلب بعد نشر الدالة ممكن ياخد 20 ثانية على السحابة،
     // ولما العميل يستسلم عند 20 بالظبط الصفحة تفضل لاففة على الفاضي وهو شغال.
     // محاولتين بس عشان الحالة السيئة تفضل محدودة (45 + 45).
-    final attempts = method == 'GET' ? 2 : 1;
-    const getTimeout = Duration(seconds: 45);
+    // المسار الحرج (شاشة بتقف قدام المستخدم) بيبعت مهلته القصيرة من عنده:
+    // timeout + attempts. الافتراضى لسه 45 ثانية × 2 عشان البدء البارد.
+    final tries = attempts ?? (method == 'GET' ? 2 : 1);
+    final getTimeout = timeout ?? const Duration(seconds: 45);
     http.Response? r;
-    for (var a = 0; a < attempts; a++) {
+    for (var a = 0; a < tries; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
         var resp = await send().timeout(getTimeout);
@@ -720,7 +724,7 @@ class Api {
           await _doRefresh();
           resp = await send().timeout(getTimeout);
         }
-        if (resp.statusCode >= 500 && a + 1 < attempts) continue;
+        if (resp.statusCode >= 500 && a + 1 < tries) continue;
         r = resp;
         break;
       } catch (e) {
@@ -754,8 +758,8 @@ class Api {
   }
 
   Future<List<Map<String, dynamic>>> list(String res,
-      {Map<String, String>? query}) async {
-    final j = await _req('GET', res, query: query);
+      {Map<String, String>? query, Duration? timeout, int? attempts}) async {
+    final j = await _req('GET', res, query: query, timeout: timeout, attempts: attempts);
     final k = res == 'orders'
         ? 'orders'
         : res == 'payments'
@@ -766,8 +770,8 @@ class Api {
     return ((j as Map)[k] as List).cast<Map<String, dynamic>>();
   }
 
-  Future<dynamic> get(String path, {Map<String, String>? query}) =>
-      _req('GET', path, query: query);
+  Future<dynamic> get(String path, {Map<String, String>? query, Duration? timeout, int? attempts}) =>
+      _req('GET', path, query: query, timeout: timeout, attempts: attempts);
 
   /// POST لمسار بيرجع شكل مخصص (مش item)، زى مسارات قسم الإعلانات.
   Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
