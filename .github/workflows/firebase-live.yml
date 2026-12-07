@@ -1,5 +1,5 @@
 name: Deploy admin web to Firebase Hosting
-# النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test/db-tests
+# النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test
 # مابيوصلش للـlive. workflow_dispatch لسه بينشر يدوي لما نحتاج.
 on:
   workflow_run:
