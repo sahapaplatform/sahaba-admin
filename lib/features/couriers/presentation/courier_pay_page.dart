@@ -1,113 +1,92 @@
-import 'dart:convert';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
+import '../domain/courier_pay_repo.dart';
+import '../state/courier_pay_cubit.dart';
 import 'pay_row.dart';
 
 /// شاشة "أجر المندوب": أجر كل طلب من ٤ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
 /// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل.
 /// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو courier_pay:<id المحافظة>) + GET admin/governorates.
-class CourierPayPage extends StatefulWidget {
-  const CourierPayPage({super.key});
+/// الويدجت بيرسم CourierPayState بس، والنداءات كلها فى CourierPayCubit.
+class CourierPayPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final CourierPayRepo? repo;
+  const CourierPayPage({this.repo, super.key});
+
   @override
-  State<CourierPayPage> createState() => _CourierPayPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => CourierPayCubit(repo: repo),
+        child: const _CourierPayView(),
+      );
 }
 
-
-
-class _CourierPayPageState extends State<CourierPayPage> {
-  Future<void>? _f;
-  final _def = PayRow(saved: true);
-  final List<PayRow> _rows = [];
-  List<Map<String, dynamic>> _govs = [];
-  bool _busy = false;
-
+class _CourierPayView extends StatefulWidget {
+  const _CourierPayView();
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  State<_CourierPayView> createState() => _CourierPayViewState();
+}
+
+class _CourierPayViewState extends State<_CourierPayView> {
+  /// الـcontrollers بتفضل فى الشاشة، ومربوطة بصفوف الكيوبت بالمفتاح.
+  final Map<int, PayRow> _ctrls = {};
+  PayRow? _def;
+  Future<CourierPayData>? _loaded;
 
   @override
   void dispose() {
-    _def.dispose();
-    for (final r in _rows) {
+    _def?.dispose();
+    for (final r in _ctrls.values) {
       r.dispose();
     }
     super.dispose();
   }
 
-  void _load() => setState(() => _f = _fetch());
-
-  Future<void> _fetch() async {
-    final g = await Api.i.get('governorates');
-    final p = await Api.i.get('courier-pay');
-    _govs = ((g as Map)['governorates'] as List).cast<Map<String, dynamic>>();
-    for (final r in _rows) {
-      r.dispose();
-    }
-    _rows.clear();
-    for (final r in ((p as Map)['rows'] as List).cast<Map>()) {
-      final key = '${r['key']}'.replaceFirst('courier_pay:', '');
-      Map v;
-      try {
-        v = jsonDecode('${r['value']}') as Map;
-      } catch (_) {
-        continue;
+  /// لو التحميل اتكرر (تحديث/retry) بنعمل controllers جديدة بالقيم الجديدة.
+  void _sync(CourierPayData d, Future<CourierPayData> f) {
+    if (!identical(_loaded, f)) {
+      _loaded = f;
+      _def?.dispose();
+      _def = null;
+      for (final r in _ctrls.values) {
+        r.dispose();
       }
-      if (key == 'default') {
-        _def.fill(v);
-      } else if (int.tryParse(key) != null) {
-        _rows.add(PayRow(govId: int.parse(key), saved: true)..fill(v));
-      }
+      _ctrls.clear();
     }
-  }
-
-  static bool _ok(String t) => t.trim().isNotEmpty && num.tryParse(t.trim()) != null && num.parse(t.trim()) >= 0;
-
-  Future<void> _save(PayRow r) async {
-    if (_busy) return;
-    if (![r.pk, r.pf, r.dk, r.df].every((c) => _ok(c.text))) {
-      toast(context, kCourierPayNumbersInvalid, error: true);
-      return;
-    }
-    if (r.govId == null && !identical(r, _def)) {
-      toast(context, kPickGovernorateFirst, error: true);
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await Api.i.put('courier-pay', {
-        'governorate': identical(r, _def) ? null : '${r.govId}',
-        'pay': {
-          'per_km_pickup': r.pk.text.trim(),
-          'pickup_fee': r.pf.text.trim(),
-          'per_km_delivery': r.dk.text.trim(),
-          'delivery_fee': r.df.text.trim(),
-        },
-      });
-      r.saved = true;
-      if (mounted) toast(context, kSaved);
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _remove(PayRow r) async {
-    if (r.saved && r.govId != null) {
-      if (!await confirmDialog(context, kGovernoratePayDeleteConfirm, ok: kClear)) return;
-      try {
-        await Api.i.del('courier-pay', {'governorate': '${r.govId}'});
-      } catch (e) {
-        if (mounted) toast(context, errText(e), error: true);
-        return;
-      }
-    }
-    setState(() {
-      r.dispose();
-      _rows.remove(r);
+    _def ??= (PayRow(saved: true)..fill(d.def));
+    final keys = {for (final r in d.rows) r.key};
+    _ctrls.removeWhere((k, v) {
+      if (keys.contains(k)) return false;
+      v.dispose();
+      return true;
     });
+    for (final r in d.rows) {
+      _ctrls[r.key] ??= (PayRow(govId: r.govId, saved: r.saved)..fill(r.pay));
+    }
+  }
+
+  PayRow _row(int key) => _ctrls[key]!;
+
+  Map<String, String> _pay(PayRow r) => {
+        'per_km_pickup': r.pk.text.trim(),
+        'pickup_fee': r.pf.text.trim(),
+        'per_km_delivery': r.dk.text.trim(),
+        'delivery_fee': r.df.text.trim(),
+      };
+
+  Future<void> _save(int key, int? govId, PayRow r) async {
+    final res = await context.read<CourierPayCubit>().save(key: key, govId: govId, pay: _pay(r));
+    if (mounted && res != null) toast(context, res.$1, error: res.$2);
+  }
+
+  Future<void> _remove(CourierPayRowData d) async {
+    if (d.saved && d.govId != null) {
+      if (!await confirmDialog(context, kGovernoratePayDeleteConfirm, ok: kClear)) return;
+    }
+    if (!mounted) return;
+    final res = await context.read<CourierPayCubit>().remove(d.key);
+    if (mounted && res != null) toast(context, res.$1, error: res.$2);
   }
 
   Widget _fields(PayRow r) => Wrap(spacing: 10, runSpacing: 6, children: [
@@ -117,16 +96,28 @@ class _CourierPayPageState extends State<CourierPayPage> {
         SizedBox(width: 150, child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip)),
       ]);
 
-  Widget _card(String title, Widget head, PayRow r, {String? help, bool canRemove = false}) => Card(
+  Widget _card(
+    String title,
+    Widget head,
+    PayRow r,
+    bool busy, {
+    String? help,
+    VoidCallback? onRemove,
+    required VoidCallback onSave,
+  }) =>
+      Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-                if (help != null) infoTip(help),
-              ])),
-              if (canRemove) IconButton(onPressed: () => _remove(r), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+              Expanded(
+                child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  if (help != null) infoTip(help),
+                ]),
+              ),
+              if (onRemove != null)
+                IconButton(onPressed: onRemove, icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
             ]),
             head,
             const SizedBox(height: 8),
@@ -135,15 +126,17 @@ class _CourierPayPageState extends State<CourierPayPage> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.icon(
-                  onPressed: _busy ? null : () => _save(r), icon: const Icon(Icons.save_outlined, size: 18), label: const Text(kSave)),
+                  onPressed: busy ? null : onSave,
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: const Text(kSave)),
             ),
           ]),
         ),
       );
 
-  Widget _govCard(PayRow r) {
-    final taken = _rows.where((x) => x != r && x.govId != null).map((x) => x.govId).toSet();
-    final items = _govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
+  Widget _govCard(CourierPayRowData r, CourierPayData d, bool busy) {
+    final taken = d.rows.where((x) => x.key != r.key && x.govId != null).map((x) => x.govId).toSet();
+    final items = d.govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
     return _card(
       kCourierGovernoratePay,
       Padding(
@@ -153,45 +146,54 @@ class _CourierPayPageState extends State<CourierPayPage> {
           isExpanded: true,
           decoration: const InputDecoration(labelText: kGovernorate),
           items: [for (final g in items) DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}'))],
-          onChanged: r.saved ? null : (v) => setState(() => r.govId = v),
+          onChanged: r.saved ? null : (v) => context.read<CourierPayCubit>().setGov(r.key, v),
         ),
       ),
-      r,
-      canRemove: true,
+      _row(r.key),
+      busy,
+      onRemove: () => _remove(r),
+      onSave: () => _save(r.key, r.govId, _row(r.key)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavCourierPay, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
-      Expanded(
-        child: Loader<void>(
-          future: _f,
-          onRetry: _load,
-          builder: (_) => ListView(padding: pagePad(context, top: 8), children: [
-            _card(
-              kDefaultPay,
-              const SizedBox.shrink(),
-              _def,
-              help:
-                  kCourierPayIntroTip,
-            ),
-            for (final r in _rows) _govCard(r),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _rows.add(PayRow())),
-                  icon: const Icon(Icons.add),
-                  label: const Text(kCourierCustomGovernoratePay),
+    final c = context.read<CourierPayCubit>();
+    return BlocBuilder<CourierPayCubit, CourierPayState>(
+      builder: (context, s) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        PageHeader(kNavCourierPay, actions: [IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh))]),
+        Expanded(
+          child: Loader<CourierPayData>(
+            future: s.future,
+            onRetry: c.reload,
+            builder: (d) {
+              _sync(d, s.future);
+              return ListView(padding: pagePad(context, top: 8), children: [
+                _card(
+                  kDefaultPay,
+                  const SizedBox.shrink(),
+                  _def!,
+                  s.busy,
+                  help: kCourierPayIntroTip,
+                  onSave: () => _save(0, null, _def!),
                 ),
-              ),
-            ),
-          ]),
+                for (final r in d.rows) _govCard(r, d, s.busy),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: c.addRow,
+                      icon: const Icon(Icons.add),
+                      label: const Text(kCourierCustomGovernoratePay),
+                    ),
+                  ),
+                ),
+              ]);
+            },
+          ),
         ),
-      ),
-    ]);
+      ]),
+    );
   }
 }
