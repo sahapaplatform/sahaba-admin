@@ -4,11 +4,10 @@ import 'package:sahaba_admin/features/auth/domain/login_repo.dart';
 import 'package:sahaba_admin/features/auth/state/login_cubit.dart';
 
 class _FakeRepo implements LoginRepo {
-  _FakeRepo({this.factor, this.loginError, this.adminError});
+  _FakeRepo({this.factor, this.loginError});
 
   final String? factor;
   final ApiException? loginError;
-  final ApiException? adminError;
   int logouts = 0;
 
   @override
@@ -20,9 +19,7 @@ class _FakeRepo implements LoginRepo {
   Future<String?> pendingMfaFactor() async => factor;
 
   @override
-  Future<void> verifyAdmin() async {
-    if (adminError != null) throw adminError!;
-  }
+  Future<void> verifyAdmin() async {}
 
   @override
   Future<void> logout() async => logouts++;
