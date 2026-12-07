@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config.dart';
 import '../constants/api_errors.dart';
 import '../constants/app_strings.dart';
+import '../models/auth_session.dart';
 import 'api_exception.dart';
 
 
@@ -85,10 +86,10 @@ class Api {
   }
 
   void _apply(Map<String, dynamic> j) {
-    _token = j['access_token'] as String?;
-    _refresh = j['refresh_token'] as String?;
-    final ex = (j['expires_in'] as num?)?.toInt() ?? 3000;
-    _exp = DateTime.now().add(Duration(seconds: ex - 60));
+    final s = AuthSession.fromJson(j);
+    _token = s.accessToken;
+    _refresh = s.refreshToken;
+    _exp = DateTime.now().add(Duration(seconds: s.expiresIn - 60));
   }
 
   Future<void> login(String mail, String pw) async {
