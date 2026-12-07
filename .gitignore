@@ -54,3 +54,6 @@ app.*.map.json
 # Local env files (never commit secrets)
 .env
 .env.*
+
+# تفريغ فروق الجولدن اللى flutter بيكتبها وقت الفشل
+test/failures/
