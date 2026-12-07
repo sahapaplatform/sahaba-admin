@@ -1,24 +1,38 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/network/api.dart';
 import '../../../core/core.dart';
+import '../domain/mfa_repo.dart';
+import '../state/mfa_code_cubit.dart';
 
 /// Asks for the six digits from the authenticator app after the password.
 /// The session stays at aal1 until this succeeds, and the admin API refuses
 /// an aal1 token once the account has a verified factor, so this screen is
 /// the only way in — not a decoration.
-class MfaCodePage extends StatefulWidget {
+/// الصفحة بترسم MfaCodeState بس، والنداءات كلها فى MfaCodeCubit.
+class MfaCodePage extends StatelessWidget {
   final String factorId;
-  const MfaCodePage({super.key, required this.factorId});
+
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final MfaRepo? repo;
+  const MfaCodePage({super.key, required this.factorId, this.repo});
 
   @override
-  State<MfaCodePage> createState() => _MfaCodePageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => MfaCodeCubit(factorId, repo: repo),
+        child: const _MfaCodeBody(),
+      );
 }
 
-class _MfaCodePageState extends State<MfaCodePage> {
+class _MfaCodeBody extends StatefulWidget {
+  const _MfaCodeBody();
+
+  @override
+  State<_MfaCodeBody> createState() => _MfaCodeBodyState();
+}
+
+class _MfaCodeBodyState extends State<_MfaCodeBody> {
   final _c = TextEditingController();
-  bool _busy = false;
-  String? _err;
 
   @override
   void dispose() {
@@ -27,89 +41,76 @@ class _MfaCodePageState extends State<MfaCodePage> {
   }
 
   Future<void> _submit() async {
-    final code = _c.text.trim();
-    if (code.length < 6) {
-      setState(() => _err = kEnterSixDigits);
+    final (ok, clear) = await context.read<MfaCodeCubit>().submit(_c.text);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context, true);
       return;
     }
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    try {
-      await Api.i.mfaVerify(widget.factorId, code);
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _err = errText(e));
-      _c.clear();
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    if (clear) _c.clear();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(kVerifyStep,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
-                    const SizedBox(height: 14),
-                    const Text(
-                      kMfaCodeHint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(height: 1.7),
+  Widget build(BuildContext context) => BlocBuilder<MfaCodeCubit, MfaCodeState>(
+        builder: (context, s) => Scaffold(
+          body: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(kVerifyStep,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+                        const SizedBox(height: 14),
+                        const Text(
+                          kMfaCodeHint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(height: 1.7),
+                        ),
+                        const SizedBox(height: 24),
+                        TextField(
+                          controller: _c,
+                          keyboardType: TextInputType.number,
+                          textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.center,
+                          autofocus: true,
+                          maxLength: 6,
+                          style: const TextStyle(fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
+                          decoration: const InputDecoration(
+                            hintText: '000000',
+                            counterText: '',
+                            contentPadding: EdgeInsets.symmetric(vertical: 16),
+                            border: OutlineInputBorder(),
+                          ),
+                          onSubmitted: (_) => _submit(),
+                        ),
+                        if (s.err != null) ...[
+                          const SizedBox(height: 8),
+                          Text(s.err!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade700)),
+                        ],
+                        const SizedBox(height: 22),
+                        FilledButton(
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                          onPressed: s.busy ? null : _submit,
+                          child: s.busy
+                              ? const SizedBox(
+                                  height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Text(kConfirm),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: _c,
-                      keyboardType: TextInputType.number,
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      autofocus: true,
-                      maxLength: 6,
-                      style: const TextStyle(fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
-                      decoration: const InputDecoration(
-                        hintText: '000000',
-                        counterText: '',
-                        contentPadding: EdgeInsets.symmetric(vertical: 16),
-                        border: OutlineInputBorder(),
-                      ),
-                      onSubmitted: (_) => _submit(),
-                    ),
-                    if (_err != null) ...[
-                      const SizedBox(height: 8),
-                      Text(_err!, textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.red.shade700)),
-                    ],
-                    const SizedBox(height: 22),
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                      onPressed: _busy ? null : _submit,
-                      child: _busy
-                          ? const SizedBox(height: 16, width: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text(kConfirm),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
