@@ -64,7 +64,7 @@ extension on _FoodCategoriesPageState {
           toast(context, kNotAnImage, error: true);
           return;
         }
-        imageUrl = await Api.i.uploadCategoryImage(prepared.ext, prepared.bytes);
+        imageUrl = await _cubit.uploadImage(prepared.ext, prepared.bytes);
         toast(context, 'اترفعت: ${prepared.summary}');
       } catch (e) {
         toast(context, errText(e), error: true);
@@ -213,9 +213,9 @@ extension on _FoodCategoriesPageState {
     };
     final okSave = await _guard(() async {
       if (isNew) {
-        await Api.i.create('food-categories', body);
+        await _cubit.create(body);
       } else {
-        await Api.i.update('food-categories', c['id'] as String, body);
+        await _cubit.update(c['id'] as String, body);
       }
     }, done: kSaved);
     if (!okSave && mounted) _edit(c, body);
@@ -227,6 +227,6 @@ extension on _FoodCategoriesPageState {
         ok: kClear)) {
       return;
     }
-    _guard(() => Api.i.remove('food-categories', c['id'] as String), done: kDeleted);
+    _guard(() => _cubit.remove(c['id'] as String), done: kDeleted);
   }
 }
