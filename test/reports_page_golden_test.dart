@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/reports/presentation/reports_page.dart';
+import 'test_fonts.dart';
 
 /// حماية انحدار لصفحة التقارير (صفحة الهبوط) — نفس فكرة باقى الـgoldens.
 class _FakeHttpOverrides extends HttpOverrides {
@@ -32,20 +32,12 @@ class _FakeHttpClient implements HttpClient {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('صفحة التقارير — الشكل ثابت', (tester) async {
     HttpOverrides.global = _FakeHttpOverrides();
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: ReportsPage()),

@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/discounts/domain/discounts_repo.dart';
 import 'package:sahaba_admin/features/discounts/presentation/discounts_page.dart';
+import 'test_fonts.dart';
 
 class _FakeRepo implements DiscountsRepo {
   @override
@@ -59,17 +59,9 @@ class _FakeRepo implements DiscountsRepo {
   void clearCache() {}
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('شاشة الخصومات — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(1000, 620));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),

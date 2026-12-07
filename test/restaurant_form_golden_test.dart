@@ -3,21 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/restaurants/domain/restaurants_data.dart';
 import 'package:sahaba_admin/features/restaurants/presentation/restaurant_form.dart';
+import 'test_fonts.dart';
 
 /// حماية انحدار لفورم المتجر — نفس فكرة حوار ساعات العمل: الويدجت بيتبمب
 /// بالحالة الحقيقية وبيتقفل شكله بـgolden، ومقارنة قبل/بعد بتبقى بالبكسل.
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 /// شبكة وهمية: بلاطات الخريطة بتطلب صور من الإنترنت، وفى الاختبار بنرد عليها
 /// بصورة شفافة صغيرة بدل ما الطلب يفشل ويوقع الاختبار.
 class _FakeHttpOverrides extends HttpOverrides {
@@ -100,7 +94,7 @@ void main() {
       prevOnError?.call(details);
     };
     addTearDown(() => FlutterError.onError = prevOnError);
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(700, 1500));
     final r = <String, dynamic>{
       'id': 'test-id',

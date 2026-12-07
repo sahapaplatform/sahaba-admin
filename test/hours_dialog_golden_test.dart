@@ -1,22 +1,14 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/restaurants/presentation/hours_form.dart';
+import 'test_fonts.dart';
 
 /// حماية انحدار لحوار ساعات العمل: الحوار ده مش قابل للتجربة من الويب
 /// (زراره جوه شيت تفاصيل المتجر مش بيستجيب للكليك فى المتصفح السحابى)،
 /// فبنقفل شكله بـgolden بدل صورة قبل/بعد من المتصفح.
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('حوار ساعات العمل — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(900, 1000));
     final r = <String, dynamic>{'id': 'test-id', 'name': 'مطعم تجربة'};
     final hours = <Map<String, dynamic>>[

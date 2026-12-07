@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/orders/domain/courier_box_repo.dart';
 import 'package:sahaba_admin/features/orders/presentation/courier_box.dart';
+import 'test_fonts.dart';
 
 /// مستودع وهمى بيرجّع بيانات ثابتة — الويدجت مش بيتكلم مع الشبكة أصلاً.
 class _FakeRepo implements CourierBoxRepo {
@@ -27,17 +27,9 @@ class _FakeRepo implements CourierBoxRepo {
   void clearCache() {}
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('صندوق مندوب الطلب — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(900, 700));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
