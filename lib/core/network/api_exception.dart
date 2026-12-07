@@ -9,6 +9,10 @@ class ApiException implements Exception {
   ApiException(this.code, this.status, {this.waitSeconds});
   String get message {
     if (code == 'RATE_LIMITED' && waitSeconds != null) return rateLimitText(waitSeconds!);
+    // مهلة: الرسالة بتقول الرقم بالظبط بدل «مفيش اتصال» بعد انتظار طويل.
+    if (code == 'timeout' && waitSeconds != null) {
+      return 'السيرفر ماردّش في $waitSeconds ثانية — جرّب تاني';
+    }
     return kApiErrorsAr[code] ?? 'خطأ: $code';
   }
   @override
