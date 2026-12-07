@@ -85,8 +85,13 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
                   options: MapOptions(
                     initialCenter: pts.isNotEmpty ? pts.first : const LatLng(31.2188, 29.9411),
                     initialZoom: pts.isNotEmpty ? 11 : 10,
+                    // بدون doubleTapZoom: الأدمن بيحط الكورنرز بضغطات ورا بعض، والزووم
+                    // بالضغطتين كان بيبلع الكورنر التالت لو اتحط بسرعة.
                     interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom),
+                        flags: InteractiveFlag.all &
+                            ~InteractiveFlag.rotate &
+                            ~InteractiveFlag.scrollWheelZoom &
+                            ~InteractiveFlag.doubleTapZoom),
                     onTap: (_, p) => cubit.addPoint(p),
                   ),
                   children: [
