@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import 'fund_prompt.dart';
 import '../domain/ads_repo.dart';
 import '../state/ads_cubit.dart';
 
@@ -192,84 +193,13 @@ class _AdsViewState extends State<_AdsView>
   Future<void> _fund(Map<String, dynamic> c) async {
     final total = numOf(c['total_amount']);
     final remaining = numOf(c['campaign_balance']);
-    final amount = TextEditingController(
-      text: remaining > 0
-          ? remaining.toStringAsFixed(0)
-          : total.toStringAsFixed(0),
-    );
-    final ref = TextEditingController();
-    final paidOn = TextEditingController();
-    String? err;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text(kConfirmCollection),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text('إجمالى الحملة: ${_money(total)}'),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text('المتبقى قبل القيد: ${_money(remaining)}'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amount,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: kCollectedAmount),
-              ),
-              TextField(
-                controller: ref,
-                decoration: const InputDecoration(
-                  labelText: kReferenceRequired,
-                ),
-              ),
-              TextField(
-                controller: paidOn,
-                decoration: const InputDecoration(
-                  labelText: kCollectionDateHint,
-                ),
-              ),
-              if (err != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(err!, style: const TextStyle(color: Colors.red)),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (ref.text.trim().isEmpty) {
-                  setLocal(() => err = kReferenceRequiredTip);
-                  return;
-                }
-                if (num.tryParse(amount.text.trim()) == null) {
-                  setLocal(() => err = kAmountInvalid);
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text(kConfirm),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true || !mounted) return;
+    final p = await promptFunding(context, total: total, remaining: remaining);
+    if (p == null || !mounted) return;
     final res = await context.read<AdsCubit>().fund(
       campaignId: '${c['id']}',
-      amount: num.parse(amount.text.trim()),
-      ref: ref.text.trim(),
-      paidOn: paidOn.text.trim().isEmpty ? null : paidOn.text.trim(),
+      amount: p.amount,
+      ref: p.ref,
+      paidOn: p.paidOn,
     );
     if (mounted && res.$1 != null) toast(context, res.$1!, error: res.$2);
   }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/couriers/domain/courier_stuck_repo.dart';
 import 'package:sahaba_admin/features/couriers/presentation/courier_stuck_page.dart';
+import 'ads_requests_fakes.dart';
 import 'old_courier_stuck_page.dart' show kStuckSample;
 import 'test_fonts.dart';
 
@@ -37,7 +38,13 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1100, 800));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
-      home: Scaffold(body: CourierStuckPage(repo: FakeStuckRepo())),
+      // مفيش طلبات إعلانات: الشكل لازم يفضل زى ما هو بالحرف
+      home: Scaffold(
+        body: CourierStuckPage(
+          repo: FakeStuckRepo(),
+          adsRepo: FakeAdsRequestsRepo()..pending_ = [],
+        ),
+      ),
     ));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));

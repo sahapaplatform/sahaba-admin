@@ -2,21 +2,39 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import '../../ads/domain/ads_requests_repo.dart';
+import '../../ads/presentation/ads_request_card.dart';
+import '../../ads/presentation/fund_prompt.dart';
+import '../../ads/state/ads_requests_cubit.dart';
 import '../domain/courier_stuck_repo.dart';
 import '../state/courier_stuck_cubit.dart';
 import 'courier_location.dart';
 
 /// شاشة "طلبات محتاجة تدخل": طلبات مناديب محتاجة الأدمن (متعطل، أكواد غلط، مشكلة في المتجر، مرتجع لسه متأكدش).
 /// الداتا: GET admin/courier-stuck، POST admin/orders/:id/{reassign|close|reset-attempts}.
+/// وكمان طلبات الإعلانات المستنية (GET admin/ads/campaigns?status=pending) —
+/// الطلب كان بيقعد من غير ما حد يشوفه غير لما الأدمن يفتح تبويب الإعلانات بنفسه.
 class CourierStuckPage extends StatelessWidget {
   /// بيتبدّل بـfake فى الاختبارات.
   final CourierStuckRepo? repo;
-  const CourierStuckPage({super.key, this.repo});
+  final AdsRequestsRepo? adsRepo;
+
+  /// فتح شاشة الإعلانات — جاية من الشل (بيتنفّذ وقت الضغط، مش وقت البناء).
+  final void Function()? onOpenAds;
+  const CourierStuckPage({
+    super.key,
+    this.repo,
+    this.adsRepo,
+    this.onOpenAds,
+  });
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => CourierStuckCubit(repo: repo),
-    child: const _CourierStuckView(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => CourierStuckCubit(repo: repo)),
+      BlocProvider(create: (_) => AdsRequestsCubit(repo: adsRepo)),
+    ],
+    child: _CourierStuckView(onOpenAds: onOpenAds),
   );
 }
 
@@ -32,7 +50,8 @@ const _reasonAr = {
 };
 
 class _CourierStuckView extends StatelessWidget {
-  const _CourierStuckView();
+  final void Function()? onOpenAds;
+  const _CourierStuckView({this.onOpenAds});
 
   void _toastRes(BuildContext context, (String, bool)? r) {
     if (r != null && context.mounted) toast(context, r.$1, error: r.$2);
@@ -137,6 +156,88 @@ class _CourierStuckView extends StatelessWidget {
       return;
     final r = await cubit.resetAttempts(o);
     if (context.mounted) _toastRes(context, r);
+  }
+
+  Future<void> _approveAd(BuildContext context, Map<String, dynamic> c) async {
+    final cubit = context.read<AdsRequestsCubit>();
+    final total = numOf(c['total_amount']);
+    final remaining = c['campaign_balance'] == null
+        ? total
+        : numOf(c['campaign_balance']);
+    final p = await promptFunding(
+      context,
+      total: total,
+      remaining: remaining,
+    );
+    if (p == null || !context.mounted) return;
+    final r = await cubit.approve(
+      c,
+      amount: p.amount,
+      ref: p.ref,
+      paidOn: p.paidOn,
+    );
+    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
+  }
+
+  Future<void> _rejectAd(BuildContext context, Map<String, dynamic> c) async {
+    final cubit = context.read<AdsRequestsCubit>();
+    if (!await confirmDialog(
+      context,
+      kAdsRequestRejectConfirm,
+      ok: kAdsRequestReject,
+    ))
+      return;
+    final r = await cubit.reject(c);
+    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
+  }
+
+  /// طلبات الإعلانات فوق كروت المناديب، بنفس شكل باقى الشاشة.
+  Widget _adsSection(BuildContext context) {
+    return BlocBuilder<AdsRequestsCubit, AdsRequestsState>(
+      builder: (context, st) => FutureBuilder<List<Map<String, dynamic>>>(
+        future: st.requests,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                errText(snap.error ?? ''),
+                style: TextStyle(color: Colors.red.shade700),
+              ),
+            );
+          }
+          if (snap.connectionState != ConnectionState.done) {
+            return const SizedBox.shrink();
+          }
+          final l = snap.data ?? const <Map<String, dynamic>>[];
+          if (l.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Text(
+                  '${kAdsRequestsTitle} (${l.length})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              for (final c in l)
+                AdsRequestCard(
+                  campaign: c,
+                  busy: st.busyId == '${c['id']}',
+                  onApprove: () => _approveAd(context, c),
+                  onReject: () => _rejectAd(context, c),
+                  onOpen: onOpenAds,
+                ),
+              const Divider(height: 22),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Widget _card(BuildContext context, Map<String, dynamic> o, bool busy) {
@@ -254,10 +355,17 @@ class _CourierStuckView extends StatelessWidget {
               builder: (j) {
                 final rows = ((j as Map)['orders'] as List)
                     .cast<Map<String, dynamic>>();
-                if (rows.isEmpty) return emptyState(kStuckEmpty);
                 return ListView(
                   padding: pagePad(context, top: 8),
-                  children: [for (final o in rows) _card(context, o, st.busy)],
+                  children: [
+                    _adsSection(context),
+                    for (final o in rows) _card(context, o, st.busy),
+                    if (rows.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: emptyState(kStuckEmpty),
+                      ),
+                  ],
                 );
               },
             ),

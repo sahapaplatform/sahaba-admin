@@ -4,15 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/core.dart';
 import '../../auth/presentation/mfa_enroll_page.dart';
+import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
+import 'nav_badge.dart';
 
 class Shell extends StatelessWidget {
   final VoidCallback onLogout;
   const Shell({super.key, required this.onLogout});
 
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: (_) => ShellCubit(), child: _ShellView(onLogout));
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => ShellCubit()),
+      // عدّاد طلبات الإعلانات المستنية جنب بند «طلبات محتاجة تدخل».
+      BlocProvider(create: (_) => NavCountsCubit()..load()),
+    ],
+    child: _ShellView(onLogout),
+  );
 }
 
 class _ShellView extends StatelessWidget {
@@ -31,6 +39,7 @@ class _ShellView extends StatelessWidget {
     VoidCallback? afterTap,
   }) {
     final cubit = context.read<ShellCubit>();
+    final navCounts = context.watch<NavCountsCubit>().state.pendingAds;
     // الأقسام بترتيب ظهورها في appRoutes
     final sections = <String, List<int>>{};
     for (var k = 0; k < appRoutes.length; k++) {
@@ -121,6 +130,8 @@ class _ShellView extends StatelessWidget {
                 onTap: () {
                   if (afterTap != null) afterTap();
                   cubit.go(k);
+                  // العدّاد بيتحدّث مع كل تنقّل: الطلب اللى اتعالج لازم يختفي.
+                  context.read<NavCountsCubit>().load();
                 },
                 child: Container(
                   width: double.infinity,
@@ -149,6 +160,8 @@ class _ShellView extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (r.path == 'courier-stuck')
+                              NavBadge(count: navCounts),
                           ],
                         )
                       : Align(

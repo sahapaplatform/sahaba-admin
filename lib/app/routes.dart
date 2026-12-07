@@ -38,6 +38,9 @@ class AppRoute {
   const AppRoute(this.path, this.title, this.group, this.icon, this.build);
 }
 
+/// رقم الشاشة فى القايمة (للتنقّل من جوه شاشة، زى فتح الحملة من طلبات الإعلانات).
+int routeIndex(String path) => appRoutes.indexWhere((r) => r.path == path);
+
 final List<AppRoute> appRoutes = [
   AppRoute('overview', kNavOverview, kNavGroupHome, Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
   AppRoute('orders', kNavOrders, kNavGroupHome, Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
@@ -48,7 +51,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('modifiers', kNavModifiers, kNavGroupProducts, Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
   AppRoute('couriers', kNavCouriers, kNavGroupOps, Icons.two_wheeler_outlined, (k, _) => CouriersPage(key: k)),
   AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
-  AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, Icons.report_problem_outlined, (k, _) => CourierStuckPage(key: k)),
+  AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, Icons.report_problem_outlined, (k, go) => CourierStuckPage(key: k, onOpenAds: () => go(routeIndex('ads')))),
   AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
   AppRoute('zones', kNavZones, kNavGroupOps, Icons.map_outlined, (k, _) => ZonesPage(key: k)),
   AppRoute('coupons', kNavCoupons, kNavGroupOffers, Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),

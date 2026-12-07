@@ -1169,3 +1169,16 @@ const kZoneClosedMsg = 'المنطقة اتقفلت';
 const kZoneDelete = 'مسح منطقة';
 const kZoneDeleteBody = 'المسح بيرجّع كل العملاء اللي جواها لبره التغطية فوراً. الطلبات اللي اتعملت خلاص مابتتأثرش.';
 const kZoneDeleted = 'المنطقة اتمسحت';
+
+// ---- طلبات الإعلانات (طلبات محتاجة تدخل) ----
+const kAdsRequestsTitle = 'طلبات إعلانات مستنية موافقة';
+const kAdsRequestDays = 'يوم';
+const kAdsRequestSent = 'اتبعت';
+const kAdsRequestNote = 'ملاحظة المتجر';
+const kAdsRequestApprove = 'موافقة (تحصيل)';
+const kAdsRequestReject = 'رفض الطلب';
+const kAdsRequestOpen = 'افتح الحملة';
+const kAdsRequestApproved = 'الحملة اتفعّلت والتحصيل اتسجل';
+const kAdsRequestRejected = 'الطلب اترفض';
+const kAdsRequestRejectConfirm = 'رفض طلب الإعلان؟ الطلب هيقف ومش هيتفعّل، والمتجر مش هيتعرض.';
+const kNoStoreName = 'متجر';
