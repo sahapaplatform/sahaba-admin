@@ -366,6 +366,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     final maxKm = num.tryParse(d.maxKm.trim());
     if (base == null || base < 0 || per == null || per < 0) return const SaveResult.fail(kDeliveryPriceInvalid);
     if (maxKm == null || maxKm <= 0 || maxKm > 100) return const SaveResult.fail(kStoreMaxKmInvalid);
+    // متجر بيوصّل للعميل من غير نقطة على الخريطة: السعر والمسافة مش بيتحسبوا، والفورم كان بيرجع خطأ عام.
+    if (state.pin == null && state.acceptsDelivery) return const SaveResult.fail(kStoreNeedsPin);
     final minO = d.minOrder.trim().isEmpty ? null : num.tryParse(d.minOrder.trim());
     if (d.minOrder.trim().isNotEmpty && (minO == null || minO < 0)) {
       return const SaveResult.fail(kStoreMinOrderInvalid);
