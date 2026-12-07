@@ -1,6 +1,6 @@
 (function () {
   var SPLASH_ID = 'sahaba-loading';
-  var TIMEOUT_MS = 15000;
+  var TIMEOUT_MS = 25000;
   var hidden = false;
 
   function splash() { return document.getElementById(SPLASH_ID); }
@@ -82,16 +82,17 @@
   var o = splash();
   if (o) o.style.pointerEvents = 'none';
 
+  // الاختفاء عند أول إطار حقيقي من Flutter مش عند مجرد ما عنصر الـhost يتحط في
+  // الصفحة: قبل كده كان فيه setTimeout(1200) بعد mount، وكان بيشيل الشاشة قبل
+  // ما Flutter يرسم، فيطلع فاضي في وش المستخدم.
   window.addEventListener('flutter-first-frame', hide);
-  new MutationObserver(function () {
-    if (appMounted()) setTimeout(hide, 1200);
-  }).observe(document.documentElement, { childList: true, subtree: true });
 
   setTimeout(function () {
     if (!hidden && appMounted()) hide();
   }, 20000);
 
-  // If the app has not mounted after 15s, say so instead of spinning forever.
+  // If the app has not mounted after 25s, say so instead of spinning forever.
+  // (التحميل البارد على نت بطيء بيتعدى الـ15 ثانية، فالرسالة كانت بتطلع قبل الأوان.)
   setTimeout(function () {
     if (!hidden && !appMounted()) showError();
   }, TIMEOUT_MS);
