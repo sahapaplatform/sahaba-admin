@@ -28,6 +28,7 @@ class _BillingStatementView extends StatelessWidget {
   const _BillingStatementView(this.r);
 
   Future<void> _entry(BuildContext context, bool settle, num balance) async {
+    final cubit = context.read<BillingStatementCubit>();
     final amount = TextEditingController(
       text: settle && balance != 0 ? '${balance.abs().toStringAsFixed(2)}' : '',
     );
@@ -99,7 +100,7 @@ class _BillingStatementView extends StatelessWidget {
       ),
     );
     if (ok != true) return;
-    final res = await context.read<BillingStatementCubit>().record(
+    final res = await cubit.record(
       settle: settle,
       amount: num.parse(amount.text.trim()),
       note: note.text.trim(),
