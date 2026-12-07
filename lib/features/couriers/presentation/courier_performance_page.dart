@@ -1,40 +1,27 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import '../domain/courier_performance_repo.dart';
+import '../state/courier_performance_cubit.dart';
 
 /// شاشة "أداء المناديب" (للأدمن بس): لكل مندوب في الفترة المختارة عدد الطلبات المسلّمة والفاشلة والملغية،
 /// متوسط الوقت للوصول للمتجر ومن الاستلام للعميل، وإجمالي الأجر. بتتحسب من جدول الطلبات مباشرة.
 /// الداتا: GET admin/courier-performance?from=YYYY-MM-DD&to=YYYY-MM-DD (أيام بتوقيت القاهرة، الاتنين داخلين).
-class CourierPerformancePage extends StatefulWidget {
-  const CourierPerformancePage({super.key});
+class CourierPerformancePage extends StatelessWidget {
+  /// بيتبدّل بـfake فى الاختبارات.
+  final CourierPerformanceRepo? repo;
+  const CourierPerformancePage({super.key, this.repo});
+
   @override
-  State<CourierPerformancePage> createState() => _CourierPerformancePageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => CourierPerformanceCubit(repo: repo),
+    child: const _CourierPerformanceView(),
+  );
 }
 
-class _CourierPerformancePageState extends State<CourierPerformancePage> {
-  Future<dynamic>? _f;
-  int _days = 7;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  static String _d(DateTime t) =>
-      '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-
-  void _load() {
-    // اليوم بتوقيت القاهرة (UTC+2 ثابت في الحساب ده كفاية لتحديد اليوم)
-    final today = DateTime.now().toUtc().add(const Duration(hours: 2));
-    final from = today.subtract(Duration(days: _days - 1));
-    setState(
-      () => _f = Api.i.get(
-        'courier-performance',
-        query: {'from': _d(from), 'to': _d(today)},
-      ),
-    );
-  }
+class _CourierPerformanceView extends StatelessWidget {
+  const _CourierPerformanceView();
 
   static String _min(dynamic v) => v == null ? '-' : '$v د';
 
@@ -101,13 +88,15 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<CourierPerformanceCubit>();
+    final days = context.select((CourierPerformanceCubit c) => c.state.days);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PageHeader(
           kNavCourierPerformance,
           actions: [
-            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: cubit.load, icon: const Icon(Icons.refresh)),
           ],
         ),
         Padding(
@@ -118,37 +107,36 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
               for (final d in const [1, 7, 30])
                 ChoiceChip(
                   label: Text(d == 1 ? kToday : 'آخر $d يوم'),
-                  selected: _days == d,
-                  onSelected: (_) {
-                    _days = d;
-                    _load();
-                  },
+                  selected: days == d,
+                  onSelected: (_) => cubit.setDays(d),
                 ),
             ],
           ),
         ),
         Expanded(
-          child: Loader<dynamic>(
-            future: _f,
-            onRetry: _load,
-            builder: (j) {
-              final rows = ((j as Map)['couriers'] as List)
-                  .cast<Map<String, dynamic>>();
-              if (rows.isEmpty) return emptyState(kCouriersEmpty);
-              return ListView(
-                padding: pagePad(context, top: 8),
-                children: [
-                  for (final r in rows) _card(r),
-                  const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Text(
-                      kCourierPerformanceTip,
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
+          child: BlocBuilder<CourierPerformanceCubit, CourierPerformanceState>(
+            builder: (context, st) => Loader<dynamic>(
+              future: st.data,
+              onRetry: cubit.load,
+              builder: (j) {
+                final rows = ((j as Map)['couriers'] as List)
+                    .cast<Map<String, dynamic>>();
+                if (rows.isEmpty) return emptyState(kCouriersEmpty);
+                return ListView(
+                  padding: pagePad(context, top: 8),
+                  children: [
+                    for (final r in rows) _card(r),
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text(
+                        kCourierPerformanceTip,
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ],
