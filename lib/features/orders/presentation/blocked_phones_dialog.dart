@@ -1,36 +1,45 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
-import 'blocked_phones_data.dart';
+import '../domain/blocked_phones_repo.dart';
+import '../state/blocked_phones_cubit.dart';
 
 /// List of every blocked number (optionally for one restaurant) with an unblock action.
-class BlockedPhonesDialog extends StatefulWidget {
+class BlockedPhonesDialog extends StatelessWidget {
   final List<Map<String, dynamic>> restaurants;
   final String? restaurantId;
-  const BlockedPhonesDialog({super.key, required this.restaurants, this.restaurantId});
+
+  /// بيتبدّل بـfake فى الاختبارات.
+  final BlockedPhonesRepo? repo;
+  const BlockedPhonesDialog({
+    super.key,
+    required this.restaurants,
+    this.restaurantId,
+    this.repo,
+  });
+
   @override
-  State<BlockedPhonesDialog> createState() => _BlockedPhonesDialogState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => BlockedPhonesCubit(restaurantId: restaurantId, repo: repo),
+    child: _BlockedPhonesView(restaurants),
+  );
 }
 
-class _BlockedPhonesDialogState extends State<BlockedPhonesDialog> {
-  late Future<List<Map<String, dynamic>>> _f = loadBlockedPhones(restaurantId: widget.restaurantId);
+class _BlockedPhonesView extends StatelessWidget {
+  final List<Map<String, dynamic>> restaurants;
+  const _BlockedPhonesView(this.restaurants);
 
   String _rname(dynamic id) {
-    for (final r in widget.restaurants) {
+    for (final r in restaurants) {
       if (r['id'] == id) return '${r['name']}';
     }
     return '';
   }
 
-  Future<void> _unblock(Map<String, dynamic> b) async {
-    try {
-      await Api.i.remove('blocked-phones', b['id'] as String);
-      if (mounted) {
-        toast(context, phoneUnblockedDone);
-        setState(() => _f = loadBlockedPhones(restaurantId: widget.restaurantId));
-      }
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
+  Future<void> _unblock(BuildContext context, Map<String, dynamic> b) async {
+    final r = await context.read<BlockedPhonesCubit>().unblock(b);
+    if (context.mounted) toast(context, r.$1, error: r.$2);
   }
 
   @override
@@ -39,26 +48,45 @@ class _BlockedPhonesDialogState extends State<BlockedPhonesDialog> {
       title: const Text(blockedPhonesTitle),
       content: SizedBox(
         width: 460,
-        child: Loader<List<Map<String, dynamic>>>(
-          future: _f,
-          onRetry: () => setState(() => _f = loadBlockedPhones(restaurantId: widget.restaurantId)),
-          builder: (rows) {
-            if (rows.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text(blockedPhonesEmpty));
-            return ListView(
-              shrinkWrap: true,
-              children: [
-                for (final b in rows)
-                  ListTile(
-                    title: SelectableText('${b['phone']}'),
-                    subtitle: Text([_rname(b['restaurant_id']), dt(b['created_at'])].where((e) => e.isNotEmpty).join('  •  ')),
-                    trailing: TextButton(onPressed: () => _unblock(b), child: const Text(unblockPhoneBtn)),
-                  ),
-              ],
-            );
-          },
+        child: BlocBuilder<BlockedPhonesCubit, BlockedPhonesState>(
+          builder: (context, st) => Loader<List<Map<String, dynamic>>>(
+            future: st.rows,
+            onRetry: context.read<BlockedPhonesCubit>().load,
+            builder: (rows) {
+              if (rows.isEmpty)
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(blockedPhonesEmpty),
+                );
+              return ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final b in rows)
+                    ListTile(
+                      title: SelectableText('${b['phone']}'),
+                      subtitle: Text(
+                        [
+                          _rname(b['restaurant_id']),
+                          dt(b['created_at']),
+                        ].where((e) => e.isNotEmpty).join('  •  '),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () => _unblock(context, b),
+                        child: const Text(unblockPhoneBtn),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(kClose),
+        ),
+      ],
     );
   }
 }
