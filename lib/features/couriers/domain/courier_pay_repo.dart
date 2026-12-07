@@ -10,6 +10,9 @@ typedef CourierPaySnapshot = ({
   List<Map<String, dynamic>> govs,
   Map<String, String> def,
   List<CourierPayRowSnapshot> rows,
+  // استثناءات الحالات غير الناجحة (courier_pay_exception:*): الافتراضي + أي محافظة ليها صف.
+  Map<String, String> exDef,
+  Map<int, Map<String, String>> exRows,
 });
 
 /// الواجهة اللى أجر المندوب بيتكلم بيها مع البيانات (admin/courier-pay + admin/governorates).
@@ -30,9 +33,28 @@ class ApiCourierPayRepo implements CourierPayRepo {
     final p = await Api.i.get('courier-pay') as Map;
     final govs = (g['governorates'] as List).cast<Map<String, dynamic>>();
     var def = <String, String>{};
+    var exDef = <String, String>{};
+    final exRows = <int, Map<String, String>>{};
     final rows = <CourierPayRowSnapshot>[];
     for (final r in (p['rows'] as List).cast<Map>()) {
-      final key = '${r['key']}'.replaceFirst('courier_pay:', '');
+      final raw = '${r['key']}';
+      if (raw.startsWith('courier_pay_exception:')) {
+        final g = raw.substring('courier_pay_exception:'.length);
+        Map ev;
+        try {
+          ev = jsonDecode('${r['value']}') as Map;
+        } catch (_) {
+          continue;
+        }
+        final rates = {for (final e in ev.entries) '${e.key}': '${e.value ?? ''}'};
+        if (g == 'default') {
+          exDef = rates;
+        } else if (int.tryParse(g) != null) {
+          exRows[int.parse(g)] = rates;
+        }
+        continue;
+      }
+      final key = raw.replaceFirst('courier_pay:', '');
       Map v;
       try {
         v = jsonDecode('${r['value']}') as Map;
@@ -46,7 +68,13 @@ class ApiCourierPayRepo implements CourierPayRepo {
         rows.add((govId: int.parse(key), pay: pay));
       }
     }
-    return (govs: govs, def: def, rows: rows);
+    return (
+      govs: govs,
+      def: def,
+      rows: rows,
+      exDef: exDef,
+      exRows: exRows,
+    );
   }
 
   @override

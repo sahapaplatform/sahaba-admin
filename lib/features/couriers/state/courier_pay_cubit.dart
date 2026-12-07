@@ -37,6 +37,8 @@ class CourierPayData extends Equatable {
     required this.govs,
     required this.def,
     required this.rows,
+    this.exDef = const {},
+    this.exRows = const {},
   });
 
   static const empty = CourierPayData(govs: [], def: {}, rows: []);
@@ -45,8 +47,12 @@ class CourierPayData extends Equatable {
   final Map<String, String> def;
   final List<CourierPayRowData> rows;
 
+  /// استثناءات الحالات غير الناجحة: الافتراضي، وأي محافظة ليها استثناء خاص.
+  final Map<String, String> exDef;
+  final Map<int, Map<String, String>> exRows;
+
   @override
-  List<Object?> get props => [govs, def, rows];
+  List<Object?> get props => [govs, def, rows, exDef, exRows];
 }
 
 class CourierPayState extends Equatable {
@@ -110,6 +116,8 @@ class CourierPayCubit extends Cubit<CourierPayState> {
               pay: r.pay,
             ),
         ],
+        exDef: snap.exDef,
+        exRows: snap.exRows,
       ),
     );
     f.then((d) {

@@ -20,6 +20,15 @@ class _FakeRepo implements CourierPayRepo {
             pay: {'per_km_pickup': '3.5', 'pickup_fee': '6', 'per_km_delivery': '4.5', 'delivery_fee': '8'},
           ),
         ],
+        exDef: {
+          'per_km_pickup': '2',
+          'pickup_fee': '5',
+          'per_km_outbound': '4',
+          'per_km_return': '4',
+        },
+        exRows: {
+          2: {'per_km_pickup': '2.5', 'pickup_fee': '6', 'per_km_outbound': '4.5', 'per_km_return': '5'},
+        },
       );
 
   @override
@@ -35,7 +44,7 @@ class _FakeRepo implements CourierPayRepo {
 void main() {
   testWidgets('أجر المندوب — الشكل ثابت', (tester) async {
     await loadTestFonts();
-    await tester.binding.setSurfaceSize(const Size(760, 720));
+    await tester.binding.setSurfaceSize(const Size(760, 1180));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
       home: Scaffold(body: CourierPayPage(repo: _FakeRepo())),
