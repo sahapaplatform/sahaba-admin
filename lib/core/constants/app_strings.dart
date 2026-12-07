@@ -986,11 +986,11 @@ const kPayTimeoutB = 'انتهاء مهلة الدفع';
 const kReportCouponsCost = 'تكلفة الكوبونات';
 const kReportOrdersDistributionNote = 'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.';
 const kPlatformIncome = 'دخل المنصة';
-const kPlatformIncomeDesc = 'دخل سحابة الحقيقي في الشهر: العمولات + رسوم الاشتراكات + رسوم توصيل سحابة + رسوم العميل.';
+const kPlatformIncomeDesc = 'العمولات + رسوم الاشتراكات + رسوم العميل.';
 const kIncomeBreakdownDesc = 'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المُسلَّمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.';
 const kIncomeBreakdownDescShort = 'دخل سحابة شهر بشهر: عمولات واشتراكات ورسوم توصيل ورسوم عميل.';
 const kLedgerSubscriptionFeeB = 'رسوم الاشتراكات';
-const kGatewayFeesCollected = 'رسوم بوابة الدفع (تحصيل من المتاجر)';
+const kGatewayFeesCollected = 'رسوم بوابة الدفع (بتتحصّل وبتتدفع لـPaymob)';
 const kTaxCollected = 'ضريبة محصلة (للمصلحة مش لسحابة)';
 const kReportMonthOrders = 'طلبات الشهر';
 const kReportDeliveredOrders = 'طلبات مُسلَّمة';
@@ -1254,6 +1254,8 @@ const kCustomerDeliverySaved = 'أسعار توصيل العميل اتحفظت'
 // فمفيش كلمة «سحابة» على رقم توصيل مجمّع مش معروف مين وصّله.
 const kDeliveryFeesCollected = 'رسوم التوصيل المحصّلة';
 const kDeliveryFeesCollectedTip = 'كل رسوم التوصيل المحصّلة على الطلبات المُسلَّمة في الشهر، سواء المتجر وصّل بنفسه أو سحابة وصّلت. فلوس المتجر اللي بيوصّل بنفسه مش دخل سحابة.';
+// أجر المندوب رقم مستقل عن رسوم التوصيل — بيتعرض في كارت لوحده عشان ميبقاش هامش.
+const kCourierPayCostTip = 'أجر المندوب على الطلبات المُسلَّمة في الشهر. تسعير مستقل تمامًا عن رسوم التوصيل، ومفيش أي فرق أو مقارنة بينهم.';
 // ---- وضوح أرقام الفلوس (قرار 2026-12-07) ----
 const kRefundWillReturn = 'هيترجع للعميل';
 const kReviewScopeAllStores = 'على كل المتاجر';
