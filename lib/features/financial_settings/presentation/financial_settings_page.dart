@@ -86,8 +86,8 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
                   // اسم الشاشة المالكة بيتكتب بس لما يختلف عن عنوان المجموعة،
                   // عشان ما نكررش نفس العنوان مرتين في نفس الكارت.
                   child: Text(_ownerName(sec.ownerPath!) == sec.title
-                      ? kEdit
-                      : '$kEdit · ${_ownerName(sec.ownerPath!)}'),
+                      ? kFinGoEdit
+                      : '$kFinGoEdit · ${_ownerName(sec.ownerPath!)}'),
                 ),
             ]),
             const SizedBox(height: AppSpacing.xs),
@@ -116,27 +116,20 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
     final value = Text(row.value,
         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sizeSm));
 
-    final edit = row.ownerPath == null
-        ? const SizedBox.shrink()
-        : IconButton(
-            onPressed: () => widget.onOpen(row.ownerPath!),
-            tooltip: kEdit,
-            icon: const Icon(AppIcons.edit, size: 18),
-          );
-
+    // الشاشة قراءة بس: مفيش أيقونة تعديل جنب الصف — القلم كان بيوعد بتعديل
+    // مش موجود هنا. الروابط بقت على مستوى المجموعة وبنص «روح للتعديل».
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: isNarrow(context)
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               label,
               const SizedBox(height: AppSpacing.xs),
-              Row(children: [Expanded(child: value), edit]),
+              Align(alignment: AlignmentDirectional.centerStart, child: value),
             ])
           : Row(children: [
               Expanded(flex: 6, child: label),
               const SizedBox(width: AppSpacing.md),
               Expanded(flex: 4, child: Align(alignment: AlignmentDirectional.centerEnd, child: value)),
-              SizedBox(width: 44, child: edit),
             ]),
     );
   }
