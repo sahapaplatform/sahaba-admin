@@ -1,20 +1,28 @@
-import 'dart:convert';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import '../state/settings_cubit.dart';
 
 /// شاشة "رسوم العميل" (الإعدادات): رسوم الخدمة اللي بيدفعها العميل في الـ checkout — دخل سحابة المباشر.
 /// افتراضي عام + صفوف تجاوز لمحافظات معينة (المحافظة بتتحدد من المتجر اللي بيتطلب منه، db/016).
 /// رسم بوابة الدفع بقى ليه افتراضي عام هنا كمان (٥ ديسمبر ٢٠٢٦): النسبة + المبلغ الثابت اللي بيتحمّلها المتجر على الطلبات الإلكترونية،
 /// وأي متجر ليه إعداد خاص من فورمه بيغلب العام. الضريبة لسه بتتعيّن لكل متجر من فورمه بس.
 /// الداتا: GET/PUT admin/settings (جدول platform_settings، db/015+016) + GET admin/governorates.
-class SettingsPage extends StatefulWidget {
+///
+/// الحالة كلها فى SettingsCubit؛ الشاشة بتحتفظ بالـTextEditingController بس
+/// (النصوص اللى الأدمن بيكتبها) وبترسم الحالة.
+class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => SettingsCubit(),
+        child: const _SettingsView(),
+      );
 }
 
-class _GovFeeRow {
-  int? govId;
+/// controllers صف واحد من صفوف المحافظات.
+class _RowCtrls {
   final pct = TextEditingController();
   final fixed = TextEditingController();
   void dispose() {
@@ -23,9 +31,13 @@ class _GovFeeRow {
   }
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  Future<dynamic>? _f;
-  bool _busy = false;
+class _SettingsView extends StatefulWidget {
+  const _SettingsView();
+  @override
+  State<_SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<_SettingsView> {
   final _custPct = TextEditingController();
   final _custFixed = TextEditingController();
   final _gwPct = TextEditingController();
@@ -33,20 +45,11 @@ class _SettingsPageState extends State<SettingsPage> {
   final _offerSecs = TextEditingController();
   final _locSecs = TextEditingController();
   final _support = TextEditingController();
-  bool _supportLoaded = false;
-  final List<_GovFeeRow> _rows = [];
-  List<Map<String, dynamic>> _govs = [];
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    Api.i.get('governorates').then((j) {
-      if (mounted) {
-        setState(() => _govs = ((j as Map)['governorates'] as List).cast<Map<String, dynamic>>());
-      }
-    }).catchError((_) {});
-  }
+  /// controllers الصفوف، مربوطة بـid الصف فى الحالة (مش بالترتيب) عشان
+  /// حذف صف من النص ما يلبّسش نص صف على صف تانى.
+  final Map<int, _RowCtrls> _rows = {};
+  bool _seeded = false;
 
   @override
   void dispose() {
@@ -57,73 +60,73 @@ class _SettingsPageState extends State<SettingsPage> {
     _offerSecs.dispose();
     _locSecs.dispose();
     _support.dispose();
-    for (final r in _rows) {
+    for (final r in _rows.values) {
       r.dispose();
     }
     super.dispose();
   }
 
-  void _load() => setState(() => _f = Api.i.get('settings'));
+  /// تملّى الـcontrollers مرة واحدة من القيم اللى جايّة من السيرفر.
+  void _seed(SettingsState s) {
+    if (_seeded || s.vals == null) return;
+    _seeded = true;
+    final vals = s.vals!;
+    _custPct.text = vals['fees.customer_pct'] ?? '2';
+    _custFixed.text = vals['fees.customer_fixed'] ?? '3';
+    _gwPct.text = vals['fees.gateway_pct'] ?? '2.75';
+    _gwFixed.text = vals['fees.gateway_fixed'] ?? '3';
+    _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
+    _locSecs.text = vals['courier.location_seconds'] ?? '45';
+    // القيمة بتتخزن نص في platform_settings؛ لو اتكتبت مرة كـ JSON string بترجع بين علامات تنصيص،
+    // والتحقق بيرفضها فيبقى الحفظ كله فاشل. بنشيل كل حاجة غير الأرقام وقت التحميل.
+    _support.text = (vals['support_whatsapp'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+  }
 
-  static bool _validNum(String t) => t.isNotEmpty && num.tryParse(t) != null && num.parse(t) >= 0;
+  /// بيزامن controllers الصفوف مع الحالة: ينشئ الجديد ويشيل اللى اتحذف.
+  void _syncRows(SettingsState s) {
+    final ids = {for (final d in s.rows) d.id};
+    for (final id in _rows.keys.where((k) => !ids.contains(k)).toList()) {
+      _rows.remove(id)!.dispose();
+    }
+    for (final d in s.rows) {
+      _rows.putIfAbsent(
+          d.id,
+          () => _RowCtrls()
+            ..pct.text = d.pct
+            ..fixed.text = d.fixed);
+    }
+  }
 
-  Future<void> _save() async {
-    if (_busy) return;
-    if (!_validNum(_custPct.text.trim()) || !_validNum(_custFixed.text.trim())) {
-      toast(context, kSettingsNumbersInvalid, error: true);
+  SettingsInputs _inputs(SettingsState s) => SettingsInputs(
+        custPct: _custPct.text,
+        custFixed: _custFixed.text,
+        gwPct: _gwPct.text,
+        gwFixed: _gwFixed.text,
+        offerSecs: _offerSecs.text,
+        locSecs: _locSecs.text,
+        support: _support.text,
+        rows: [
+          for (final d in s.rows)
+            (govId: d.govId, pct: _rows[d.id]!.pct.text, fixed: _rows[d.id]!.fixed.text)
+        ],
+      );
+
+  Future<void> _save(BuildContext context, SettingsState s) async {
+    final c = context.read<SettingsCubit>();
+    if (s.busy) return;
+    final inputs = _inputs(s);
+    final err = c.validate(inputs);
+    if (err != null) {
+      toast(context, err, error: true);
       return;
     }
-    if (!_validNum(_gwPct.text.trim()) || !_validNum(_gwFixed.text.trim())) {
-      toast(context, kSettingsGatewayFeeInvalid, error: true);
-      return;
-    }
-    final secs = int.tryParse(_offerSecs.text.trim());
-    if (secs == null || secs < 30 || secs > 900) {
-      toast(context, kSettingsOfferSecondsInvalid, error: true);
-      return;
-    }
-    final locSecs = int.tryParse(_locSecs.text.trim());
-    if (locSecs == null || locSecs < 15 || locSecs > 300) {
-      toast(context, kSettingsLocationIntervalInvalid, error: true);
-      return;
-    }
-    final sup = _support.text.trim().replaceAll(RegExp(r'[\s+]'), '');
-    if (sup.isNotEmpty && !RegExp(r'^\d{10,15}$').hasMatch(sup)) {
-      toast(context, kSettingsSupportPhoneInvalid, error: true);
-      return;
-    }
-    final seen = <int>{};
-    for (final r in _rows) {
-      if (r.govId == null || !_validNum(r.pct.text.trim()) || !_validNum(r.fixed.text.trim())) {
-        toast(context, kSettingsGovernorateRowIncomplete, error: true);
-        return;
-      }
-      if (!seen.add(r.govId!)) {
-        toast(context, kSettingsGovernorateDuplicate, error: true);
-        return;
-      }
-    }
-    setState(() => _busy = true);
     try {
-      final byGov = {
-        for (final r in _rows)
-          '${r.govId}': {'pct': r.pct.text.trim(), 'fixed': r.fixed.text.trim()},
-      };
-      await Api.i.put('settings', {
-        'fees.customer_pct': _custPct.text.trim(),
-        'fees.customer_fixed': _custFixed.text.trim(),
-        'fees.gateway_pct': _gwPct.text.trim(),
-        'fees.gateway_fixed': _gwFixed.text.trim(),
-        'fees.customer_by_gov': jsonEncode(byGov),
-        'courier.offer_seconds': '$secs',
-        'courier.location_seconds': '$locSecs',
-        'support_whatsapp': _support.text.trim(),
-      });
-      if (mounted) toast(context, kSettingsSaved);
+      await c.save(inputs);
+      if (!context.mounted) return;
+      toast(context, kSettingsSaved);
     } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!context.mounted) return;
+      toast(context, errText(e), error: true);
     }
   }
 
@@ -141,35 +144,33 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       );
 
-  Widget _govRow(int i) {
-    final r = _rows[i];
-    final taken = _rows.where((x) => x != r && x.govId != null).map((x) => x.govId).toSet();
-    final items = _govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
+  Widget _govRow(SettingsState s, int i) {
+    final d = s.rows[i];
+    final ctl = _rows[d.id]!;
+    final taken = s.rows.where((x) => x.id != d.id && x.govId != null).map((x) => x.govId).toSet();
+    final items = s.govs.where((g) => g['id'] == d.govId || !taken.contains(g['id'])).toList();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(children: [
         Expanded(
           flex: 4,
           child: DropdownButtonFormField<int>(
-            initialValue: r.govId,
+            initialValue: d.govId,
             isExpanded: true,
             decoration: const InputDecoration(labelText: kGovernorate),
             items: [
               for (final g in items)
                 DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}')),
             ],
-            onChanged: (v) => setState(() => r.govId = v),
+            onChanged: (v) => context.read<SettingsCubit>().setRowGov(d.id, v),
           ),
         ),
         const SizedBox(width: 10),
-        Expanded(flex: 3, child: numField(r.pct, kPercentLabelFull)),
+        Expanded(flex: 3, child: numField(ctl.pct, kPercentLabelFull)),
         const SizedBox(width: 10),
-        Expanded(flex: 3, child: numField(r.fixed, kFixedEgp)),
+        Expanded(flex: 3, child: numField(ctl.fixed, kFixedEgp)),
         IconButton(
-          onPressed: () => setState(() {
-            r.dispose();
-            _rows.removeAt(i);
-          }),
+          onPressed: () => context.read<SettingsCubit>().removeRow(d.id),
           icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
         ),
       ]),
@@ -178,102 +179,89 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavCustomerFees, actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
-      Expanded(
-        child: Loader<dynamic>(
-          future: _f,
-          onRetry: _load,
-          builder: (j) {
-            final rows = (j['settings'] as List).cast<Map>();
-            final vals = {for (final r in rows) '${r['key']}': '${r['value']}'};
-            if (_custPct.text.isEmpty) _custPct.text = vals['fees.customer_pct'] ?? '2';
-            if (_custFixed.text.isEmpty) _custFixed.text = vals['fees.customer_fixed'] ?? '3';
-            if (_gwPct.text.isEmpty) _gwPct.text = vals['fees.gateway_pct'] ?? '2.75';
-            if (_gwFixed.text.isEmpty) _gwFixed.text = vals['fees.gateway_fixed'] ?? '3';
-            if (_offerSecs.text.isEmpty) _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
-            if (_locSecs.text.isEmpty) _locSecs.text = vals['courier.location_seconds'] ?? '45';
-            if (!_supportLoaded) {
-              _supportLoaded = true;
-              // القيمة بتتخزن نص في platform_settings؛ لو اتكتبت مرة كـ JSON string بترجع بين علامات تنصيص،
-              // والتحقق تحت بيرفضها فيبقى الحفظ كله فاشل. بنشيل كل حاجة غير الأرقام وقت التحميل.
-              _support.text = (vals['support_whatsapp'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-            }
-            if (_rows.isEmpty && vals.containsKey('fees.customer_by_gov')) {
-              try {
-                final m = jsonDecode(vals['fees.customer_by_gov']!) as Map;
-                m.forEach((k, v) {
-                  final r = _GovFeeRow()
-                    ..govId = int.tryParse('$k')
-                    ..pct.text = '${(v as Map)['pct'] ?? ''}'
-                    ..fixed.text = '${v['fixed'] ?? ''}';
-                  if (r.govId != null) _rows.add(r);
-                });
-              } catch (_) {}
-            }
-            return ListView(padding: pagePad(context, top: 16), children: [
-              _card(
-                kSettingsCustomerFeeDefault,
-                kSettingsCustomerFeeTip,
-                [
-                  Row(children: [
-                    Expanded(child: numField(_custPct, kPercentLabelFull)),
-                    const SizedBox(width: 12),
-                    Expanded(child: numField(_custFixed, kFixedAmountEgp)),
-                  ]),
-                ],
-              ),
-              _card(
-                kSettingsGatewayFeeTitle,
-                kSettingsGatewayFeeTip,
-                [
-                  Row(children: [
-                    Expanded(child: numField(_gwPct, kPercentLabelFull)),
-                    const SizedBox(width: 12),
-                    Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
-                  ]),
-                ],
-              ),
-              _card(
-                kSettingsPerGovernorateFees,
-                kSettingsPerGovernorateTip,
-                [
-                  for (var i = 0; i < _rows.length; i++) _govRow(i),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _rows.add(_GovFeeRow())),
-                    icon: const Icon(Icons.add),
-                    label: const Text(kSettingsAddGovernorate),
+    final c = context.read<SettingsCubit>();
+    return BlocBuilder<SettingsCubit, SettingsState>(
+      builder: (context, s) {
+        _seed(s);
+        _syncRows(s);
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          PageHeader(kNavCustomerFees, actions: [
+            IconButton(onPressed: c.load, icon: const Icon(Icons.refresh)),
+          ]),
+          Expanded(
+            child: Loader<dynamic>(
+              future: s.future,
+              onRetry: c.load,
+              builder: (j) {
+                return ListView(padding: pagePad(context, top: 16), children: [
+                  _card(
+                    kSettingsCustomerFeeDefault,
+                    kSettingsCustomerFeeTip,
+                    [
+                      Row(children: [
+                        Expanded(child: numField(_custPct, kPercentLabelFull)),
+                        const SizedBox(width: 12),
+                        Expanded(child: numField(_custFixed, kFixedAmountEgp)),
+                      ]),
+                    ],
                   ),
-                ],
-              ),
-              _card(
-                kSettingsOfferSecondsTitle,
-                kSettingsOfferSecondsTip,
-                [numField(_offerSecs, kSettingsOfferSecondsLabel)],
-              ),
-              _card(
-                kSettingsCourierLocationTitle,
-                kSettingsCourierLocationTip,
-                [numField(_locSecs, kSettingsLocationIntervalLabel)],
-              ),
-              _card(
-                kSettingsCourierSupportPhone,
-                kSettingsSupportPhoneTip,
-                [TextField(controller: _support, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: kSettingsSupportPhoneHint))],
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _busy ? null : _save,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(_busy ? kSaving : kSettingsSave),
-              ),
-              const SizedBox(height: 24),
-            ]);
-          },
-        ),
-      ),
-    ]);
+                  _card(
+                    kSettingsGatewayFeeTitle,
+                    kSettingsGatewayFeeTip,
+                    [
+                      Row(children: [
+                        Expanded(child: numField(_gwPct, kPercentLabelFull)),
+                        const SizedBox(width: 12),
+                        Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
+                      ]),
+                    ],
+                  ),
+                  _card(
+                    kSettingsPerGovernorateFees,
+                    kSettingsPerGovernorateTip,
+                    [
+                      for (var i = 0; i < s.rows.length; i++) _govRow(s, i),
+                      TextButton.icon(
+                        onPressed: c.addRow,
+                        icon: const Icon(Icons.add),
+                        label: const Text(kSettingsAddGovernorate),
+                      ),
+                    ],
+                  ),
+                  _card(
+                    kSettingsOfferSecondsTitle,
+                    kSettingsOfferSecondsTip,
+                    [numField(_offerSecs, kSettingsOfferSecondsLabel)],
+                  ),
+                  _card(
+                    kSettingsCourierLocationTitle,
+                    kSettingsCourierLocationTip,
+                    [numField(_locSecs, kSettingsLocationIntervalLabel)],
+                  ),
+                  _card(
+                    kSettingsCourierSupportPhone,
+                    kSettingsSupportPhoneTip,
+                    [
+                      TextField(
+                          controller: _support,
+                          keyboardType: TextInputType.phone,
+                          textDirection: TextDirection.ltr,
+                          decoration: const InputDecoration(labelText: kSettingsSupportPhoneHint)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: s.busy ? null : () => _save(context, s),
+                    icon: const Icon(Icons.save_outlined),
+                    label: Text(s.busy ? kSaving : kSettingsSave),
+                  ),
+                  const SizedBox(height: 24),
+                ]);
+              },
+            ),
+          ),
+        ]);
+      },
+    );
   }
 }
