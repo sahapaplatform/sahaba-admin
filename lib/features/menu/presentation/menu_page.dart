@@ -128,7 +128,7 @@ class _MenuPageState extends State<MenuPage> {
                                   const SizedBox(width: 10),
                                 ],
                                 Expanded(
-                                    child: Text('${cat['name']}${cat['is_active'] == false ? '  (مخفي)' : ''}',
+                                    child: Text('${cat['name']}${cat['is_active'] == false ? kHiddenSuffix : ''}',
                                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                                 IconButton(
                                     onPressed: () => _editItem(cat),

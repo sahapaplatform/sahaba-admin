@@ -161,7 +161,7 @@ extension on _FoodCategoriesPageState {
                         DropdownMenuItem(
                             value: '${t['id']}',
                             child: Text(
-                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}')),
+                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : kClosedSuffix}')),
                     ],
                     onChanged: (v) => set(() => storeTypeId = v),
                   ),

@@ -29,7 +29,7 @@ class _MfaCodePageState extends State<MfaCodePage> {
   Future<void> _submit() async {
     final code = _c.text.trim();
     if (code.length < 6) {
-      setState(() => _err = 'اكتب الـ٦ أرقام كلها');
+      setState(() => _err = kEnterSixDigits);
       return;
     }
     setState(() {
@@ -63,12 +63,12 @@ class _MfaCodePageState extends State<MfaCodePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('خطوة التحقق',
+                    const Text(kVerifyStep,
                         textAlign: TextAlign.center,
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
                     const SizedBox(height: 14),
                     const Text(
-                      'افتح تطبيق المصادقة على موبايلك (Google Authenticator) واكتب الـ٦ أرقام اللي ظاهرين دلوقتي.',
+                      kMfaCodeHint,
                       textAlign: TextAlign.center,
                       style: TextStyle(height: 1.7),
                     ),
@@ -101,7 +101,7 @@ class _MfaCodePageState extends State<MfaCodePage> {
                       child: _busy
                           ? const SizedBox(height: 16, width: 16,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('تأكيد'),
+                          : const Text(kConfirm),
                     ),
                   ],
                 ),

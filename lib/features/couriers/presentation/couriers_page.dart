@@ -116,7 +116,7 @@ class _CouriersPageState extends State<CouriersPage> {
 
   Future<void> _toggleActive(Map<String, dynamic> k) async {
     final on = k['is_active'] == true;
-    if (on && !await confirmDialog(context, 'إيقاف ${k['name']}؟ مش هيستقبل طلبات جديدة. عهدته وتسويته تفضل زي ما هي.', ok: 'إيقاف')) return;
+    if (on && !await confirmDialog(context, 'إيقاف ${k['name']}؟ مش هيستقبل طلبات جديدة. عهدته وتسويته تفضل زي ما هي.', ok: kAuditActionStop)) return;
     await _guard(() => Api.i.patch('couriers/${k['id']}', {'is_active': !on}), done: on ? kStoppedDone : kActivated);
   }
 

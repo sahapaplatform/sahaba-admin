@@ -197,7 +197,7 @@ extension on _RestaurantsPageState {
               _info(Icons.category_outlined, 'التصنيف الرئيسي: ${d.typeNameOf(r) ?? kNotSet}'),
               d.catsOf(r).isEmpty
                   ? _info(Icons.fastfood_outlined, kNoCategoryPick, color: Colors.orange.shade800)
-                  : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join('، ')}'),
+                  : _info(Icons.fastfood_outlined, 'التصنيفات: ${d.catsOf(r).join(kCommaSeparator)}'),
             ]),
             card(kPaymentMethods, [
               sw(kPayCashOnDelivery, 'accepts_cash', dflt: true),
@@ -260,8 +260,8 @@ extension on _RestaurantsPageState {
     final rs = ((r['closed_reasons'] as List?) ?? const []).map((x) => names['$x'] ?? '$x').toList();
     final h = r['hours_today'];
     final hs = h != null && '$h'.isNotEmpty && rs.contains(kOutsideHours)
-        ? (h == 'closed' ? ' (إجازة النهاردة)' : ' (النهاردة $h)')
+        ? (h == 'closed' ? kDayOffTodaySuffix : ' (النهاردة $h)')
         : '';
-    return 'عند العميل: مقفول - ${rs.join('، ')}$hs';
+    return 'عند العميل: مقفول - ${rs.join(kCommaSeparator)}$hs';
   }
 }

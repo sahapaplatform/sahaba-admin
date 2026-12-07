@@ -127,7 +127,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
       Text(
         courier['at'] == null
             ? kNoLocationRecorded
-            : 'آخر تحديث: ${dt(courier['at'])}${stale ? '  (قديم، ممكن التطبيق مقفول أو الـGPS واقف)' : ''}',
+            : 'آخر تحديث: ${dt(courier['at'])}${stale ? kStaleLocationSuffix : ''}',
         style: TextStyle(fontSize: 12.5, color: stale ? kAmberInk : Colors.grey.shade700),
       ),
       if (pick != null) Text('مكانه لحظة الاستلام: ${dt(j['pickup']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),

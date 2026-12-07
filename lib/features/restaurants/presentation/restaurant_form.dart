@@ -203,7 +203,7 @@ class _RestaurantFormState extends State<RestaurantForm> {
                         DropdownMenuItem(
                             value: '${t['id']}',
                             child: Text(
-                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}')),
+                                '${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : kClosedSuffix}')),
                     ],
                     onChanged: _busy
                         ? null

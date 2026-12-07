@@ -158,7 +158,7 @@ class _ModifiersPageState extends State<ModifiersPage> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Row(children: [
                               Expanded(
-                                  child: Text('${g['name']}${g['is_active'] == false ? '  (مخفي)' : ''}',
+                                  child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
                                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                               IconButton(onPressed: () => _editOption(g), icon: const Icon(Icons.add_circle_outline), tooltip: kAdd),
                               Switch(

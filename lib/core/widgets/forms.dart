@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../network/api.dart';
 import '../utils/compress.dart';
 import '../core.dart';
+import '../constants/app_strings.dart';
 
 /// Holds an image picked before the owning record exists (new restaurant).
 class PendingImage {
@@ -22,7 +23,7 @@ class ImageField extends StatefulWidget {
       required this.restaurantId,
       required this.kind,
       this.pending,
-      this.label = 'الصورة'});
+      this.label = kImageLabel});
   @override
   State<ImageField> createState() => _ImageFieldState();
 }
@@ -36,19 +37,19 @@ class _ImageFieldState extends State<ImageField> {
     final f = r.first;
     final bytes = await f.readAsBytes();
     if (bytes.length > 20 * 1024 * 1024) {
-      if (mounted) toast(context, 'الصورة أكبر من 20 ميجا', error: true);
+      if (mounted) toast(context, kImageTooLarge, error: true);
       return;
     }
     setState(() => _busy = true);
     try {
       final prepared = await prepareImage(bytes);
       if (prepared == null) {
-        if (mounted) toast(context, 'الملف ده مش صورة نقراها. جرّب jpg أو png أو webp', error: true);
+        if (mounted) toast(context, kNotAnImage, error: true);
         if (mounted) setState(() => _busy = false);
         return;
       }
       if (prepared.bytes.length > 2 * 1024 * 1024) {
-        if (mounted) toast(context, 'الصورة لسه أكبر من 2 ميجا بعد الضغط. جرّب صورة تانية', error: true);
+        if (mounted) toast(context, kImageStillLarge, error: true);
         if (mounted) setState(() => _busy = false);
         return;
       }
@@ -106,7 +107,7 @@ class _ImageFieldState extends State<ImageField> {
                 : const Icon(Icons.upload_outlined, size: 18),
             label: Text(has ? 'تغيير ${widget.label}' : 'رفع ${widget.label}'),
           ),
-          if (has && !_busy) TextButton(onPressed: _clear, child: const Text('إزالة')),
+          if (has && !_busy) TextButton(onPressed: _clear, child: const Text(kRemove)),
         ]),
       ),
     ]);
@@ -126,7 +127,7 @@ Widget fieldLabel(String label, [String? tip]) => Row(mainAxisSize: MainAxisSize
     ]);
 
 Future<bool> showForm(BuildContext context, String title, List<Widget> children,
-    {String ok = 'حفظ', double width = 400, String? Function()? check}) async {
+    {String ok = kSave, double width = 400, String? Function()? check}) async {
   final r = await showDialogChecked(
     check ?? () => null,
     context: context,
@@ -137,7 +138,7 @@ Future<bool> showForm(BuildContext context, String title, List<Widget> children,
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children)),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
       ],
     ),

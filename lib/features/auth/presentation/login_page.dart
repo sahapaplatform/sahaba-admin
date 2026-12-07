@@ -53,7 +53,7 @@ class _LoginPageState extends State<LoginPage> {
         );
         if (ok != true) {
           await Api.i.logout();
-          if (mounted) setState(() => _err = 'لازم كود التحقق عشان تكمّل');
+          if (mounted) setState(() => _err = kMfaCodeRequired);
           return;
         }
         // login() skipped the admin check for the aal1 session; the code just
@@ -78,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
       // can't be used to find out which emails have an account.
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب التحديثات أو البريد العشوائى.')));
+              kResetLinkSentHint)));
     }
   }
 
@@ -96,14 +96,14 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Image.asset('assets/images/logo-horizontal.png', height: 96),
                 const SizedBox(height: 12),
-                const Text('لوحة تحكم سحابة',
+                const Text(kCloudDashboardTitle,
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 24),
                 TextField(
                   controller: _e,
                   keyboardType: TextInputType.emailAddress,
                   textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(labelText: 'الإيميل', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: kEmail, border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -111,7 +111,7 @@ class _LoginPageState extends State<LoginPage> {
                   obscureText: true,
                   textDirection: TextDirection.ltr,
                   onSubmitted: (_) => _go(),
-                  decoration: const InputDecoration(labelText: 'كلمة السر', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: kPassword, border: OutlineInputBorder()),
                 ),
                 if (_err != null) ...[
                   const SizedBox(height: 12),
@@ -122,11 +122,11 @@ class _LoginPageState extends State<LoginPage> {
                   onPressed: _busy ? null : _go,
                   child: _busy
                       ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('دخول'),
+                      : const Text(kSignIn),
                 ),
                 TextButton(
                   onPressed: _busy ? null : _forgot,
-                  child: const Text('نسيت كلمة السر؟'),
+                  child: const Text(kForgotPassword),
                 ),
               ]),
             ),
@@ -181,7 +181,7 @@ class _ForgotDialogState extends State<_ForgotDialog> {
     if (_left > 0) return;
     final mail = _e.text.trim();
     if (!mail.contains('@') || !mail.contains('.')) {
-      setState(() => _err = 'اكتب الإيميل صح');
+      setState(() => _err = kEnterValidEmail);
       return;
     }
     setState(() {
@@ -206,10 +206,10 @@ class _ForgotDialogState extends State<_ForgotDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('نسيت كلمة السر؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+      title: const Text(kForgotPassword, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (!_sent) ...[
-          const Text('هنبعتلك لينك على إيميلك تعيّن بيه كلمة سر جديدة. اللينك صالح لمدة ساعة.'),
+          const Text(kResetLinkInfo),
           const SizedBox(height: 12),
           TextField(
             controller: _e,
@@ -217,7 +217,7 @@ class _ForgotDialogState extends State<_ForgotDialog> {
             textDirection: TextDirection.ltr,
             autofocus: true,
             onSubmitted: (_) => _send(),
-            decoration: const InputDecoration(labelText: 'الإيميل', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: kEmail, border: OutlineInputBorder()),
           ),
         ] else ...[
           Text('بعتنالك لينك على $_sentTo. اللينك صالح لمدة ساعة.'),
@@ -230,7 +230,7 @@ class _ForgotDialogState extends State<_ForgotDialog> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Text(
-              'مش لاقي الإيميل في الصندوق؟ بص في تاب «التحديثات» وفي «البريد العشوائى» — Gmail بيحط إيميلات الحساب هناك ساعات.',
+              kEmailNotReceivedHint,
               style: TextStyle(fontSize: 13),
             ),
           ),
@@ -244,22 +244,22 @@ class _ForgotDialogState extends State<_ForgotDialog> {
           ? [
               TextButton(
                 onPressed: _busy ? null : () => Navigator.pop(context, true),
-                child: const Text('تمام'),
+                child: const Text(kOk),
               ),
               FilledButton(
                 onPressed: (_busy || _left > 0) ? null : _send,
                 child: _busy
                     ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_left > 0 ? 'إرسال تاني بعد $_left ث' : 'إرسال تاني'),
+                    : Text(_left > 0 ? 'إرسال تاني بعد $_left ث' : kResend),
               ),
             ]
           : [
-              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('إلغاء')),
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text(kAuditActionCancel)),
               FilledButton(
                 onPressed: _busy ? null : _send,
                 child: _busy
                     ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('إرسال اللينك'),
+                    : const Text(kSendLink),
               ),
             ],
     );

@@ -998,3 +998,118 @@ const kNovember = 'نوفمبر';
 const kJanuary = 'يناير';
 const kJuly = 'يوليو';
 const kJune = 'يونيو';
+
+// ===== core/widgets =====
+const kBadgeTextArWidgets = 'النص بالعربي';
+const kBadgeTextEnWidgets = 'النص بالإنجليزي';
+const kCode = 'الكود';
+const kDefault = 'الافتراضي';
+const kBadgeNoTextHidden = 'مفيش نص - مش هتظهر';
+const kBadgeLivePreview = 'معاينة مباشرة زي ما هتظهر للعميل';
+const kFontWeightLabel = 'سمك الخط';
+const kFontWeightHint = 'اختار سمك خط النص جوه الخانة. الافتراضي 800 زي الشكل الحالي.';
+const kWeight400 = 'عادي (400)';
+const kWeight500 = 'متوسط (500)';
+const kWeight600 = 'نص تخين (600)';
+const kWeight700 = 'تخين (700)';
+const kWeight800Default = 'تخين قوي (800) — الافتراضي';
+const kWeight900 = 'أتخن حاجة (900)';
+const kColorHint = 'اختار لون جاهز أو اكتب الكود بنفسك. فاضي = اللون الافتراضي.';
+const kBackgroundColor = 'لون الخلفية';
+const kBackgroundOpacity = 'شفافية الخلفية';
+const kOpacityHint = 'حرّك الشريط: 100% لون كامل، وكل ما تقلل الرقم الخلفية بتبقى أشفاف. الشفافية على الخلفية بس، النص بيفضل واضح.';
+const kLoadingFirstTime = 'لسه بنحمّل… أول تحميل بعد النشر ممكن ياخد لحظات';
+const kPickStoreWidgets = 'اختيار المتجر';
+const kSearchStoreHint = 'اكتب رقم المتجر أو اسمه أو تليفونه';
+const kNoStoreFound = 'مفيش متجر بالرقم أو الاسم ده';
+const kQuestionMark = '؟';
+const kUnexpectedError = 'حصل خطأ غير متوقع';
+const kCopied = 'اتنسخ';
+const kImageLabel = 'الصورة';
+const kImageStillLarge = 'الصورة لسه أكبر من 2 ميجا بعد الضغط. جرّب صورة تانية';
+
+// ===== core/network =====
+const kCloudDashboardTitle = 'لوحة تحكم سحابة';
+
+// ===== features/auth =====
+const kMfaCodeRequired = 'لازم كود التحقق عشان تكمّل';
+const kResetLinkSentHint = 'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب التحديثات أو البريد العشوائى.';
+const kEmail = 'الإيميل';
+const kPassword = 'كلمة السر';
+const kSignIn = 'دخول';
+const kForgotPassword = 'نسيت كلمة السر؟';
+const kEnterValidEmail = 'اكتب الإيميل صح';
+const kResetLinkInfo = 'هنبعتلك لينك على إيميلك تعيّن بيه كلمة سر جديدة. اللينك صالح لمدة ساعة.';
+const kEmailNotReceivedHint = 'مش لاقي الإيميل في الصندوق؟ بص في تاب «التحديثات» وفي «البريد العشوائى» — Gmail بيحط إيميلات الحساب هناك ساعات.';
+const kResend = 'إرسال تاني';
+const kSendLink = 'إرسال اللينك';
+const kEnterSixDigits = 'اكتب الـ٦ أرقام كلها';
+const kVerifyStep = 'خطوة التحقق';
+const kMfaCodeHint = 'افتح تطبيق المصادقة على موبايلك (Google Authenticator) واكتب الـ٦ أرقام اللي ظاهرين دلوقتي.';
+const kTwoFactorEnabled = 'التحقق بخطوتين مفعّل';
+const kTwoFactorProtected = 'الحساب ده محمى بكلمة السر + كود من تطبيق المصادقة';
+const kTwoFactorReEnrollHint = 'لو عايز تفعّله من جديد (موبايل جديد مثلاً)، عطّله الأول وبعدها سجّل عامل جديد.';
+const kDisableTwoFactor = 'تعطيل التحقق بخطوتين';
+const kTwoFactorActivated = 'التحقق بخطوتين اتفعّل';
+const kTwoFactorFutureHint = 'من هنا ورايح، الدخول على اللوحة هيبقى كلمة السر + الكود اللي في تطبيق المصادقة.';
+const kEnrollStep1 = '١) افتح Google Authenticator على موبايلك.';
+const kEnrollStep2 = '٢) اختار «إضافة حساب» ثم «امسح كود QR» وصوّر الكود ده:';
+const kEnrollManualKey = 'مش عارف تصوّره؟ اختار «إدخال مفتاح الإعداد» واكتب المفتاح ده:';
+const kEnrollStep3 = '٣) اكتب الـ٦ أرقام اللي هيظهرلك عشان نتأكد إن الإعداد مظبوط:';
+const kConfirmAndEnable = 'تأكيد وتفعيل';
+const kPasswordMin12 = 'كلمة السر لازم تكون 12 حرف على الأقل';
+const kPasswordMismatch = 'كلمتا السر مش متطابقتين';
+const kResetPasswordTitle = 'إعادة تعيين كلمة السر';
+const kNewPasswordHint = 'اكتب كلمة سر جديدة للوحة التحكم';
+const kNewPassword = 'كلمة السر الجديدة';
+const kConfirmPassword = 'تأكيد كلمة السر';
+const kResetLinkInvalidHint = 'ارجع لشاشة الدخول واطلب لينك جديد من «نسيت كلمة السر؟».';
+const kSavePassword = 'حفظ كلمة السر';
+const kBackToSignIn = 'رجوع لتسجيل الدخول';
+
+// ===== features/reports =====
+const kItemSales = 'مبيعات الأصناف';
+const kItemSalesDesc = 'مبيعات كل صنف في المتجر المختار من الطلبات المتسلمة بس (الملغي والشغال مش بيدخل) — الكمية والإيراد وعدد الطلبات، مرتبة من الأعلى للأقل.';
+const kOnlinePaymentsDesc = 'كل عمليات الدفع الإلكتروني وحالاتها وأسباب الفشل.';
+const kCancelRateDescShort = 'نسبة الإلغاء لكل متجر وأسبابها — مين بيلغي وليه.';
+const kCancelRateDesc = 'نسبة الإلغاء لكل متجر في الشهر مع أسبابها: انتهاء مهلة الدفع (30 دقيقة من غير دفع)، إلغاء العميل، أو إلغاء المتجر.';
+const kIdleStoresDescShort = 'متاجر شغالة من غير طلبات من فترة — محتاجة متابعة قبل ما تهجر.';
+const kIdleStoresDesc = 'متاجر شغالة (مش مقفولة) مفيهاش طلبات غير ملغية من المدة المختارة أو أكتر — دي اللي محتاجة متابعة قبل ما تهجر المنصة.';
+const kNoReportFound = 'مفيش تقرير بالاسم ده — جرب كلمة تانية';
+const kTotalQtyDesc = 'مجموع الكميات المباعة من كل الأصناف في الطلبات المتسلمة.';
+const kItemsRevenueDesc = 'مجموع أسعار الأصناف (بعد خصومات الأصناف وقت الطلب) في الطلبات المتسلمة — قبل رسوم التوصيل والخدمة.';
+const kNoDeliveredSales = 'مفيش مبيعات متسلمة للمتجر ده في الشهر ده';
+const kSortedByRevenueDesc = 'مرتبة من الأعلى إيراد للأقل — أول القايمة الأكثر مبيعا وآخرها الأقل.';
+const kAllMonthOrdersDesc = 'كل الطلبات اللي اتعملت في الشهر المعروض (بكل حالاتها).';
+const kCancelRate = 'نسبة الإلغاء';
+const kNoOrdersThisMonth = 'مفيش طلبات في الشهر ده';
+const kNoReasonRecorded = 'من غير سبب مسجل';
+const kNoCouponsUsed = 'مفيش كوبونات مستخدمة';
+const kIdleStores = 'متاجر خاملة';
+const kNoOrdersAtAll = 'من غير أي طلب خالص';
+const kNeverDeliveredDesc = 'متاجر شغالة معمرها ما استلمت طلب — دي أولوية المتابعة.';
+const kNoIdleStores = 'كل المتاجر الشغالة عليها طلبات — مفيش خمول';
+const kNeverDelivered = 'معمرها ما استلمت طلب';
+
+// ===== features/couriers =====
+const kStaleLocationSuffix = '  (قديم، ممكن التطبيق مقفول أو الـGPS واقف)';
+const kSuspendedSuffix = '  (موقوف)';
+
+// ===== features/food_categories =====
+const kClosedSuffix = ' (مقفول)';
+
+// ===== features/menu =====
+const kHiddenSuffix = '  (مخفي)';
+
+// ===== features/orders =====
+const kCommaSeparator = '، ';
+
+// ===== features/plans =====
+const kStoppedSuffix = '  (متوقفة)';
+
+// ===== features/restaurants =====
+const kFixedAmountPlus = '+ مبلغ ثابت (ج.م)';
+const kDayOffTodaySuffix = ' (إجازة النهاردة)';
+
+// ===== app =====
+const kExpiredLinkHint = 'اللينك ده منتهي أو اتستخدم قبل كده. اطلب لينك جديد من «نسيت كلمة السر؟» تحت.';

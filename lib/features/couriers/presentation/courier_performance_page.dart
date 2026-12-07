@@ -48,7 +48,7 @@ class _CourierPerformancePageState extends State<CourierPerformancePage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? '  (موقوف)' : ''}',
+          Text('#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? kSuspendedSuffix : ''}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           Wrap(children: [
             _stat(kAssigned, '${k['assigned']}'),

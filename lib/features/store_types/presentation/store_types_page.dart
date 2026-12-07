@@ -80,7 +80,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
     return CircleAvatar(
       radius: r,
       backgroundColor: color ?? kBrandSoft,
-      child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
+      child: Text(name.isEmpty ? kQuestionMark : name.substring(0, 1),
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
@@ -105,7 +105,7 @@ class _StoreTypesPageState extends State<StoreTypesPage> {
       for (final t in list)
         if (t['is_active'] == true) '${t['name_ar'] ?? t['name_en'] ?? ''}'
     ];
-    return on.isEmpty ? kStoreTypesNoneEnabled : on.join('، ');
+    return on.isEmpty ? kStoreTypesNoneEnabled : on.join(kCommaSeparator);
   }
 
   Future<void> _reload() async {

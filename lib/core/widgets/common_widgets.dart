@@ -165,7 +165,7 @@ class _LoaderState<T> extends State<Loader<T>> {
               const CircularProgressIndicator(),
               if (_slow) ...[
                 const SizedBox(height: 14),
-                Text('لسه بنحمّل… أول تحميل بعد النشر ممكن ياخد لحظات',
+                Text(kLoadingFirstTime,
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5)),
               ],
             ]),
@@ -176,7 +176,7 @@ class _LoaderState<T> extends State<Loader<T>> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(errText(s.error!)),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: widget.onRetry, child: const Text('إعادة المحاولة')),
+              OutlinedButton(onPressed: widget.onRetry, child: const Text(kRetry)),
             ]),
           );
         }
@@ -285,7 +285,7 @@ class RestaurantPicker extends StatelessWidget {
         return StatefulBuilder(builder: (ctx, set) {
           final shown = restaurants.where((r) => storeMatches(r, q)).take(50).toList();
           return AlertDialog(
-            title: const Text('اختيار المتجر'),
+            title: const Text(kPickStoreWidgets),
             content: SizedBox(
               width: 420,
               height: 420,
@@ -294,7 +294,7 @@ class RestaurantPicker extends StatelessWidget {
                   autofocus: true,
                   onChanged: (v) => set(() => q = v),
                   decoration: const InputDecoration(
-                      hintText: 'اكتب رقم المتجر أو اسمه أو تليفونه',
+                      hintText: kSearchStoreHint,
                       prefixIcon: Icon(Icons.search, size: 20),
                       isDense: true,
                       border: OutlineInputBorder()),
@@ -305,7 +305,7 @@ class RestaurantPicker extends StatelessWidget {
                     if (allowAll && q.trim().isEmpty)
                       ListTile(
                           dense: true,
-                          title: const Text('كل المتاجر'),
+                          title: const Text(kAllStores),
                           onTap: () => Navigator.pop(ctx, (id: null))),
                     for (final r in shown)
                       ListTile(
@@ -316,12 +316,12 @@ class RestaurantPicker extends StatelessWidget {
                     if (shown.isEmpty)
                       const Padding(
                           padding: EdgeInsets.all(16),
-                          child: Text('مفيش متجر بالرقم أو الاسم ده', style: TextStyle(color: Colors.grey))),
+                          child: Text(kNoStoreFound, style: TextStyle(color: Colors.grey))),
                   ]),
                 ),
               ]),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(kAuditActionCancel))],
           );
         });
       },
@@ -332,7 +332,7 @@ class RestaurantPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cur = restaurants.where((r) => r['id'] == value);
-    final label = cur.isEmpty ? (allowAll ? 'كل المتاجر' : 'اختار متجر') : storeLabel(cur.first);
+    final label = cur.isEmpty ? (allowAll ? kAllStores : kPickStore) : storeLabel(cur.first);
     return SizedBox(
       width: 260,
       child: OutlinedButton.icon(
@@ -412,7 +412,7 @@ Widget infoTip(String text) => Builder(builder: (context) => Tooltip(
           height: 18,
           alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.grey.shade600, width: 1.3)),
-          child: Text('؟', style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: Colors.grey.shade700)),
+          child: Text(kQuestionMark, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: Colors.grey.shade700)),
         ),
       ),
     ));

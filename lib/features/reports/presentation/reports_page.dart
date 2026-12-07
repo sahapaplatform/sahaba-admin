@@ -30,18 +30,18 @@ const _groups = [
 ];
 
 const _reports = [
-  _Report('items', 'مبيعات الأصناف', kReportItemsSoldDesc, kReportGroupSales, Icons.lunch_dining_outlined,
-      'مبيعات كل صنف في المتجر المختار من الطلبات المتسلمة بس (الملغي والشغال مش بيدخل) — الكمية والإيراد وعدد الطلبات، مرتبة من الأعلى للأقل.'),
+  _Report('items', kItemSales, kReportItemsSoldDesc, kReportGroupSales, Icons.lunch_dining_outlined,
+      kItemSalesDesc),
   _Report('peak', kReportPeakHours, kReportOrdersDistributionDesc, kReportGroupSales, Icons.schedule_outlined,
       kReportOrdersDistributionNote),
   _Report('platform', kPlatformIncome, kIncomeBreakdownDescShort, kReportGroupMoney, Icons.trending_up,
       kIncomeBreakdownDesc),
   _Report('billing', kMonthlyAccounts, kReportStoreBalancesDesc, kReportGroupMoney, Icons.receipt_long_outlined, ''),
-  _Report('payments', kPaymentsLog, 'كل عمليات الدفع الإلكتروني وحالاتها وأسباب الفشل.', kReportGroupMoney, Icons.payments_outlined, ''),
-  _Report('cancellations', kReportCancellations, 'نسبة الإلغاء لكل متجر وأسبابها — مين بيلغي وليه.', kNavGroupOps, Icons.cancel_outlined,
-      'نسبة الإلغاء لكل متجر في الشهر مع أسبابها: انتهاء مهلة الدفع (30 دقيقة من غير دفع)، إلغاء العميل، أو إلغاء المتجر.'),
-  _Report('idle', kInactiveStores, 'متاجر شغالة من غير طلبات من فترة — محتاجة متابعة قبل ما تهجر.', kNavGroupOps, Icons.snooze_outlined,
-      'متاجر شغالة (مش مقفولة) مفيهاش طلبات غير ملغية من المدة المختارة أو أكتر — دي اللي محتاجة متابعة قبل ما تهجر المنصة.'),
+  _Report('payments', kPaymentsLog, kOnlinePaymentsDesc, kReportGroupMoney, Icons.payments_outlined, ''),
+  _Report('cancellations', kReportCancellations, kCancelRateDescShort, kNavGroupOps, Icons.cancel_outlined,
+      kCancelRateDesc),
+  _Report('idle', kInactiveStores, kIdleStoresDescShort, kNavGroupOps, Icons.snooze_outlined,
+      kIdleStoresDesc),
   _Report('coupons', kNavCoupons, kReportCouponsCardDesc, kReportGroupMarketing, Icons.confirmation_number_outlined,
       kReportCouponsUsageDesc),
 ];
@@ -142,7 +142,7 @@ class _ReportsPageState extends State<ReportsPage> {
               ),
           ]),
       if (q.isNotEmpty && !_reports.any(match))
-        emptyState('مفيش تقرير بالاسم ده — جرب كلمة تانية'),
+        emptyState(kNoReportFound),
     ]);
   }
 
@@ -236,12 +236,12 @@ class _ReportsPageState extends State<ReportsPage> {
     return [
       Wrap(spacing: 8, runSpacing: 8, children: [
         StatCard(label: kReportItemsSold, value: '${items.length}', icon: Icons.lunch_dining_outlined, tip: kReportDistinctItemsDesc),
-        StatCard(label: kReportTotalPieces, value: '$totalQty', icon: Icons.inventory_2_outlined, tip: 'مجموع الكميات المباعة من كل الأصناف في الطلبات المتسلمة.'),
-        StatCard(label: kReportItemsRevenue, value: money(totalRev), icon: Icons.payments_outlined, color: kSuccessDeep, tip: 'مجموع أسعار الأصناف (بعد خصومات الأصناف وقت الطلب) في الطلبات المتسلمة — قبل رسوم التوصيل والخدمة.'),
+        StatCard(label: kReportTotalPieces, value: '$totalQty', icon: Icons.inventory_2_outlined, tip: kTotalQtyDesc),
+        StatCard(label: kReportItemsRevenue, value: money(totalRev), icon: Icons.payments_outlined, color: kSuccessDeep, tip: kItemsRevenueDesc),
       ]),
       const SizedBox(height: 8),
-      if (items.isEmpty) emptyState('مفيش مبيعات متسلمة للمتجر ده في الشهر ده'),
-      if (items.isNotEmpty) const Padding(padding: EdgeInsets.only(bottom: 6, right: 4), child: Text('مرتبة من الأعلى إيراد للأقل — أول القايمة الأكثر مبيعا وآخرها الأقل.', style: TextStyle(fontSize: 12, color: Colors.black54))),
+      if (items.isEmpty) emptyState(kNoDeliveredSales),
+      if (items.isNotEmpty) const Padding(padding: EdgeInsets.only(bottom: 6, right: 4), child: Text(kSortedByRevenueDesc, style: TextStyle(fontSize: 12, color: Colors.black54))),
       for (var i = 0; i < items.length; i++)
         Card(
           child: ListTile(
@@ -298,12 +298,12 @@ class _ReportsPageState extends State<ReportsPage> {
     final pct = totalO == 0 ? 0 : (totalC * 100 / totalO);
     return [
       Wrap(spacing: 8, runSpacing: 8, children: [
-        StatCard(label: kReportMonthOrders, value: '$totalO', icon: Icons.receipt_long_outlined, tip: 'كل الطلبات اللي اتعملت في الشهر المعروض (بكل حالاتها).'),
-        StatCard(label: 'ملغية', value: '$totalC', icon: Icons.cancel_outlined, color: Colors.red.shade700, tip: kReportCancellationsDesc),
-        StatCard(label: 'نسبة الإلغاء', value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : Colors.red.shade700, tip: kCancellationRateDesc),
+        StatCard(label: kReportMonthOrders, value: '$totalO', icon: Icons.receipt_long_outlined, tip: kAllMonthOrdersDesc),
+        StatCard(label: kCancelledF, value: '$totalC', icon: Icons.cancel_outlined, color: Colors.red.shade700, tip: kReportCancellationsDesc),
+        StatCard(label: kCancelRate, value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : Colors.red.shade700, tip: kCancellationRateDesc),
       ]),
       const SizedBox(height: 8),
-      if (rs.isEmpty) emptyState('مفيش طلبات في الشهر ده'),
+      if (rs.isEmpty) emptyState(kNoOrdersThisMonth),
       for (final r in rs)
         Card(
           child: ListTile(
@@ -334,7 +334,7 @@ class _ReportsPageState extends State<ReportsPage> {
         'customer_cancelled': kCancelledByCustomer,
         'restaurant': kCancelledByStore,
         'restaurant_cancelled': kCancelledByStore,
-        kNotSetB: 'من غير سبب مسجل',
+        kNotSetB: kNoReasonRecorded,
       }[r] ?? r;
 
   List<Widget> _peakReport(Map<String, dynamic> d) {
@@ -379,14 +379,14 @@ class _ReportsPageState extends State<ReportsPage> {
         StatCard(label: kReportCouponsCost, value: money(totalDisc), icon: Icons.sell_outlined, color: Colors.red.shade700, tip: kReportCouponsCostDesc),
       ]),
       const SizedBox(height: 8),
-      if (cs.isEmpty) emptyState('مفيش كوبونات مستخدمة'),
+      if (cs.isEmpty) emptyState(kNoCouponsUsed),
       for (final c in cs)
         Card(
           child: ListTile(
             dense: true,
             leading: Icon(Icons.confirmation_number_outlined, color: kBrand),
             title: Text('${c['code']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('${c['restaurant_name'] ?? 'كل المتاجر'} • ${c['month_uses']} استخدام الشهر ده • ${c['lifetime_uses']} من أوله'),
+            subtitle: Text('${c['restaurant_name'] ?? kAllStores} • ${c['month_uses']} استخدام الشهر ده • ${c['lifetime_uses']} من أوله'),
             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(money(c['month_discount']), style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red.shade700)),
               Text('طلبات بـ ${money(c['month_orders_total'])}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
@@ -401,11 +401,11 @@ class _ReportsPageState extends State<ReportsPage> {
     final never = ss.where((s) => s['last_order_at'] == null).length;
     return [
       Wrap(spacing: 8, runSpacing: 8, children: [
-        StatCard(label: 'متاجر خاملة', value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من $_days يوم أو أكتر.'),
-        StatCard(label: 'من غير أي طلب خالص', value: '$never', icon: Icons.new_releases_outlined, color: Colors.red.shade700, tip: 'متاجر شغالة معمرها ما استلمت طلب — دي أولوية المتابعة.'),
+        StatCard(label: kIdleStores, value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من $_days يوم أو أكتر.'),
+        StatCard(label: kNoOrdersAtAll, value: '$never', icon: Icons.new_releases_outlined, color: Colors.red.shade700, tip: kNeverDeliveredDesc),
       ]),
       const SizedBox(height: 8),
-      if (ss.isEmpty) emptyState('كل المتاجر الشغالة عليها طلبات — مفيش خمول'),
+      if (ss.isEmpty) emptyState(kNoIdleStores),
       for (final s in ss)
         Card(
           child: ListTile(
@@ -413,7 +413,7 @@ class _ReportsPageState extends State<ReportsPage> {
             leading: Icon(Icons.storefront_outlined, color: s['last_order_at'] == null ? Colors.red.shade700 : kWarn),
             title: Text('#${s['short_no']} ${s['name']}${s['branch_name'] != null ? ' - ${s['branch_name']}' : ''}'),
             subtitle: Text(s['last_order_at'] == null
-                ? 'معمرها ما استلمت طلب'
+                ? kNeverDelivered
                 : 'آخر طلب ${dt(s['last_order_at'])} • من ${s['idle_day_count']} يوم'),
             trailing: s['subscription_ends_at'] == null
                 ? null

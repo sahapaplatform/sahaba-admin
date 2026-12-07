@@ -61,7 +61,7 @@ class _PlansPageState extends State<PlansPage> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Card(
                         child: ResTile(
-                          title: Text('${p['name']}  •  ${kBillingTypes[p['billing_type']] ?? ''}${p['is_active'] == true ? '' : '  (متوقفة)'}'),
+                          title: Text('${p['name']}  •  ${kBillingTypes[p['billing_type']] ?? ''}${p['is_active'] == true ? '' : kStoppedSuffix}'),
                           subtitle: Text(planTerms(p)),
                           leading: Icon(Icons.workspace_premium,
                               color: p['is_active'] == true ? kBrand : Colors.grey),

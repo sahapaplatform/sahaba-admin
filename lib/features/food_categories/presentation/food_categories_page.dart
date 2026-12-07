@@ -91,7 +91,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
     return CircleAvatar(
       radius: r,
       backgroundColor: color ?? kBrandSoft,
-      child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
+      child: Text(name.isEmpty ? kQuestionMark : name.substring(0, 1),
           style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: r * .8,
@@ -168,7 +168,7 @@ class _FoodCategoriesPageState extends State<FoodCategoriesPage> {
                           onSelected: (_) => setState(() => _typeFilter = null)),
                       for (final t in _types)
                         FilterChip(
-                            label: Text('${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : ' (مقفول)'}'),
+                            label: Text('${t['name_ar'] ?? t['name_en']}${t['is_active'] == true ? '' : kClosedSuffix}'),
                             selected: _typeFilter == '${t['id']}',
                             onSelected: (_) => setState(() => _typeFilter = '${t['id']}')),
                     ]),

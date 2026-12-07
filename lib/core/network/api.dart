@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config.dart';
 import '../constants/api_errors.dart';
+import '../constants/app_strings.dart';
 
 class ApiException implements Exception {
   final String code;
@@ -362,7 +363,7 @@ class Api {
       r = await http.post(
         Uri.parse('$supaUrl/auth/v1/factors'),
         headers: _authHeaders,
-        body: jsonEncode({'factor_type': 'totp', 'friendly_name': 'لوحة تحكم سحابة'}),
+        body: jsonEncode({'factor_type': 'totp', 'friendly_name': kCloudDashboardTitle}),
       );
     } catch (_) {
       throw ApiException('network', 0);

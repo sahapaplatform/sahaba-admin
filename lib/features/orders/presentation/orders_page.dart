@@ -242,7 +242,7 @@ class _OrderDialogState extends State<_OrderDialog> {
       if (o['floor_number'] != null) 'دور ${o['floor_number']}',
       if (o['apartment_number'] != null) 'شقة ${o['apartment_number']}',
       o['address_landmark'],
-    ].where((e) => e != null && '$e'.isNotEmpty).join('، ');
+    ].where((e) => e != null && '$e'.isNotEmpty).join(kCommaSeparator);
     final status = '${o['status']}';
     return AlertDialog(
       title: Row(children: [Text('طلب #${o['order_number']}'), const SizedBox(width: 10), StatusChip(status)]),
@@ -280,7 +280,7 @@ class _OrderDialogState extends State<_OrderDialog> {
                   Expanded(
                     child: Text(
                         '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
-                        '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join('، ')}' : ''}'
+                        '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join(kCommaSeparator)}' : ''}'
                         '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}'),
                   ),
                   Text(money(it['total_price'])),

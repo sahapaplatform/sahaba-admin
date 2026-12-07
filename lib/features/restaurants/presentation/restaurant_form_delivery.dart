@@ -129,7 +129,7 @@ extension on _RestaurantFormState {
                   kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
           const SizedBox(width: 12),
           Expanded(
-              child: _f('+ مبلغ ثابت (ج.م)', _gwFeeFixed, kGatewayFixedTip,
+              child: _f(kFixedAmountPlus, _gwFeeFixed, kGatewayFixedTip,
                   kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
         ]),
         _f(kTaxPercent, _taxPct, kTaxTip,
