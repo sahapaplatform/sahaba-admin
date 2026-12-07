@@ -71,7 +71,7 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
                 if (page.rows.isEmpty) {
                   return const Center(child: Text(kDeliveryNumbersEmpty));
                 }
-                return _byGov ? _govTable(page.rows) : _orderList(page);
+                return _byGov ? _govTable(page) : _orderList(page);
               },
             ),
           ),
@@ -91,7 +91,7 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
               const SizedBox(width: AppSpacing.sm),
               Text('${r['status'] ?? ''}', style: const TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
               const SizedBox(width: AppSpacing.sm),
-              Text('${r['pay_governorate'] ?? kDeliveryNumbersNoGov}',
+              Text(_govName(page.govNames, r['pay_governorate']),
                   style: const TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
               const Spacer(),
               Text(dt(r['created_at']), style: const TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
@@ -114,11 +114,15 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       );
 
   // ===== بالمحافظة =====
-  Widget _govTable(List<Map<String, dynamic>> rows) {
+  String _govName(Map<String, String> names, dynamic id) =>
+      id == null ? kDeliveryNumbersNoGov : (names['$id'] ?? '$id');
+
+  Widget _govTable(DeliveryNumbersData page) {
+    final rows = page.rows;
     // تجميع لنفس العمود بس (مفيش أي طرح بين الأعمدة): كل محافظة ومجموع كل قيمة لوحدها.
     final byGov = <String, List<Map<String, dynamic>>>{};
     for (final r in rows) {
-      final g = '${r['pay_governorate'] ?? kDeliveryNumbersNoGov}';
+      final g = _govName(page.govNames, r['pay_governorate']);
       byGov.putIfAbsent(g, () => []).add(r);
     }
     final keys = byGov.keys.toList()..sort();

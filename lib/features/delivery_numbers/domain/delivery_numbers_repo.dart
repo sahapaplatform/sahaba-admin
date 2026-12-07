@@ -3,10 +3,18 @@ import '../../../core/utils/format.dart';
 
 /// صفحة أرقام التوصيل: صفوف من `public.platform_order_pnl` زي ما السيرفر بعتها.
 class DeliveryNumbersData {
-  const DeliveryNumbersData({required this.rows, required this.total, required this.hasMore});
+  const DeliveryNumbersData({
+    required this.rows,
+    required this.total,
+    required this.hasMore,
+    this.govNames = const {},
+  });
   final List<Map<String, dynamic>> rows;
   final int total;
   final bool hasMore;
+
+  /// id المحافظة → اسمها، عشان الشاشة تعرض «الإسكندرية» بدل «2».
+  final Map<String, String> govNames;
 }
 
 /// الداتا من `GET admin/delivery-pnl`. الشاشة قراءة بس — مفيش أي PUT من هنا.
@@ -26,10 +34,20 @@ class ApiDeliveryNumbersRepo implements DeliveryNumbersRepo {
     }) as Map;
     final rows =
         (j['rows'] as List?)?.cast<Map>().map(Map<String, dynamic>.from).toList() ?? const <Map<String, dynamic>>[];
+    // أسماء المحافظات من نفس مصدر باقي اللوحة؛ لو فشل النداء بنعرض الرقم زي ما هو.
+    var names = const <String, String>{};
+    try {
+      final g = await Api.i.get('governorates') as Map;
+      names = {
+        for (final r in (g['governorates'] as List).cast<Map>())
+          '${r['id']}': '${r['name_ar'] ?? r['name'] ?? r['id']}',
+      };
+    } catch (_) {}
     return DeliveryNumbersData(
       rows: rows,
       total: numOf(j['total']).toInt(),
       hasMore: j['has_more'] == true,
+      govNames: names,
     );
   }
 }
