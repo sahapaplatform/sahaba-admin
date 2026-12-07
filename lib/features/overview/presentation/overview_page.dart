@@ -176,8 +176,12 @@ class _OverviewView extends StatelessWidget {
                                 title: Text(
                                   '#${o['order_number']}  ${o['customer_name'] ?? ''}',
                                 ),
-                                subtitle: Text(
-                                  '${dt(o['created_at'])}  •  ${money(o['total'])}',
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(dt(o['created_at']), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                                    Text(money(o['total']), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                                  ],
                                 ),
                                 trailing: StatusChip('${o['status']}'),
                               ),

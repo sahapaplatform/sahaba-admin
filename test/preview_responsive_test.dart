@@ -27,6 +27,12 @@ class _FakeOverviewRepo implements OverviewRepo {
 }
 
 Future<void> _shot(WidgetTester tester, Size size, String name) async {
+  // لازم الاتنين: surfaceSize للرسم، وview.physicalSize عشان MediaQuery
+  // (اللى الشاشات بتقرا منه المقاس) يشوف نفس المقاس. من غير التانى الصورة
+  // بتطلع بتخطيط ٨٠٠ بكسل جوّه كادر ٣٩٠، وده مش اللى المستخدم بيشوفه.
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
   await tester.binding.setSurfaceSize(size);
   final key = GlobalKey();
   await tester.pumpWidget(RepaintBoundary(

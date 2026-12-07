@@ -53,7 +53,14 @@ class _DSectionState extends State<DSection> {
               ],
               Icon(widget.icon, size: 20, color: cs.primary),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(widget.title, style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.w800))),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.w800),
+                ),
+              ),
               if (widget.hint != null) infoTip(widget.hint!),
               Icon(_open ? Icons.expand_less : Icons.expand_more, color: kInkMuted),
             ]),
