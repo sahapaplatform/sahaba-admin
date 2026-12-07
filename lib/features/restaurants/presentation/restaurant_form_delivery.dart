@@ -59,13 +59,17 @@ extension on _FormBodyState {
         ],
         onChanged: (s.busy || s.isPartner) ? null : c.setDeliveryBy,
       ),
-      SwitchListTile(
-        value: s.acceptsDelivery,
-        onChanged: s.busy ? null : c.setAcceptsDelivery,
-        contentPadding: EdgeInsets.zero,
-        title: Text(kStoreAcceptsDelivery),
-        subtitle: Text(kStoreAcceptsDeliveryTip),
-      ),
+      // السويتش ده بيتكلم عن إتاحة التوصيل أصلًا، و«مين بيوصل» بيتكلم عن مين
+      // بينفّذه. لو التوصيل مش من المتجر (سحابة/شريك) السويتش بيختفي عشان
+      // مايبقاش في وش التاجر سويتشين بيقولوا نفس الكلام ويختلفوا.
+      if (!s.isPartner && s.deliveryBy == 'restaurant')
+        SwitchListTile(
+          value: s.acceptsDelivery,
+          onChanged: s.busy ? null : c.setAcceptsDelivery,
+          contentPadding: EdgeInsets.zero,
+          title: Text(kStoreAcceptsDelivery),
+          subtitle: Text(kStoreAcceptsDeliveryTip),
+        ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(kShowDeliveryToMerchant),
