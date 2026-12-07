@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../features/ads/presentation/ads_page.dart';
+import '../features/ads/presentation/ads_prices_page.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/couriers/presentation/courier_pay_page.dart';
 import '../features/couriers/presentation/refunds_page.dart';
@@ -57,6 +58,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('plans', kNavPlans, kNavGroupAdmin, Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
   AppRoute('audit', kNavAudit, kNavGroupAdmin, Icons.history, (k, _) => AuditPage(key: k)),
   AppRoute('ads', kNavGroupAds, kNavGroupAds, Icons.campaign_outlined, (k, _) => AdsPage(key: k)),
+  AppRoute('ads-prices', kNavAdsPrices, kNavGroupAds, Icons.sell_outlined, (k, _) => AdsPricesPage(key: k)),
   AppRoute('settings', kNavCustomerFees, kNavGroupSettings, Icons.tune, (k, _) => SettingsPage(key: k)),
 ];
 

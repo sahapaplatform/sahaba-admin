@@ -98,10 +98,11 @@ class _PaymentsView extends StatelessWidget {
                   IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh)),
                 ]),
               Expanded(
-                child: Loader<List<Map<String, dynamic>>>(
+                child: Loader<PaymentsPayload>(
                   future: s.future,
                   onRetry: c.load,
-                  builder: (ps) {
+                  builder: (payload) {
+                    final ps = payload.rows;
                     final filtered =
                         s.statusFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == s.statusFilter).toList();
                     return ListView(padding: pagePad(context, top: 16), children: [
@@ -115,7 +116,11 @@ class _PaymentsView extends StatelessWidget {
                                 onSelected: (_) => c.setFilter('all')),
                             for (final e in _st.entries)
                               ChoiceChip(
-                                  label: Text(e.value),
+                                  // عدّاد «تحتاج مراجعة» من السيرفر: كل الدفعات على المنصة،
+                                  // مش المتجر المختار فى الفلتر.
+                                  label: Text(e.key == 'under_review'
+                                      ? '${e.value} (${payload.reviewCount})'
+                                      : e.value),
                                   selected: s.statusFilter == e.key,
                                   onSelected: (_) => c.setFilter(e.key)),
                           ]),
@@ -133,6 +138,8 @@ class _PaymentsView extends StatelessWidget {
                                   dt(p['created_at']),
                                   payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
                                   if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
+                                  if (p['received_amount'] != null)
+                                    '$kPayReceived ${money(p['received_amount'])}',
                                 ].join('  •  ')),
                                 trailing: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,

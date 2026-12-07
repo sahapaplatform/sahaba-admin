@@ -1,4 +1,6 @@
 // نسخة من شاشة سجل المدفوعات قبل إضافة المراجعة والاسترداد (٧ ديسمبر ٢٠٢٦) — عشان صورة «قبل».
+// التغيير الوحيد: رد الـAPI بقى object فيه review_count، فالـLoader بقى بياخد
+// PaymentsPayload ويقرا منه rows — الشكل نفسه ما اتغيرش.
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,10 +82,11 @@ class _OldPaymentsView extends StatelessWidget {
                   IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh)),
                 ]),
               Expanded(
-                child: Loader<List<Map<String, dynamic>>>(
+                child: Loader<PaymentsPayload>(
                   future: s.future,
                   onRetry: c.load,
-                  builder: (ps) {
+                  builder: (payload) {
+                    final ps = payload.rows;
                     final filtered =
                         s.statusFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == s.statusFilter).toList();
                     return ListView(padding: pagePad(context, top: 16), children: [

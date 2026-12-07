@@ -44,8 +44,8 @@ void main() {
       await c.close();
     });
 
-    test('فشل الاسترداد بيرجّع رسالة خطأ مش استثناء', () async {
-      final repo = FakePaymentsRepo()..failWith = Exception('رفض');
+    test('فشل عادى بيرجّع رسالة خطأ مش استثناء', () async {
+      final repo = FakePaymentsRepo()..failRefundWith = Exception('رفض');
       final c = PaymentsCubit(repo: repo);
       await c.state.future;
 
@@ -56,6 +56,41 @@ void main() {
       expect(c.state.busy, isFalse);
       await c.close();
     });
+
+    test('409 REFUND_ALREADY_REQUESTED بيقول إن الاسترداد شغال خلاص', () async {
+      final repo = FakePaymentsRepo()..failRefundWith = ApiException('REFUND_ALREADY_REQUESTED', 409);
+      final c = PaymentsCubit(repo: repo);
+      await c.state.future;
+
+      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+
+      expect(isError, isTrue);
+      expect(msg, kPayRefundAlready);
+      await c.close();
+    });
+
+    test('409 INVALID_STATUS_TRANSITION بيقول إن الدفعة مش تحت المراجعة', () async {
+      final repo = FakePaymentsRepo()..failRefundWith = ApiException('INVALID_STATUS_TRANSITION', 409);
+      final c = PaymentsCubit(repo: repo);
+      await c.state.future;
+
+      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+
+      expect(isError, isTrue);
+      expect(msg, kPayRefundNotReview);
+      await c.close();
+    });
+
+    test('عدّاد «تحتاج مراجعة» بيجي من السيرفر زى ما هو', () async {
+      final repo = FakePaymentsRepo(reviewCount: 7);
+      final c = PaymentsCubit(repo: repo);
+
+      final payload = await c.state.future;
+
+      expect(payload.reviewCount, 7);
+      expect(payload.rows.length, 4);
+      await c.close();
+    });
   });
 
   testWidgets('زرار الاسترداد بيظهر على الدفعة اللي تحت المراجعة بس', (tester) async {
@@ -63,7 +98,17 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text(kPayRefund), findsOneWidget);
-    expect(find.text(kPayUnderReview), findsNWidgets(2)); // الفلتر + البادج
+    // البادج بنصه بالظبط، والفلتر بالنص + العدّاد.
+    expect(find.text(kPayUnderReview), findsOneWidget);
+    expect(find.textContaining(kPayUnderReview), findsNWidgets(2));
+    await _end(tester);
+  });
+
+  testWidgets('الفلتر بيورى عدّاد review_count من السيرفر', (tester) async {
+    final repo = FakePaymentsRepo(reviewCount: 7);
+    await _open(tester, repo);
+
+    expect(find.text('$kPayUnderReview (7)'), findsOneWidget);
     await _end(tester);
   });
 
@@ -101,7 +146,7 @@ void main() {
   });
 
   testWidgets('فشل الاسترداد بيظهر كرسالة خطأ', (tester) async {
-    final repo = FakePaymentsRepo()..failWith = Exception('رفض');
+    final repo = FakePaymentsRepo()..failRefundWith = Exception('رفض');
     await _open(tester, repo);
 
     await tester.tap(find.text(kPayRefund));
@@ -119,7 +164,7 @@ void main() {
     final repo = FakePaymentsRepo();
     await _open(tester, repo);
 
-    await tester.tap(find.text(kPayUnderReview).first);
+    await tester.tap(find.textContaining(kPayUnderReview).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

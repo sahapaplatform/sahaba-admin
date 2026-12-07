@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
 import '../domain/payments_repo.dart';
 
+/// نوع رد قايمة المدفوعات: الصفوف + عدّاد «تحتاج مراجعة» اللى السيرفر بيحسبه.
+typedef PaymentsPayload = ({int reviewCount, List<Map<String, dynamic>> rows});
+
 class PaymentsState extends Equatable {
   const PaymentsState({
     required this.future,
@@ -13,7 +16,7 @@ class PaymentsState extends Equatable {
     this.busy = false,
   });
 
-  final Future<List<Map<String, dynamic>>> future;
+  final Future<PaymentsPayload> future;
   final List<Map<String, dynamic>> restaurants;
 
   /// المتجر المختار فى الفلتر (null = كل المتاجر).
@@ -26,7 +29,7 @@ class PaymentsState extends Equatable {
   final bool busy;
 
   PaymentsState copyWith({
-    Future<List<Map<String, dynamic>>>? future,
+    Future<PaymentsPayload>? future,
     List<Map<String, dynamic>>? restaurants,
     String? rid,
     bool clearRid = false,
@@ -45,12 +48,13 @@ class PaymentsState extends Equatable {
   List<Object?> get props => [future, restaurants, rid, statusFilter, busy];
 }
 
-/// منطق سجل المدفوعات: تحميل، فلتر المتجر، وفلتر الحالة.
+/// منطق سجل المدفوعات: تحميل، فلتر المتجر، فلتر الحالة، واسترداد دفعة تحت المراجعة.
 /// الويدجت بيرسم PaymentsState بس.
 class PaymentsCubit extends Cubit<PaymentsState> {
   PaymentsCubit({PaymentsRepo? repo})
       : _repo = repo ?? const ApiPaymentsRepo(),
-        super(PaymentsState(future: Future<List<Map<String, dynamic>>>.value(const []))) {
+        super(PaymentsState(
+            future: Future<PaymentsPayload>.value((reviewCount: 0, rows: const <Map<String, dynamic>>[])))) {
     _repo.restaurants().then((r) {
       if (!isClosed) emit(state.copyWith(restaurants: r));
     }).catchError((_) {});
@@ -79,9 +83,9 @@ class PaymentsCubit extends Cubit<PaymentsState> {
 
   /// استرداد دفعة تحت المراجعة. بيرجّع (رسالة، فيه خطأ؟) بدل ما الويدجت تمسك استثناء.
   ///
-  /// ملاحظة: لما الـAPI يرد 409 معناه إن السيرفر بيعيد المحاولة لوحده، ونصه
-  /// («بيتعاد تلقائيًا — محاولة X من 8») بيتقرا من جسم الرد. لحد ما شكل الجسم
-  /// يتأكد من الـAPI، بنعرض رسالة الخطأ العادية.
+  /// الـ409 من السيرفر بيقول إن الاسترداد اتعمل قبل كده أو الحالة اتغيرت،
+  /// والنص هنا بتاعنا لأن جسم الرد مافيهوش عربى: {error: REFUND_ALREADY_REQUESTED}
+  /// أو {error: INVALID_STATUS_TRANSITION}.
   Future<(String, bool)> refund(Map<String, dynamic> p) async {
     if (state.busy) return ('', false);
     emit(state.copyWith(busy: true));
@@ -90,6 +94,11 @@ class PaymentsCubit extends Cubit<PaymentsState> {
       _repo.clearCache();
       load();
       return (kPayRefundSent, false);
+    } on ApiException catch (e) {
+      if (e.status == 409) {
+        return (e.code == 'INVALID_STATUS_TRANSITION' ? kPayRefundNotReview : kPayRefundAlready, true);
+      }
+      return (errText(e), true);
     } catch (e) {
       return (errText(e), true);
     } finally {

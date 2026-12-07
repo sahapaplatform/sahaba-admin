@@ -2,11 +2,18 @@ import 'package:sahaba_admin/features/payments/domain/payments_repo.dart';
 
 /// fake مشترك لسجل المدفوعات: صفوف فيها دفعة تحت المراجعة، وبيسجّل كل استرداد.
 class FakePaymentsRepo implements PaymentsRepo {
-  FakePaymentsRepo({List<Map<String, dynamic>>? rows}) : rows = rows ?? kPaymentsSample;
+  FakePaymentsRepo({List<Map<String, dynamic>>? rows, this.reviewCount = 1})
+    : rows = rows ?? kPaymentsSample;
 
   final List<Map<String, dynamic>> rows;
+
+  /// عدّاد «تحتاج مراجعة» اللى السيرفر بيرجّعه (كل المنصة، مش المتجر المختار).
+  final int reviewCount;
+
   final List<String> calls = [];
-  Object? failWith;
+
+  /// فشل الاسترداد بس (التحميل بيفضل شغال عشان الشاشة ترسم الزرار).
+  Object? failRefundWith;
 
   @override
   Future<List<Map<String, dynamic>>> restaurants() async => [
@@ -15,15 +22,18 @@ class FakePaymentsRepo implements PaymentsRepo {
   ];
 
   @override
-  Future<List<Map<String, dynamic>>> payments({String? restaurantId}) async {
+  Future<({int reviewCount, List<Map<String, dynamic>> rows})> payments({String? restaurantId}) async {
     calls.add('payments ${restaurantId ?? 'all'}');
-    return rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    return (
+      reviewCount: reviewCount,
+      rows: rows.map((r) => Map<String, dynamic>.from(r)).toList(),
+    );
   }
 
   @override
   Future<void> refund(String id) async {
     calls.add('refund $id');
-    if (failWith != null) throw failWith!;
+    if (failRefundWith != null) throw failRefundWith!;
   }
 
   @override
@@ -66,8 +76,9 @@ const kPaymentsSample = <Map<String, dynamic>>[
     'restaurant_id': 'r2',
     'created_at': '2026-12-07T08:40:00Z',
     'payment_method': 'card',
-    'amount': 100,
-    'received_amount': 90,
+    'amount': '100.00',
+    'received_amount': '90',
+    'received_currency': 'EGP',
     'status': 'under_review',
     'failure_reason': 'amount_mismatch',
   },
