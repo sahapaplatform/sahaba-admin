@@ -1,0 +1,148 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/core.dart';
+import '../domain/ads_repo.dart';
+
+/// حالة شاشة الإعلانات: الحملات، الدفتر، الإعدادات، والمتاجر/التصنيفات.
+class AdsState extends Equatable {
+  const AdsState({
+    this.campaigns,
+    this.ledger,
+    this.config,
+    this.stores = const [],
+    this.categories = const [],
+    this.busy = false,
+  });
+
+  final Future<List<Map<String, dynamic>>>? campaigns;
+  final Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger;
+  final Future<Map<String, dynamic>>? config;
+
+  /// المتاجر والتصنيفات لحوار الحملة الجديدة.
+  final List<Map<String, dynamic>> stores;
+  final List<Map<String, dynamic>> categories;
+  final bool busy;
+
+  AdsState copyWith({
+    Future<List<Map<String, dynamic>>>? campaigns,
+    Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger,
+    Future<Map<String, dynamic>>? config,
+    List<Map<String, dynamic>>? stores,
+    List<Map<String, dynamic>>? categories,
+    bool? busy,
+  }) => AdsState(
+    campaigns: campaigns ?? this.campaigns,
+    ledger: ledger ?? this.ledger,
+    config: config ?? this.config,
+    stores: stores ?? this.stores,
+    categories: categories ?? this.categories,
+    busy: busy ?? this.busy,
+  );
+
+  @override
+  List<Object?> get props => [
+    campaigns,
+    ledger,
+    config,
+    stores,
+    categories,
+    busy,
+  ];
+}
+
+/// منطق الإعلانات: تحميل التلات تابات، والمتاجر/التصنيفات، والكتابات
+/// (حملة جديدة، تحصيل، استرداد). الشاشة بترسم AdsState بس.
+class AdsCubit extends Cubit<AdsState> {
+  final AdsRepo _repo;
+
+  AdsCubit({AdsRepo? repo})
+    : _repo = repo ?? const ApiAdsRepo(),
+      super(const AdsState()) {
+    _loadLookups();
+    reload();
+  }
+
+  Future<void> _loadLookups() async {
+    try {
+      final s = await _repo.stores();
+      final c = await _repo.categories();
+      if (!isClosed) emit(state.copyWith(stores: s, categories: c));
+    } catch (_) {
+      // الحوار بيقول «بيحمّل المتاجر» لو لسه فاضية؛ مفيش داعى نزعّق هنا.
+    }
+  }
+
+  /// بيعيد تحميل التلات تابات (الحملات/الدفتر/الإعدادات) — بعد أى كتابة.
+  void reload() => emit(
+    state.copyWith(
+      campaigns: _repo.campaigns(),
+      ledger: _repo.ledger(),
+      config: _repo.config(),
+    ),
+  );
+
+  Future<(String?, bool)> _run(
+    Future<void> Function() op, {
+    String? done,
+  }) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await op();
+      reload();
+      return (done, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
+  Future<(String?, bool)> createCampaign({
+    required String restaurantId,
+    required String? categoryId,
+    required int days,
+  }) => _run(
+    () => _repo.createCampaign(
+      restaurantId: restaurantId,
+      categoryId: categoryId,
+      days: days,
+    ),
+    done: kCampaignCreated,
+  );
+
+  Future<(String?, bool)> fund({
+    required String campaignId,
+    required num amount,
+    required String ref,
+    String? paidOn,
+  }) => _run(
+    () => _repo.fund(
+      campaignId: campaignId,
+      amount: amount,
+      ref: ref,
+      paidOn: paidOn,
+    ),
+    done: kCollectionLogged,
+  );
+
+  Future<(String?, bool)> refund({
+    required String campaignId,
+    required num amount,
+    required String ref,
+    required String reason,
+  }) => _run(
+    () => _repo.refund(
+      campaignId: campaignId,
+      amount: amount,
+      ref: ref,
+      reason: reason,
+    ),
+    done: kRefundLogged,
+  );
+
+  /// دفتر حملة واحدة (بيتفتح فى شيت سفلى) — قراءة بس، مش بتغيّر الحالة.
+  Future<({List<Map<String, dynamic>> entries, num? balance})> campaignLedger(
+    String campaignId,
+  ) => _repo.ledger(campaignId: campaignId);
+}
