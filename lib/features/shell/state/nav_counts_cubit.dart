@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,30 +9,66 @@ import '../../ads/domain/ads_requests_repo.dart';
 /// لو الطلب فشل العدّاد بيفضل على آخر قيمة معروفة — مش بيصفّر نفسه ويوهم
 /// الأدمن إن مفيش حاجة مستنية.
 class NavCountsState extends Equatable {
-  const NavCountsState({this.pendingAds = 0});
+  const NavCountsState({this.pendingAds = 0, this.newOnes = 0});
 
   final int pendingAds;
 
-  NavCountsState copyWith({int? pendingAds}) =>
-      NavCountsState(pendingAds: pendingAds ?? this.pendingAds);
+  /// كام طلب جديد وصل من آخر مرة الأدمن شاف فيها — بيتصفّر لما يتأكّد.
+  final int newOnes;
+
+  NavCountsState copyWith({int? pendingAds, int? newOnes}) => NavCountsState(
+    pendingAds: pendingAds ?? this.pendingAds,
+    newOnes: newOnes ?? this.newOnes,
+  );
 
   @override
-  List<Object?> get props => [pendingAds];
+  List<Object?> get props => [pendingAds, newOnes];
 }
 
+/// بيراقب طلبات الإعلانات: بيحمّل العدد أول ما اللوحة تفتح، وبعدها كل
+/// [pollEvery] (لو اتبعت) عشان ينبّه الأدمن من غير ما يفتح التبويب بنفسه.
 class NavCountsCubit extends Cubit<NavCountsState> {
   final AdsRequestsRepo _repo;
+  final Duration? pollEvery;
+  Timer? _timer;
+  bool _loaded = false;
 
-  NavCountsCubit({AdsRequestsRepo? repo})
+  NavCountsCubit({AdsRequestsRepo? repo, this.pollEvery})
     : _repo = repo ?? const ApiAdsRequestsRepo(),
-      super(const NavCountsState());
+      super(const NavCountsState()) {
+    load();
+    final every = pollEvery;
+    if (every != null) {
+      _timer = Timer.periodic(every, (_) => load());
+    }
+  }
 
   Future<void> load() async {
     try {
       final l = await _repo.pending();
-      if (!isClosed) emit(state.copyWith(pendingAds: l.length));
+      if (isClosed) return;
+      final n = l.length;
+      final grew = _loaded && n > state.pendingAds;
+      _loaded = true;
+      emit(
+        state.copyWith(
+          pendingAds: n,
+          newOnes: grew ? n - state.pendingAds : state.newOnes,
+        ),
+      );
     } catch (_) {
       // سايبين آخر رقم معروف زى ما هو.
     }
+  }
+
+  /// الأدمن شاف التنبيه — مفيش داعى يتكرر.
+  void acknowledge() {
+    if (state.newOnes != 0) emit(state.copyWith(newOnes: 0));
+  }
+
+  @override
+  Future<void> close() {
+    _timer?.cancel();
+    return super.close();
   }
 }

@@ -6,22 +6,38 @@ import '../domain/ads_requests_repo.dart';
 
 /// حالة طلبات الإعلانات: القايمة (Future للـLoader) والطلب اللى عليه شغل دلوقتى.
 class AdsRequestsState extends Equatable {
-  const AdsRequestsState({this.requests, this.busyId});
+  const AdsRequestsState({this.requests, this.busyId, this.query = ''});
 
   final Future<List<Map<String, dynamic>>>? requests;
   final String? busyId;
 
+  /// بحث الأدمن: اسم المتجر أو رقمه (substring، مش حساس لحالة الحروف).
+  final String query;
+
   AdsRequestsState copyWith({
     Future<List<Map<String, dynamic>>>? requests,
     String? busyId,
+    String? query,
     bool clearBusy = false,
   }) => AdsRequestsState(
     requests: requests ?? this.requests,
     busyId: clearBusy ? null : (busyId ?? this.busyId),
+    query: query ?? this.query,
   );
 
+  /// الطلبات بعد البحث — الفرز/الفلترة هنا مش فى الويدجت.
+  List<Map<String, dynamic>> filter(List<Map<String, dynamic>> all) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return all;
+    return all.where((c) {
+      final name = '${c['restaurant_name'] ?? ''}'.toLowerCase();
+      final id = '${c['restaurant_id'] ?? ''}'.toLowerCase();
+      return name.contains(q) || id.contains(q);
+    }).toList();
+  }
+
   @override
-  List<Object?> get props => [requests, busyId];
+  List<Object?> get props => [requests, busyId, query];
 }
 
 /// منطق طلبات الإعلانات: تحميل، موافقة (تحصيل)، ورفض.
@@ -36,6 +52,9 @@ class AdsRequestsCubit extends Cubit<AdsRequestsState> {
   }
 
   void load() => emit(state.copyWith(requests: _repo.pending()));
+
+  /// بحث الأدمن فى القايمة (اسم المتجر أو رقمه) — من غير نداء سيرفر جديد.
+  void setQuery(String q) => emit(state.copyWith(query: q));
 
   Future<(String, bool)?> _run(
     String id,

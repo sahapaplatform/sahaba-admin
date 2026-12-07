@@ -6,6 +6,7 @@ import '../../../core/core.dart';
 import '../../auth/presentation/mfa_enroll_page.dart';
 import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
+import 'browser_notify.dart';
 import 'nav_badge.dart';
 
 class Shell extends StatelessWidget {
@@ -17,9 +18,29 @@ class Shell extends StatelessWidget {
     providers: [
       BlocProvider(create: (_) => ShellCubit()),
       // عدّاد طلبات الإعلانات المستنية جنب بند «طلبات محتاجة تدخل».
-      BlocProvider(create: (_) => NavCountsCubit()..load()),
+      // كل دقيقة: طلب إعلان جديد يبان من غير ما الأدمن يفتح التبويب.
+      BlocProvider(create: (_) => NavCountsCubit(pollEvery: const Duration(minutes: 1))),
     ],
-    child: _ShellView(onLogout),
+    child: BlocListener<NavCountsCubit, NavCountsState>(
+      listenWhen: (a, b) => b.newOnes > 0 && b.newOnes != a.newOnes,
+      listener: (context, st) {
+        notifyBrowser(kAdsNewRequestBanner, '${st.newOnes} × ${kAdsNewRequestBannerBody}');
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('${kAdsNewRequestBanner} (${st.pendingAds})'),
+            action: SnackBarAction(
+              label: kNavCourierStuck,
+              onPressed: () {
+                final k = routeIndex('courier-stuck');
+                if (k >= 0) context.read<ShellCubit>().go(k);
+              },
+            ),
+          ),
+        );
+        context.read<NavCountsCubit>().acknowledge();
+      },
+      child: _ShellView(onLogout),
+    ),
   );
 }
 

@@ -1191,3 +1191,7 @@ const kAdsFilterActive = 'شغالة';
 const kAdsFilterRejected = 'مرفوضة';
 const kAdsFilterFinished = 'خلاص';
 const kAdsFilterEmpty = 'مفيش حملات بالحالة دى';
+const kAdsRequestSearchHint = 'دوّر باسم المتجر أو رقم المتجر';
+const kAdsRequestNoMatch = 'مفيش طلب إعلان بالبحث ده';
+const kAdsNewRequestBanner = 'وصل طلب إعلان جديد';
+const kAdsNewRequestBannerBody = 'افتح «طلبات محتاجة تدخل» ووافق أو ارفض.';

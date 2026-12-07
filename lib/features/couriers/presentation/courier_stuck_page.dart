@@ -191,55 +191,6 @@ class _CourierStuckView extends StatelessWidget {
     if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
   }
 
-  /// طلبات الإعلانات فوق كروت المناديب، بنفس شكل باقى الشاشة.
-  Widget _adsSection(BuildContext context) {
-    return BlocBuilder<AdsRequestsCubit, AdsRequestsState>(
-      builder: (context, st) => FutureBuilder<List<Map<String, dynamic>>>(
-        future: st.requests,
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                errText(snap.error ?? ''),
-                style: TextStyle(color: Colors.red.shade700),
-              ),
-            );
-          }
-          if (snap.connectionState != ConnectionState.done) {
-            return const SizedBox.shrink();
-          }
-          final l = snap.data ?? const <Map<String, dynamic>>[];
-          if (l.isEmpty) return const SizedBox.shrink();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 8),
-                child: Text(
-                  '${kAdsRequestsTitle} (${l.length})',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ),
-              for (final c in l)
-                AdsRequestCard(
-                  campaign: c,
-                  busy: st.busyId == '${c['id']}',
-                  onApprove: () => _approveAd(context, c),
-                  onReject: () => _rejectAd(context, c),
-                  onOpen: onOpenAds,
-                ),
-              const Divider(height: 22),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
   Widget _card(BuildContext context, Map<String, dynamic> o, bool busy) {
     final reason = '${o['reason']}';
     final mins = numOf(o['minutes']).toInt();
@@ -358,7 +309,7 @@ class _CourierStuckView extends StatelessWidget {
                 return ListView(
                   padding: pagePad(context, top: 8),
                   children: [
-                    _adsSection(context),
+                    _AdsRequestsSection(onOpenAds: onOpenAds),
                     for (final o in rows) _card(context, o, st.busy),
                     if (rows.isEmpty)
                       Padding(
@@ -372,6 +323,125 @@ class _CourierStuckView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// طلبات الإعلانات فوق كروت المناديب، بنفس شكل باقى الشاشة، وفوقها بحث
+/// باسم المتجر أو رقمه — الأدمن مش لازم يلف على كل المتاجر.
+class _AdsRequestsSection extends StatefulWidget {
+  final void Function()? onOpenAds;
+  const _AdsRequestsSection({this.onOpenAds});
+
+  @override
+  State<_AdsRequestsSection> createState() => _AdsRequestsSectionState();
+}
+
+class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  Future<void> _approveAd(BuildContext context, Map<String, dynamic> c) async {
+    final cubit = context.read<AdsRequestsCubit>();
+    final total = numOf(c['total_amount']);
+    final remaining = c['campaign_balance'] == null
+        ? total
+        : numOf(c['campaign_balance']);
+    final p = await promptFunding(context, total: total, remaining: remaining);
+    if (p == null || !context.mounted) return;
+    final r = await cubit.approve(
+      c,
+      amount: p.amount,
+      ref: p.ref,
+      paidOn: p.paidOn,
+    );
+    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
+  }
+
+  Future<void> _rejectAd(BuildContext context, Map<String, dynamic> c) async {
+    final cubit = context.read<AdsRequestsCubit>();
+    if (!await confirmDialog(
+      context,
+      kAdsRequestRejectConfirm,
+      ok: kAdsRequestReject,
+    ))
+      return;
+    final r = await cubit.reject(c);
+    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<AdsRequestsCubit>();
+    return BlocBuilder<AdsRequestsCubit, AdsRequestsState>(
+      builder: (context, st) => FutureBuilder<List<Map<String, dynamic>>>(
+        future: st.requests,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                errText(snap.error ?? ''),
+                style: TextStyle(color: Colors.red.shade700),
+              ),
+            );
+          }
+          if (snap.connectionState != ConnectionState.done) {
+            return const SizedBox.shrink();
+          }
+          final all = snap.data ?? const <Map<String, dynamic>>[];
+          if (all.isEmpty) return const SizedBox.shrink();
+          final rows = st.filter(all);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Text(
+                  '${kAdsRequestsTitle} (${all.length})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              TextField(
+                controller: _q,
+                onChanged: cubit.setQuery,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  prefixIcon: Icon(Icons.search, size: 20),
+                  hintText: kAdsRequestSearchHint,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    kAdsRequestNoMatch,
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
+                ),
+              for (final c in rows)
+                AdsRequestCard(
+                  campaign: c,
+                  busy: st.busyId == '${c['id']}',
+                  onApprove: () => _approveAd(context, c),
+                  onReject: () => _rejectAd(context, c),
+                  onOpen: widget.onOpenAds,
+                ),
+              const Divider(height: 22),
+            ],
+          );
+        },
+      ),
     );
   }
 }

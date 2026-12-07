@@ -101,4 +101,33 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('البحث باسم المتجر بيرشّح الكروت', (tester) async {
+    final repo = FakeAdsRequestsRepo();
+    await _pump(tester, repo);
+    await tester.enterText(find.byType(TextField).first, 'الشاطئ');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('كافيه الشاطئ'), findsOneWidget);
+    expect(find.textContaining('مطعم النخيل'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('البحث برقم المتجر (restaurant_id) بيرشّح برضه', (tester) async {
+    final repo = FakeAdsRequestsRepo();
+    await _pump(tester, repo);
+    await tester.enterText(find.byType(TextField).first, 'r1');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('مطعم النخيل'), findsOneWidget);
+    expect(find.textContaining('كافيه الشاطئ'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('بحث من غير نتيجة بيقول مفيش', (tester) async {
+    final repo = FakeAdsRequestsRepo();
+    await _pump(tester, repo);
+    await tester.enterText(find.byType(TextField).first, 'zzz');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(kAdsRequestNoMatch), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
 }
