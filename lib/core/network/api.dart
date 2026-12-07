@@ -131,6 +131,9 @@ class Api {
     } on ApiException catch (e) {
       // MFA_REQUIRED مش جلسة بايظة: الحساب محتاج خطوة تحقق تانية، فمنطردوش الأدمن.
       if (e.code == 'MFA_REQUIRED') rethrow;
+      // انقطاع الشبكة (أو خطأ 5xx من السيرفر) مش دليل إن الجلسة بايظة:
+      // بنسيب الجلسة والشاشة تعرض «حاول تاني» بدل ما نطرد الأدمن لشاشة الدخول.
+      if (e.code == 'network' || e.status >= 500) rethrow;
       await logout();
       rethrow;
     }
