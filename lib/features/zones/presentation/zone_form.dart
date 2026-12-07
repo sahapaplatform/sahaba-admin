@@ -1,0 +1,164 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/core.dart';
+import '../domain/zones_repo.dart';
+import '../state/zone_form_cubit.dart';
+
+/// فورم المنطقة: اسم + كورنرز على الخريطة (اضغط تحط كورنر) + مفتوحة/مقفولة.
+/// الويدجت بيرسم ZoneFormState بس؛ الكورنرز والتحقق والحفظ فى ZoneFormCubit.
+class ZoneForm extends StatelessWidget {
+  /// null = منطقة جديدة.
+  final Map<String, dynamic>? zone;
+  final ZonesRepo? repo;
+  const ZoneForm({super.key, this.zone, this.repo});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => ZoneFormCubit(zoneId: zone == null ? null : '${zone!['id']}', zone: zone, repo: repo),
+    child: _ZoneFormView(zone: zone),
+  );
+}
+
+class _ZoneFormView extends StatefulWidget {
+  final Map<String, dynamic>? zone;
+  const _ZoneFormView({this.zone});
+
+  @override
+  State<_ZoneFormView> createState() => _ZoneFormViewState();
+}
+
+class _ZoneFormViewState extends State<_ZoneFormView> {
+  /// الكونترولر بيفضل فى الويدجت زى باقى الشاشات.
+  final _name = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _name.text = '${widget.zone?['name_ar'] ?? ''}';
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final res = await context.read<ZoneFormCubit>().save(_name.text);
+    if (res == null || !mounted) return;
+    final (msg, isError) = res;
+    if (isError) {
+      toast(context, msg, error: true);
+      return;
+    }
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<ZoneFormCubit>().state;
+    final cubit = context.read<ZoneFormCubit>();
+    final narrow = isNarrow(context);
+    final pts = st.points;
+    return AlertDialog(
+      title: Text(widget.zone == null ? kZoneNew : kZoneEdit),
+      content: SizedBox(
+        width: narrow ? MediaQuery.of(context).size.width : 640,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+              controller: _name,
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: kZoneName, counterText: ''),
+            ),
+            const SizedBox(height: 6),
+            Text(kZoneTapHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 340,
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: pts.isNotEmpty ? pts.first : const LatLng(31.2188, 29.9411),
+                    initialZoom: pts.isNotEmpty ? 11 : 10,
+                    interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom),
+                    onTap: (_, p) => cubit.addPoint(p),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
+                      fallbackUrl: 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'eg.sahaba.admin',
+                      maxZoom: 19,
+                    ),
+                    if (pts.length >= 3)
+                      PolygonLayer(polygons: [
+                        Polygon(
+                            points: pts,
+                            color: kBrand.withValues(alpha: 0.18),
+                            borderColor: kBrand,
+                            borderStrokeWidth: 2),
+                      ])
+                    else if (pts.length == 2)
+                      PolylineLayer(polylines: [Polyline(points: pts, strokeWidth: 2, color: kBrand)]),
+                    MarkerLayer(markers: [
+                      for (var i = 0; i < pts.length; i++)
+                        Marker(
+                          point: pts[i],
+                          width: 26,
+                          height: 26,
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                                color: kBrand,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2)),
+                            child: Text('${i + 1}',
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Text('${pts.length} $kZoneCorners', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const Spacer(),
+              TextButton(
+                onPressed: pts.isEmpty ? null : cubit.undo,
+                child: const Text(kZoneUndo),
+              ),
+              TextButton(
+                onPressed: pts.isEmpty ? null : cubit.clear,
+                child: const Text(kZoneClearAll),
+              ),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: st.open,
+              onChanged: cubit.setOpen,
+              title: Text(st.open ? kZoneOpenLabel : kZoneClosedLabel),
+              subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: 12, height: 1.4)),
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: st.busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
+        FilledButton(
+          onPressed: st.busy ? null : _save,
+          child: st.busy
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text(kSave),
+        ),
+      ],
+    );
+  }
+}

@@ -1,66 +1,52 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/core.dart';
-import '../../../core/widgets/layout.dart';
-import '../../../core/widgets/loader.dart';
-import '../../../core/widgets/page_header.dart';
-import '../../../core/widgets/pull_to_refresh.dart';
-import '../../../core/widgets/res_tile.dart';
+import '../domain/zones_repo.dart';
+import '../state/zones_cubit.dart';
+import 'zone_form.dart';
 
 /// مناطق التشغيل (٧ ديسمبر ٢٠٢٦): تغطية سحابة نفسها، مش تغطية متجر.
 /// المنطقة مضلع بيرسمه الأدمن بكورنرز على الخريطة. العميل جوه أي منطقة مفتوحة بيطلب عادي،
 /// وبره كل المناطق المفتوحة بيشوف رسالة إننا مش بنوصّل منطقته لسه، والسيرفر بيرفض الطلب والاقتباس.
 /// مدى توصيل كل متجر ورسومه زي ما هم بالظبط — الشاشة دي مابتلمسهمش.
-class ZonesPage extends StatefulWidget {
-  const ZonesPage({super.key});
+///
+/// الويدجت بيرسم ZonesState بس، والنداءات كلها فى ZonesCubit.
+class ZonesPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final ZonesRepo? repo;
+  const ZonesPage({super.key, this.repo});
+
   @override
-  State<ZonesPage> createState() => _ZonesPageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => ZonesCubit(repo: repo),
+    child: const _ZonesView(),
+  );
 }
 
-class _ZonesPageState extends State<ZonesPage> {
-  Future<List<Map<String, dynamic>>>? _f;
+class _ZonesView extends StatelessWidget {
+  const _ZonesView();
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  Future<void> _openForm(BuildContext context, Map<String, dynamic>? zone) async {
+    final cubit = context.read<ZonesCubit>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => ZoneForm(zone: zone, repo: cubit.repo),
+    );
+    if (ok == true) cubit.reload();
   }
 
-  void _load() => setState(() => _f = Api.i.list('service-zones'));
-
-  Future<void> _reload() async {
-    Api.i.clearCache();
-    _load();
-    try {
-      await _f;
-    } catch (_) {}
+  Future<void> _toggle(BuildContext context, Map<String, dynamic> z, bool v) async {
+    final (msg, isError) = await context.read<ZonesCubit>().setOpen(z, v);
+    if (!context.mounted || msg.isEmpty) return;
+    toast(context, msg, error: isError);
   }
 
-  Future<void> _edit(Map<String, dynamic>? zone) async {
-    final ok = await showDialog<bool>(context: context, builder: (_) => ZoneForm(zone));
-    if (ok == true) {
-      Api.i.clearCache();
-      _load();
-    }
-  }
-
-  Future<void> _toggle(Map<String, dynamic> z, bool v) async {
-    try {
-      await Api.i.update('service-zones', '${z['id']}', {'is_open': v});
-      if (mounted) toast(context, v ? kZoneOpened : kZoneClosedMsg);
-      Api.i.clearCache();
-      _load();
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
-  }
-
-  Future<void> _delete(Map<String, dynamic> z) async {
+  Future<void> _delete(BuildContext context, Map<String, dynamic> z) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${kZoneDelete} "${z['name_ar']}"؟'),
+        title: Text('$kZoneDelete "${z['name_ar']}"؟'),
         content: const Text(kZoneDeleteBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
@@ -68,31 +54,27 @@ class _ZonesPageState extends State<ZonesPage> {
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await Api.i.remove('service-zones', '${z['id']}');
-      if (mounted) toast(context, kZoneDeleted);
-      Api.i.clearCache();
-      _load();
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
+    if (ok != true || !context.mounted) return;
+    final (msg, isError) = await context.read<ZonesCubit>().remove(z);
+    if (!context.mounted || msg.isEmpty) return;
+    toast(context, msg, error: isError);
   }
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.watch<ZonesCubit>();
     return PullToRefresh(
-      onRefresh: _reload,
+      onRefresh: () async => cubit.reload(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader(kNavZones, actions: [
-          IconButton(onPressed: () { Api.i.clearCache(); _load(); }, icon: const Icon(Icons.refresh), tooltip: kRefresh),
+          IconButton(onPressed: cubit.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
           const SizedBox(width: 8),
-          FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add_location_alt_outlined), label: const Text(kZoneNew)),
+          FilledButton.icon(onPressed: () => _openForm(context, null), icon: const Icon(Icons.add_location_alt_outlined), label: const Text(kZoneNew)),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
-            future: _f,
-            onRetry: _load,
+            future: cubit.state.future,
+            onRetry: cubit.load,
             builder: (list) {
               if (list.isEmpty) return emptyPage(kZonesEmpty);
               return ListView(padding: pagePad(context), children: [
@@ -110,9 +92,9 @@ class _ZonesPageState extends State<ZonesPage> {
                         if (z['is_open'] == true) kZoneOpenLabel else kZoneClosedLabel,
                       ].join('  •  ')),
                       actions: [
-                        Switch(value: z['is_open'] == true, onChanged: (v) => _toggle(z, v)),
-                        IconButton(onPressed: () => _edit(z), icon: const Icon(Icons.edit_outlined), tooltip: kEdit),
-                        IconButton(onPressed: () => _delete(z), icon: const Icon(Icons.delete_outline), tooltip: kClear),
+                        Switch(value: z['is_open'] == true, onChanged: (v) => _toggle(context, z, v)),
+                        IconButton(onPressed: () => _openForm(context, z), icon: const Icon(Icons.edit_outlined), tooltip: kEdit),
+                        IconButton(onPressed: () => _delete(context, z), icon: const Icon(Icons.delete_outline), tooltip: kClear),
                       ],
                     ),
                   ),
@@ -121,178 +103,6 @@ class _ZonesPageState extends State<ZonesPage> {
           ),
         ),
       ]),
-    );
-  }
-}
-
-/// فورم المنطقة: اسم + كورنرز على الخريطة (اضغط تحط كورنر) + مفتوحة/مقفولة.
-class ZoneForm extends StatefulWidget {
-  final Map<String, dynamic>? zone;
-  const ZoneForm(this.zone, {super.key});
-  @override
-  State<ZoneForm> createState() => _ZoneFormState();
-}
-
-class _ZoneFormState extends State<ZoneForm> {
-  final _name = TextEditingController();
-  final List<LatLng> _pts = [];
-  bool _busy = false;
-  bool _open = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final z = widget.zone;
-    _name.text = '${z?['name_ar'] ?? ''}';
-    _open = z?['is_open'] != false;
-    final poly = z?['polygon'];
-    if (poly is List) {
-      for (final p in poly) {
-        if (p is List && p.length == 2) {
-          _pts.add(LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()));
-        }
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_busy) return;
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      toast(context, kZoneNameRequired, error: true);
-      return;
-    }
-    if (_pts.length < 3) {
-      toast(context, kZoneNeed3, error: true);
-      return;
-    }
-    setState(() => _busy = true);
-    final body = <String, dynamic>{
-      'name_ar': name,
-      'polygon': [
-        for (final p in _pts) [p.latitude, p.longitude]
-      ],
-      'is_open': _open,
-    };
-    try {
-      if (widget.zone == null) {
-        await Api.i.create('service-zones', body);
-      } else {
-        await Api.i.update('service-zones', '${widget.zone!['id']}', body);
-      }
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final narrow = isNarrow(context);
-    return AlertDialog(
-      title: Text(widget.zone == null ? kZoneNew : kZoneEdit),
-      content: SizedBox(
-        width: narrow ? MediaQuery.of(context).size.width : 640,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            TextField(
-              controller: _name,
-              maxLength: 60,
-              decoration: const InputDecoration(labelText: kZoneName, counterText: ''),
-            ),
-            const SizedBox(height: 6),
-            Text(kZoneTapHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                height: 340,
-                child: FlutterMap(
-                  options: MapOptions(
-                    initialCenter: _pts.isNotEmpty ? _pts.first : const LatLng(31.2188, 29.9411),
-                    initialZoom: _pts.isNotEmpty ? 11 : 10,
-                    interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom),
-                    onTap: (_, p) => setState(() => _pts.add(p)),
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
-                      fallbackUrl: 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'eg.sahaba.admin',
-                      maxZoom: 19,
-                    ),
-                    if (_pts.length >= 3)
-                      PolygonLayer(polygons: [
-                        Polygon(
-                            points: _pts,
-                            color: kBrand.withValues(alpha: 0.18),
-                            borderColor: kBrand,
-                            borderStrokeWidth: 2),
-                      ])
-                    else if (_pts.length == 2)
-                      PolylineLayer(polylines: [Polyline(points: _pts, strokeWidth: 2, color: kBrand)]),
-                    MarkerLayer(markers: [
-                      for (var i = 0; i < _pts.length; i++)
-                        Marker(
-                          point: _pts[i],
-                          width: 26,
-                          height: 26,
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: kBrand,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2)),
-                            child: Text('${i + 1}',
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                          ),
-                        ),
-                    ]),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(children: [
-              Text('${_pts.length} $kZoneCorners', style: const TextStyle(fontWeight: FontWeight.bold)),
-              const Spacer(),
-              TextButton(
-                onPressed: _pts.isEmpty ? null : () => setState(() => _pts.removeLast()),
-                child: const Text(kZoneUndo),
-              ),
-              TextButton(
-                onPressed: _pts.isEmpty ? null : () => setState(_pts.clear),
-                child: const Text(kZoneClearAll),
-              ),
-            ]),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _open,
-              onChanged: (v) => setState(() => _open = v),
-              title: Text(_open ? kZoneOpenLabel : kZoneClosedLabel),
-              subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: 12, height: 1.4)),
-            ),
-          ]),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text(kSave),
-        ),
-      ],
     );
   }
 }
