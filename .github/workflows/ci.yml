@@ -18,6 +18,12 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
   db-tests:
+    # قفل على مشروع الـstaging: الاختبارات والسيناريوهات بيكتبوا على نفس المتجر، فأكتر من
+    # run (أو PR) بيشتغلوا فى نفس الوقت بيدوسوا على بعض. الـgroup ده بيخلى الـruns تصطف
+    # ورا بعض بدل ما تفشل، ومابيلغيش حد (cancel-in-progress: false).
+    concurrency:
+      group: staging-db
+      cancel-in-progress: false
     # اختبارات SQL على مشروع الـstaging بس (مش الإنتاج). الاختبارات نفسها مش فى المستودع:
     # tool/db_tests.sh بينزّل أرشيفها من Drive بحساب الخدمة، بيتأكد من MANIFEST والـsha256،
     # بيفكها فى مجلد مؤقت برّه المستودع، وبعدين بيشغّل الـrunner بتاعها. الـrunner نفسه بيرفض
@@ -36,6 +42,12 @@ jobs:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_tests.sh run
   db-e2e:
+    # قفل على مشروع الـstaging: الاختبارات والسيناريوهات بيكتبوا على نفس المتجر، فأكتر من
+    # run (أو PR) بيشتغلوا فى نفس الوقت بيدوسوا على بعض. الـgroup ده بيخلى الـruns تصطف
+    # ورا بعض بدل ما تفشل، ومابيلغيش حد (cancel-in-progress: false).
+    concurrency:
+      group: staging-db
+      cancel-in-progress: false
     # سيناريوهات الفوترة الحية: طلبات حقيقية من الـpublic API وتغييرات حالة من الـadmin API،
     # على مشروع الـstaging ومتجر الاختبار رقم 11 بس. بتبدأ بعد db-tests عشان الـseed يكون
     # جهّز المتجر والاشتراك. السيناريوهات نفسها فى نفس أرشيف Drive، مش فى المستودع،
