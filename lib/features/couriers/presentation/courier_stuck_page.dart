@@ -158,39 +158,6 @@ class _CourierStuckView extends StatelessWidget {
     if (context.mounted) _toastRes(context, r);
   }
 
-  Future<void> _approveAd(BuildContext context, Map<String, dynamic> c) async {
-    final cubit = context.read<AdsRequestsCubit>();
-    final total = numOf(c['total_amount']);
-    final remaining = c['campaign_balance'] == null
-        ? total
-        : numOf(c['campaign_balance']);
-    final p = await promptFunding(
-      context,
-      total: total,
-      remaining: remaining,
-    );
-    if (p == null || !context.mounted) return;
-    final r = await cubit.approve(
-      c,
-      amount: p.amount,
-      ref: p.ref,
-      paidOn: p.paidOn,
-    );
-    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
-  }
-
-  Future<void> _rejectAd(BuildContext context, Map<String, dynamic> c) async {
-    final cubit = context.read<AdsRequestsCubit>();
-    if (!await confirmDialog(
-      context,
-      kAdsRequestRejectConfirm,
-      ok: kAdsRequestReject,
-    ))
-      return;
-    final r = await cubit.reject(c);
-    if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
-  }
-
   Widget _card(BuildContext context, Map<String, dynamic> o, bool busy) {
     final reason = '${o['reason']}';
     final mins = numOf(o['minutes']).toInt();
