@@ -1231,3 +1231,20 @@ const kAdsRequestSearchHint = 'دوّر باسم المتجر أو رقم الم
 const kAdsRequestNoMatch = 'مفيش طلب إعلان بالبحث ده';
 const kAdsNewRequestBanner = 'وصل طلب إعلان جديد';
 const kAdsNewRequestBannerBody = 'افتح «طلبات محتاجة تدخل» ووافق أو ارفض.';
+
+// ---- سعر توصيل سحابة (سعر العميل لكل محافظة) ----
+const kNavCustomerDelivery = 'سعر توصيل سحابة';
+const kCustomerDeliveryTitle = 'سقف المسافة';
+const kCustomerDeliveryTip = 'ده سعر العميل لما سحابة هي اللي بتوصّل: الرسم الثابت + سعر الكيلو × المسافة. أجر المندوب حاجة تانية خالص في شاشة «أجر المندوب»، ومفيش أي حساب مشترك بينهم.';
+const kCustomerDeliveryMaxKmLabel = 'أقصى مسافة توصيل (كم)';
+const kCustomerDeliveryDefaultTitle = 'الافتراضي (لأي محافظة من غير سعر)';
+const kCustomerDeliveryDefaultTip = 'بيتطبق على أي محافظة ملهاش صف بسعر، وعلى أي متجر محافظته مش معروفة.';
+const kCustomerDeliveryBaseLabel = 'الرسم الثابت (ج.م)';
+const kCustomerDeliveryPerKmLabel = 'سعر الكيلو (ج.م)';
+const kCustomerDeliveryBaseShort = 'ثابت';
+const kCustomerDeliveryPerKmShort = 'الكيلو';
+const kCustomerDeliveryByGovTitle = 'سعر كل محافظة';
+const kCustomerDeliveryByGovTip = 'اللي بيتحسب للعميل فعلاً في المحافظة دي. الفاضي معناه إنه واخد الافتراضي.';
+const kCustomerDeliveryMaxKmInvalid = 'سقف المسافة: اكتب رقم صحيح أكبر من صفر';
+const kCustomerDeliveryRateInvalid = 'كل الأسعار لازم أرقام صحيحة (0 أو أكتر)';
+const kCustomerDeliverySaved = 'أسعار توصيل العميل اتحفظت';

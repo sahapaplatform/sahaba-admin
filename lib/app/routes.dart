@@ -5,6 +5,7 @@ import '../features/ads/presentation/ads_page.dart';
 import '../features/ads/presentation/ads_prices_page.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/couriers/presentation/courier_pay_page.dart';
+import '../features/delivery_pricing/presentation/customer_delivery_page.dart';
 import '../features/couriers/presentation/refunds_page.dart';
 import '../features/couriers/presentation/courier_stuck_page.dart';
 import '../features/couriers/presentation/couriers_page.dart';
@@ -55,6 +56,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, AppIcons.navCourierPerformance, (k, _) => CourierPerformancePage(key: k)),
   AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, AppIcons.navCourierStuck, (k, go) => CourierStuckPage(key: k, onOpenAds: () => go(routeIndex('ads')))),
   AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, AppIcons.navCourierPay, (k, _) => CourierPayPage(key: k)),
+  AppRoute('customer-delivery', kNavCustomerDelivery, kNavGroupMoney, AppIcons.navCourierPay, (k, _) => CustomerDeliveryPage(key: k)),
   AppRoute('zones', kNavZones, kNavGroupOps, AppIcons.navZones, (k, _) => ZonesPage(key: k)),
   AppRoute('coupons', kNavCoupons, kNavGroupOffers, AppIcons.navCoupons, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', kNavDiscounts, kNavGroupOffers, AppIcons.navDiscounts, (k, _) => DiscountsPage(key: k)),
