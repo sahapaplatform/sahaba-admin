@@ -1,23 +1,32 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import '../state/plan_form_cubit.dart';
 import 'billing_labels.dart';
 
 /// Create / edit one plan. Every number is typed here; nothing is fixed in code.
-class PlanForm extends StatefulWidget {
+/// الحالة (نوع الفوترة، تجاوز الحد، التفعيل، الحفظ) فى PlanFormCubit،
+/// والنصوص اللى بتتكتب فى الـcontrollers جوه الشاشة.
+class PlanForm extends StatelessWidget {
   final Map<String, dynamic>? plan;
   const PlanForm(this.plan, {super.key});
+
   @override
-  State<PlanForm> createState() => _PlanFormState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => PlanFormCubit(plan),
+        child: const _PlanDialog(),
+      );
 }
 
-class _PlanFormState extends State<PlanForm> {
-  late final Map<String, dynamic> p = widget.plan ?? {};
-  late String _type = p['billing_type'] as String? ?? 'flat_monthly';
-  late String _capMode = p['over_cap_behavior'] as String? ?? 'block';
-  late bool _active = p['is_active'] != false;
-  // التجديد التلقائي ملغي (db/088): الدستور بيقول مفيش دفع تلقائي متكرر، والداتابيز بترفض auto_renew=true.
-  late bool _online = p['allow_online_payment'] != false;
-  bool _busy = false;
+class _PlanDialog extends StatefulWidget {
+  const _PlanDialog();
+  @override
+  State<_PlanDialog> createState() => _PlanDialogState();
+}
+
+class _PlanDialogState extends State<_PlanDialog> {
+  late final PlanFormCubit _cubit;
+  late final Map<String, dynamic> p;
 
   TextEditingController _c(String k, {String zero = ''}) {
     final v = p[k];
@@ -46,181 +55,159 @@ class _PlanFormState extends State<PlanForm> {
   late final _prio = _c('home_priority');
   late final _items = _c('max_items');
 
-  bool get _hasFlat => _type == 'flat_monthly' || _type == 'flat_plus_percent';
-  bool get _hasPct => _type != 'flat_monthly';
+  @override
+  void initState() {
+    super.initState();
+    _cubit = context.read<PlanFormCubit>();
+    p = _cubit.plan ?? {};
+    if (_cap.text.trim().isEmpty != _cubit.state.capEmpty) {
+      // الحالة الابتدائية للكيوبت مفترضة إن الخانة فاضية؛ نظبطها على الخطة المفتوحة.
+      _cubit.setCapEmpty(_cap.text.trim().isEmpty);
+    }
+  }
 
-  num? _n(TextEditingController c) => c.text.trim().isEmpty ? null : num.tryParse(c.text.trim());
+  @override
+  void dispose() {
+    for (final c in [
+      _name, _nameEn, _desc, _sort, _price, _pct, _fixed, _min, _cap, _capFee,
+      _term, _annual, _grace, _bAr, _bEn, _bColor, _bText, _prio, _items
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
-  Widget _field(TextEditingController c, String label, String help, {bool number = true, TextInputType? kt}) =>
+  PlanInputs _inputs() => PlanInputs(
+        name: _name.text,
+        nameEn: _nameEn.text,
+        description: _desc.text,
+        sort: _sort.text,
+        price: _price.text,
+        pct: _pct.text,
+        fixed: _fixed.text,
+        min: _min.text,
+        cap: _cap.text,
+        capFee: _capFee.text,
+        term: _term.text,
+        annual: _annual.text,
+        grace: _grace.text,
+        badgeAr: _bAr.text,
+        badgeEn: _bEn.text,
+        badgeColor: _bColor.text,
+        badgeTextColor: _bText.text,
+        priority: _prio.text,
+        items: _items.text,
+      );
+
+  Future<void> _save() async {
+    final inputs = _inputs();
+    final err = _cubit.validate(inputs);
+    if (err != null) {
+      toast(context, err, error: true);
+      return;
+    }
+    try {
+      await _cubit.save(inputs);
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      toast(context, errText(e), error: true);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, String help,
+          {bool number = true, TextInputType? kt, ValueChanged<String>? onChanged}) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 8),
         TextField(
           controller: c,
           keyboardType: kt ?? (number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text),
           decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-          onChanged: (_) => setState(() {}),
+          onChanged: onChanged,
         ),
         HelpText(help),
       ]);
 
-  String? _validate() {
-    if (_name.text.trim().isEmpty) return kPlanNameRequired;
-    for (final c in [_price, _pct, _fixed, _min, _capFee, _annual, _grace, _prio, _sort, _term, _cap, _items]) {
-      if (c.text.trim().isNotEmpty && num.tryParse(c.text.trim()) == null) return kPlanNumberFieldInvalid;
-    }
-    if ((_n(_pct) ?? 0) > 100 || (_n(_annual) ?? 0) > 100) return kPlanPercentInvalid;
-    for (final c in [_price, _pct, _fixed, _min, _capFee, _annual, _grace]) {
-      if ((_n(c) ?? 0) < 0) return kNoNegativeNumbers;
-    }
-    if (_cap.text.trim().isNotEmpty && (_n(_cap) ?? 0) < 1) return kPlanCapInvalid;
-    if (_items.text.trim().isNotEmpty && (_n(_items) ?? 0) < 1) return kPlanMaxProductsInvalid;
-    final term = _n(_term) ?? 1;
-    if (term < 1 || term > 60) return kPlanDefaultMonthsInvalid;
-    if ((_n(_grace) ?? 0) > 60) return kPlanGraceMax;
-    for (final c in [_bColor, _bText]) {
-      final t = c.text.trim();
-      if (t.isNotEmpty && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(t)) return kColorHexInvalid;
-    }
-    return null;
-  }
-
-  Map<String, dynamic> _body() {
-    String? s(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
-    return {
-      'name': _name.text.trim(),
-      'name_en': s(_nameEn),
-      'description': s(_desc),
-      'is_active': _active,
-      'sort_order': (_n(_sort) ?? 0).toInt(),
-      'billing_type': _type,
-      'monthly_price': _hasFlat ? (_n(_price) ?? 0) : 0,
-      'commission_percent': _hasPct ? (_n(_pct) ?? 0) : 0,
-      'fixed_fee_per_order': _type == 'percent_plus_fixed' ? (_n(_fixed) ?? 0) : 0,
-      'min_monthly_fee': _n(_min) ?? 0,
-      'monthly_order_cap': _n(_cap)?.toInt(),
-      'over_cap_behavior': _capMode,
-      'over_cap_fee': _capMode == 'per_order_fee' ? (_n(_capFee) ?? 0) : 0,
-      'annual_discount_percent': _hasFlat ? (_n(_annual) ?? 0) : 0,
-      'default_term_months': (_n(_term) ?? 1).toInt(),
-      'grace_days': (_n(_grace) ?? 0).toInt(),
-      'auto_renew': false,
-      'badge_text_ar': s(_bAr),
-      'badge_text_en': s(_bEn),
-      'badge_color': s(_bColor),
-      'badge_text_color': s(_bText),
-      'home_priority': (_n(_prio) ?? 0).toInt(),
-      'max_items': _n(_items)?.toInt(),
-      'allow_online_payment': _online,
-    };
-  }
-
-  Future<void> _save() async {
-    final err = _validate();
-    if (err != null) {
-      toast(context, err, error: true);
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      if (widget.plan == null) {
-        await Api.i.create('plans', _body());
-      } else {
-        await Api.i.update('plans', p['id'] as String, _body());
-      }
-      Api.i.clearCache();
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e), error: true);
-        setState(() => _busy = false);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.plan == null ? kPlanNew : kPlanEdit),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const HelpText(kPlansIntroTip),
-            const SectionTitle(kPlanDataSection, kPlanInternalNameTip),
-            _field(_name, kPlanNameAr, kPlanNameHint, number: false),
-            _field(_nameEn, kPlanNameEn, kPlanNameEnTip, number: false),
-            _field(_desc, kDescription, kPlanNoteTip, number: false),
-            _field(_sort, kPlanListOrder, kPlanListOrderTip),
-            SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(kPlanActive),
-                subtitle: const Text(kPlanActiveToggleTip,
-                    style: TextStyle(fontSize: 12)),
-                value: _active,
-                onChanged: (v) => setState(() => _active = v)),
-            const SectionTitle(kPlanBillingType, kPlanTypeTip),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: kPlanType, border: OutlineInputBorder()),
-              items: [for (final e in kBillingTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-              onChanged: (v) => setState(() => _type = v ?? 'flat_monthly'),
-            ),
-            HelpText(kBillingTypeHelp[_type] ?? ''),
-            if (_hasFlat)
-              _field(_price, kPlanMonthlyPrice, kPlanSubscriptionFeeTip),
-            if (_hasPct)
-              _field(_pct, kPlanFoodPercent, kPlanCommissionTip),
-            if (_type == 'percent_plus_fixed')
-              _field(_fixed, kPlanFixedPerOrder, kPlanAddedAbovePercent),
-            _field(_min, kPlanMinMonthly, kPlanMinMonthlyTip),
-            const SectionTitle(kPlanMonthlyCap, kPlanMaxOrdersTip),
-            _field(_cap, kPlanMaxOrdersMonth, kPlanOrderCapTip),
-            if (_cap.text.trim().isNotEmpty) ...[
+    return BlocBuilder<PlanFormCubit, PlanFormState>(
+      builder: (context, st) => AlertDialog(
+        title: Text(_cubit.plan == null ? kPlanNew : kPlanEdit),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const HelpText(kPlansIntroTip),
+              const SectionTitle(kPlanDataSection, kPlanInternalNameTip),
+              _field(_name, kPlanNameAr, kPlanNameHint, number: false),
+              _field(_nameEn, kPlanNameEn, kPlanNameEnTip, number: false),
+              _field(_desc, kDescription, kPlanNoteTip, number: false),
+              _field(_sort, kPlanListOrder, kPlanListOrderTip),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(kPlanActive),
+                  subtitle: const Text(kPlanActiveToggleTip, style: TextStyle(fontSize: 12)),
+                  value: st.active,
+                  onChanged: _cubit.setActive),
+              const SectionTitle(kPlanBillingType, kPlanTypeTip),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: _capMode,
-                decoration: const InputDecoration(labelText: kPlanWhenCapReached, border: OutlineInputBorder()),
-                items: const [
-                  DropdownMenuItem(value: 'block', child: Text(kPlanOverCapBlock)),
-                  DropdownMenuItem(value: 'per_order_fee', child: Text(kPlanOverCapPayFee)),
-                ],
-                onChanged: (v) => setState(() => _capMode = v ?? 'block'),
+                initialValue: st.type,
+                decoration: const InputDecoration(labelText: kPlanType, border: OutlineInputBorder()),
+                items: [for (final e in kBillingTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                onChanged: (v) => _cubit.setType(v ?? 'flat_monthly'),
               ),
-              HelpText(_capMode == 'block'
-                  ? kPlanOverCapBlockTip
-                  : kPlanOverCapContinueTip),
-              if (_capMode == 'per_order_fee') _field(_capFee, kPlanOverCapFee, kPlanRecordedOnDelivery),
-            ],
-            const SectionTitle(kPlanDurationSection, kPlanDefaultsTip),
-            _field(_term, kPlanDefaultMonths, kPlanDefaultPickTip),
-            if (_hasFlat)
-              _field(_annual, kPlanYearlyDiscount, kPlanYearlyDiscountTip),
-            _field(_grace, kPlanGraceDays, kPlanGraceDaysTip),
-            const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(kPlanAutoRenewOff,
-                    style: TextStyle(fontSize: 12, color: Colors.grey))),
-            const SectionTitle(kPlanFeatures, kPlanFeaturesTip),
-            _field(_bAr, kPlanBadgeAr, kPlanBadgeTextTip, number: false),
-            _field(_bEn, kPlanBadgeEn, kPlanBadgeEnTip, number: false),
-            _field(_bColor, kPlanBadgeBg, kPlanBadgeBgTip, number: false),
-            _field(_bText, kBadgeTextColor, kPlanBadgeTextColorTip, number: false),
-            _field(_prio, kPlanHomePriority, kPlanHomePriorityTip),
-            _field(_items, kPlanMaxProducts, kPlanMaxProductsEmptyTip),
-            SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(kOnlinePaymentLabel),
-                subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: 12)),
-                value: _online,
-                onChanged: (v) => setState(() => _online = v)),
-          ]),
+              HelpText(kBillingTypeHelp[st.type] ?? ''),
+              if (st.hasFlat) _field(_price, kPlanMonthlyPrice, kPlanSubscriptionFeeTip),
+              if (st.hasPct) _field(_pct, kPlanFoodPercent, kPlanCommissionTip),
+              if (st.type == 'percent_plus_fixed') _field(_fixed, kPlanFixedPerOrder, kPlanAddedAbovePercent),
+              _field(_min, kPlanMinMonthly, kPlanMinMonthlyTip),
+              const SectionTitle(kPlanMonthlyCap, kPlanMaxOrdersTip),
+              _field(_cap, kPlanMaxOrdersMonth, kPlanOrderCapTip,
+                  onChanged: (v) => _cubit.setCapEmpty(v.trim().isEmpty)),
+              if (!st.capEmpty) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: st.capMode,
+                  decoration: const InputDecoration(labelText: kPlanWhenCapReached, border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'block', child: Text(kPlanOverCapBlock)),
+                    DropdownMenuItem(value: 'per_order_fee', child: Text(kPlanOverCapPayFee)),
+                  ],
+                  onChanged: (v) => _cubit.setCapMode(v ?? 'block'),
+                ),
+                HelpText(st.capMode == 'block' ? kPlanOverCapBlockTip : kPlanOverCapContinueTip),
+                if (st.capMode == 'per_order_fee') _field(_capFee, kPlanOverCapFee, kPlanRecordedOnDelivery),
+              ],
+              const SectionTitle(kPlanDurationSection, kPlanDefaultsTip),
+              _field(_term, kPlanDefaultMonths, kPlanDefaultPickTip),
+              if (st.hasFlat) _field(_annual, kPlanYearlyDiscount, kPlanYearlyDiscountTip),
+              _field(_grace, kPlanGraceDays, kPlanGraceDaysTip),
+              const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(kPlanAutoRenewOff, style: TextStyle(fontSize: 12, color: Colors.grey))),
+              const SectionTitle(kPlanFeatures, kPlanFeaturesTip),
+              _field(_bAr, kPlanBadgeAr, kPlanBadgeTextTip, number: false),
+              _field(_bEn, kPlanBadgeEn, kPlanBadgeEnTip, number: false),
+              _field(_bColor, kPlanBadgeBg, kPlanBadgeBgTip, number: false),
+              _field(_bText, kBadgeTextColor, kPlanBadgeTextColorTip, number: false),
+              _field(_prio, kPlanHomePriority, kPlanHomePriorityTip),
+              _field(_items, kPlanMaxProducts, kPlanMaxProductsEmptyTip),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(kOnlinePaymentLabel),
+                  subtitle: const Text(kPlanOnlinePaymentOffTip, style: TextStyle(fontSize: 12)),
+                  value: st.online,
+                  onChanged: _cubit.setOnline),
+            ]),
+          ),
         ),
+        actions: [
+          TextButton(onPressed: st.busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
+          FilledButton(onPressed: st.busy ? null : _save, child: const Text(kSave)),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
-      ],
     );
   }
 }
