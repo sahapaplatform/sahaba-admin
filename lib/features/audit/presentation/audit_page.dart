@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import '../domain/audit_labels.dart';
 import '../domain/audit_repo.dart';
 import '../state/audit_cubit.dart';
 
@@ -33,48 +34,6 @@ const _actor = {
   'customer': kAuditActorCustomer,
 };
 
-const _verbs = {
-  'created': kAdd,
-  'updated': kEdit,
-  'deleted': kDelete,
-  'linked': kAuditActionLink,
-  'unlinked': kAuditActionUnlink,
-  'activated': kAuditActionActivate,
-  'deactivated': kAuditActionStop,
-  'cancelled': kAuditActionCancel,
-  'canceled': kAuditActionCancel,
-};
-
-const _things = {
-  'restaurants': kAuditEntityStore,
-  'restaurant': kAuditEntityStore,
-  'store_types': kAuditEntityStoreType,
-  'store_type': kAuditEntityStoreType,
-  'food_categories': kAuditEntityCategory,
-  'food_category': kAuditEntityCategory,
-  'restaurant_food_category': kAuditEntityStoreCategory,
-  'coupons': kAuditEntityCoupon,
-  'discounts': kAuditEntityDiscount,
-  'plans': kAuditEntityPlan,
-  'subscriptions': kAuditEntitySubscription,
-  'restaurant_subscription': kAuditEntitySubscription,
-  'billing_entry': kAuditEntityLedger,
-  'categories': kAuditEntityProductCategory,
-  'menu_items': kAuditEntityProduct,
-  'orders': kAuditEntityOrder,
-  'modifier_groups': kAuditEntityModifierGroup,
-  'modifiers': kAdd,
-};
-
-/// "restaurants_created" -> "إضافة متجر". Unknown codes stay as they are.
-String _actionText(String a) {
-  final i = a.lastIndexOf('_');
-  if (i <= 0) return a;
-  final verb = _verbs[a.substring(i + 1)];
-  final thing = _things[a.substring(0, i)];
-  return verb == null || thing == null ? a : '$verb $thing';
-}
-
 class _AuditView extends StatelessWidget {
   const _AuditView();
   @override
@@ -103,12 +62,20 @@ class _AuditView extends StatelessWidget {
                             return Card(
                               child: ListTile(
                                 dense: true,
-                                title: Text(_actionText('${l['action']}')),
-                                subtitle: Text([
-                                  dt(l['created_at']),
-                                  _actor['${l['actor_type']}'] ?? '${l['actor_type']}',
-                                  _rname(s.restaurants, l['restaurant_id'] as String?),
-                                ].where((e) => e.isNotEmpty).join('  •  ')),
+                                title: fieldLabel(auditActionText('${l['action']}'), '${l['action']}'),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text([
+                                      dt(l['created_at']),
+                                      _actor['${l['actor_type']}'] ?? '${l['actor_type']}',
+                                      _rname(s.restaurants, l['restaurant_id'] as String?),
+                                    ].where((e) => e.isNotEmpty).join('  •  ')),
+                                    if (auditDetailsText(l).isNotEmpty)
+                                      Text(auditDetailsText(l),
+                                          style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+                                  ],
+                                ),
                               ),
                             );
                           },

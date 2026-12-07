@@ -1,0 +1,209 @@
+import '../../../core/constants/app_strings.dart';
+
+/// ترجمة أكواد سجل العمليات لكلام عربي.
+///
+/// الكود جاي من الداتابيز بصيغة `entity_verb` (مثال `merchant_code_rotated`)،
+/// والكود بيتقسّم على `_` وكل جزء بيتترجم لوحده. كده أي عملية جديدة بتطلع عربي
+/// من غير ما نضيف سطر لكل واحدة، ومفيش كود إنجليزي بيوصل للأدمن.
+const _verbs = {
+  'created': kAdd,
+  'updated': kEdit,
+  'deleted': kDelete,
+  'linked': kAuditActionLink,
+  'unlinked': kAuditActionUnlink,
+  'activated': kAuditActionActivate,
+  'deactivated': kAuditActionStop,
+  'cancelled': kAuditActionCancel,
+  'canceled': kAuditActionCancel,
+  'rotated': 'تدوير',
+  'changed': 'تغيير',
+  'confirmed': 'تأكيد',
+  'rejected': 'رفض',
+  'approved': 'موافقة',
+  'requested': 'طلب',
+  'assigned': 'تعيين',
+  'moved': 'نقل',
+  'restored': 'استرجاع',
+  'archived': 'أرشفة',
+  'reissued': 'إعادة إصدار',
+  'purged': 'مسح',
+  'truncated': 'تفريغ',
+  'blocked': 'حظر',
+  'expired': 'انتهاء',
+  'paid': 'دفع',
+  'refunded': 'استرداد',
+  'delivered': 'تسليم',
+  'failed': 'فشل',
+  'verified': 'تحقق',
+  'allowed': 'سماح',
+  'charged': 'تحصيل',
+  'queued': 'في الانتظار',
+  'finished': 'انتهاء',
+  'closed': 'إغلاق',
+  'removed': 'إزالة',
+  'reissued_': 'إعادة إصدار',
+};
+
+/// كل كلمة بتظهر في أكواد audit_logs، بمعناها العربي. الكود بيتقسّم على `_`
+/// وكل جزء بيتترجم لوحده، فالعمليات اللي لسه ما شفناهاش بتطلع عربي مفهومة.
+const _words = <String, String>{
+  'merchant': 'التاجر',
+  'reception': 'الاستقبال',
+  'pickup': 'الاستلام',
+  'delivery': 'التوصيل',
+  'courier': 'المندوب',
+  'admin': 'الأدمن',
+  'customer': 'العميل',
+  'system': 'النظام',
+  'store': 'المتجر',
+  'restaurant': 'متجر',
+  'order': 'الطلب',
+  'orders': 'الطلبات',
+  'status': 'الحالة',
+  'payment': 'الدفع',
+  'payments': 'المدفوعات',
+  'pay': 'أجر',
+  'anomaly': 'شذوذ',
+  'received': 'استلام',
+  'cancelled': 'ملغي',
+  'mismatch': 'عدم تطابق',
+  'currency': 'العملة',
+  'amount': 'المبلغ',
+  'campaign': 'حملة',
+  'ads': 'إعلان',
+  'category': 'تصنيف',
+  'categories': 'التصنيفات',
+  'price': 'سعر',
+  'code': 'الكود',
+  'codes': 'الأكواد',
+  'hash': 'الهاش',
+  'directly': 'مباشرة',
+  'subscription': 'اشتراك',
+  'sub': 'اشتراك',
+  'billing': 'فاتورة',
+  'settlement': 'تسوية',
+  'refund': 'استرداد',
+  'cash': 'كاش',
+  'by': 'بواسطة',
+  'manual': 'يدوي',
+  'needs': 'يحتاج',
+  'return': 'المرتجع',
+  'km': 'الكيلو',
+  'missing': 'ناقص',
+  'zero': 'صفر',
+  'duplicate': 'مكرر',
+  'charge': 'تحصيل',
+  'data': 'البيانات',
+  'auto': 'تلقائي',
+  'stale': 'قديم',
+  'delete': 'حذف',
+  'trip': 'رحلة',
+  'none': 'بدون',
+  'funding': 'تمويل',
+  'discount': 'خصم',
+  'discounts': 'الخصومات',
+  'coupon': 'كوبون',
+  'coupons': 'الكوبونات',
+  'plan': 'خطة',
+  'plans': 'الخطط',
+  'menu': 'المنيو',
+  'item': 'الصنف',
+  'items': 'الأصناف',
+  'modifier': 'إضافة',
+  'modifiers': 'الإضافات',
+  'area': 'المنطقة',
+  'areas': 'المناطق',
+  'zone': 'منطقة',
+  'zones': 'المناطق',
+  'type': 'النوع',
+  'types': 'الأنواع',
+  'phone': 'الرقم',
+  'phones': 'الأرقام',
+  'complaint': 'شكوى',
+  'provider': 'المزوّد',
+  'note': 'ملاحظة',
+  'blocked': 'محظور',
+};
+
+const _adverbs = <String, String>{'directly': 'مباشرة'};
+
+/// الحالة جوه details بتتترجم كمان، عشان «من pending إلى accepted» تبقى عربي.
+const _statusAr = <String, String>{
+  'pending': 'قيد الانتظار',
+  'new': 'جديد',
+  'accepted': 'مقبول',
+  'preparing': 'قيد التحضير',
+  'ready': 'جاهز',
+  'on_the_way': 'في الطريق',
+  'delivered': 'تم التسليم',
+  'completed': 'مكتمل',
+  'cancelled': 'ملغي',
+  'canceled': 'ملغي',
+  'rejected': 'مرفوض',
+  'refunded': 'مسترد',
+  'active': 'نشط',
+  'expired': 'منتهي',
+  'paused': 'موقوف',
+  'paid': 'مدفوع',
+  'unpaid': 'غير مدفوع',
+  'failed': 'فشل',
+};
+
+String _statusText(Object? v) {
+  final t = '${v ?? ''}'.trim();
+  if (t.isEmpty) return '';
+  return _statusAr[t] ?? t;
+}
+
+/// "merchant_code_rotated" ← «تدوير كود التاجر». مفيش كود إنجليزي بيرجع
+/// للمستخدم: الكلمة اللي مش معروفة بتتشال، ولو الكود كله مش مفهوم بيبقى
+/// «عملية إدارية» والكود الخام فى التلميح (infoTip) للأدمن بس.
+String auditActionText(String a) {
+  final tokens = a.split('_').where((w) => w.isNotEmpty).toList();
+  if (tokens.length < 2) return _verbs[a] ?? kAuditActionFallback;
+
+  // ظرف في آخر الكود (directly) بيتأجل لآخر الجملة: «تغيير كود الاستقبال مباشرة».
+  String? adverb;
+  if (_adverbs.containsKey(tokens.last)) {
+    adverb = _adverbs[tokens.removeLast()];
+  }
+
+  final verb = _verbs[tokens.last];
+  if (verb == null) {
+    final objs = _objects(tokens);
+    return objs.isEmpty ? kAuditActionFallback : 'تغيير ${objs.join(' ')}';
+  }
+  final objs = _objects(tokens.sublist(0, tokens.length - 1));
+  return [verb, ...objs, ?adverb].join(' ');
+}
+
+/// الأسماء بترجع بترتيب عربي (المضاف قبل المضاف إليه: code + merchant ←
+/// «كود التاجر»)، والكلمة اللي في النص بتتشال منها «ال» عشان تبقى تركيبة سليمة.
+List<String> _objects(List<String> tokens) {
+  final rev = tokens.reversed.toList();
+  final out = <String>[];
+  for (var i = 0; i < rev.length; i++) {
+    final w = _words[rev[i]] ?? _words[rev[i].replaceAll(RegExp(r's$'), '')];
+    if (w == null) continue;
+    final isLast = i == rev.length - 1;
+    out.add(isLast || !w.startsWith('ال') ? w : w.substring(2));
+  }
+  return out;
+}
+
+String auditDetailsText(Map<String, dynamic> l) {
+  final d = l['details'];
+  if (d is! Map) return '';
+  final from = d['from_status'] ?? d['previous_status'] ?? d['old_status'] ?? d['old'];
+  final to = d['to_status'] ?? d['new_status'] ?? d['status'] ?? d['new'];
+  final note = d['note'] ?? d['reason'];
+  final parts = <String>[];
+  final f = _statusText(from);
+  final t = _statusText(to);
+  if (f.isNotEmpty || t.isNotEmpty) {
+    parts.add('$kAuditStatusChange${f.isEmpty ? '—' : f} ← ${t.isEmpty ? '—' : t}');
+  }
+  if (note != null && '$note'.trim().isNotEmpty) parts.add('$kAuditDetailsNote${'$note'.trim()}');
+  return parts.join('  •  ');
+}
+
