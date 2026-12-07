@@ -43,4 +43,6 @@ const statusColor = {
   'out_for_delivery': kTeal,
   'delivered': kSuccessDeep,
   'cancelled': kDanger,
+  'expired': kDanger,
+  'upcoming': kWarn,
 };

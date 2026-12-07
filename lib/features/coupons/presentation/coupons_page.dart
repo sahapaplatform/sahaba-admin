@@ -10,17 +10,28 @@ import '../state/coupons_cubit.dart';
 class CouponsPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final CouponsRepo? repo;
-  const CouponsPage({super.key, this.repo});
+
+  /// الساعة اللي بنحسب بيها انتهاء الكوبونات؛ الاختبارات بتثبّتها.
+  final DateTime Function()? clock;
+  const CouponsPage({super.key, this.repo, this.clock});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => CouponsCubit(repo: repo),
-    child: const _CouponsView(),
+    child: _CouponsView(clock: clock),
   );
 }
 
 class _CouponsView extends StatelessWidget {
-  const _CouponsView();
+  final DateTime Function()? clock;
+  const _CouponsView({this.clock});
+
+  /// الحالة الفعلية للكوبون: العلم المخزّن + تاريخ الانتهاء.
+  OfferPhase _phase(Map<String, dynamic> c, DateTime? now) => offerPhaseOf(
+        storedActive: c['is_active'] == true,
+        endsAt: c['expires_at'] == null ? null : '${c['expires_at']}',
+        now: now,
+      );
 
   Future<void> _edit(
     BuildContext context, [
@@ -125,6 +136,7 @@ class _CouponsView extends StatelessWidget {
                 future: s.future,
                 onRetry: cubit.load,
                 builder: (all) {
+                  final now = clock?.call();
                   final list = CouponsCubit.filter(all, s.restaurants, s.query);
                   if (list.isEmpty) return emptyPage(kCouponsEmpty);
                   return ListView(
@@ -143,8 +155,9 @@ class _CouponsView extends StatelessWidget {
                               '${storeNo(s.restaurants.where((x) => x['id'] == c['restaurant_id']).firstOrNull)} ${CouponsCubit.restaurantName(s.restaurants, c['restaurant_id'])}  •  أقل طلب ${money(c['min_order_amount'])}  •  استخدام ${c['usage_count'] ?? 0}/${c['usage_limit'] ?? '∞'}  •  ${c['expires_at'] == null ? kNoExpiry : 'ينتهي ${dOnly(c['expires_at'])}'}',
                             ),
                             actions: [
-                              Switch(
-                                value: c['is_active'] == true,
+                              OfferStatusChip(phase: _phase(c, now)),
+                              OfferActiveSwitch(
+                                phase: _phase(c, now),
                                 onChanged: (v) async {
                                   final res = await cubit.setActive(c, v);
                                   if (context.mounted)

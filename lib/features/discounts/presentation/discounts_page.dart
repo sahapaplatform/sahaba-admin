@@ -14,12 +14,15 @@ import '../state/discounts_cubit.dart';
 class DiscountsPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final DiscountsRepo? repo;
-  const DiscountsPage({super.key, this.repo});
+
+  /// الساعة اللي بنحسب بيها بداية ونهاية الخصومات؛ الاختبارات بتثبّتها.
+  final DateTime Function()? clock;
+  const DiscountsPage({super.key, this.repo, this.clock});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => DiscountsCubit(repo: repo),
-        child: const _DiscountsView(),
+        child: _DiscountsView(clock: clock),
       );
 }
 
@@ -47,7 +50,16 @@ String _when(Map<String, dynamic> d) {
 }
 
 class _DiscountsView extends StatelessWidget {
-  const _DiscountsView();
+  final DateTime Function()? clock;
+  const _DiscountsView({this.clock});
+
+  /// الحالة الفعلية للخصم: العلم المخزّن + تاريخ البداية والنهاية.
+  OfferPhase _phase(Map<String, dynamic> d, DateTime? now) => offerPhaseOf(
+        storedActive: d['is_active'] == true,
+        startsAt: d['starts_at'] == null ? null : '${d['starts_at']}',
+        endsAt: d['ends_at'] == null ? null : '${d['ends_at']}',
+        now: now,
+      );
 
   Future<void> _edit(BuildContext context, DiscountsState s,
       [Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
@@ -313,6 +325,7 @@ class _DiscountsView extends StatelessWidget {
                   future: s.future,
                   onRetry: cubit.load,
                   builder: (all) {
+                    final now = clock?.call();
                     // a restaurant filter also shows the discounts that cover every restaurant
                     var list = s.rid == null
                         ? all
@@ -335,8 +348,9 @@ class _DiscountsView extends StatelessWidget {
                             subtitle: Text(
                                 '${storeNo(s.restaurants.where((x) => x['id'] == d['restaurant_id']).firstOrNull)} ${_rname(s.restaurants, d['restaurant_id'])}  •  ${('${d['menu_item_ids'] ?? ''}').isEmpty ? kAllProducts : '${'${d['menu_item_ids']}'.split(',').length} منتج'}  •  ${_when(d)}  •  ${d['funded_by'] == 'platform' ? kFundedBySahabaShort : kFundedByStoreShort}  •  $kSourceLabel: ${_source(d)}${d['min_order_amount'] == null ? '' : '  •  حد أدنى ${money(d['min_order_amount'])}'}${d['max_discount_amount'] == null ? '' : '  •  أقصى خصم ${money(d['max_discount_amount'])}'}'),
                             actions: [
-                              Switch(
-                                value: d['is_active'] == true,
+                              OfferStatusChip(phase: _phase(d, now)),
+                              OfferActiveSwitch(
+                                phase: _phase(d, now),
                                 onChanged: (v) => _toggle(context, d, v),
                               ),
                               IconButton(onPressed: () => _edit(context, s, d), icon: const Icon(Icons.edit_outlined)),
