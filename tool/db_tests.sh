@@ -1,73 +1,73 @@
 #!/usr/bin/env bash
 # اختبارات قاعدة البيانات بتاعة sahaba-admin.
 #
-# الاختبارات نفسها مش فى المستودع (قرار: مفيش باك اند على GitHub). أصلها فى أرشيف Drive خاص،
-# والسكريبت ده بينزّلها بحساب الخدمة اللى فى المتغير SA، بيفكها فى مجلد مؤقت برّه المستودع،
-# بيتأكد إنها هى هى من MANIFEST.txt، وبعدين بيشغّل الـrunner بتاعها.
+# الاختبارات نفسها مش فى المستودع (قرار: مفيش باك اند ولا SQL على GitHub). أصلها فى
+# Supabase Storage: bucket خاص "db-tests" على مشروع الـstaging، وكل نسخة باسم ثابت
+# مابيتغيّرش أبدًا. السكريبت ده بينزّل النسخة اللى اسمها تحت، بيتأكد من الـsha256، بيفكها
+# فى مجلد مؤقت برّه المستودع، وبعدين بيشغّل الـrunner بتاعها.
 #
-#   SA='<service account json>' bash tool/db_tests.sh fetch
+#   SUPABASE_MANAGEMENT_TOKEN=... bash tool/db_tests.sh fetch
 #   SUPABASE_MANAGEMENT_TOKEN=... bash tool/db_tests.sh run
 #   bash tool/db_tests.sh all
 #
 # الاعتبارات اللى لازم تفضل صح:
-#  - الملف على Drive لازم يبقى متشارك مع sahaba-fcm@sahaba-cloud.iam.gserviceaccount.com (قارئ).
-#  - Google Drive API لازم يبقى مفعّل فى مشروع sahaba-cloud.
-#  - لو حد غيّر الأرشيف، السطر DB_ARCHIVE_SHA256 تحت لازم يتغيّر معاه، وإلا الـCI هيقف
-#    ويقول إن الملف اتغيّر.
+#  - مفيش أى مفتاح بيتطبع ولا بيتكتب فى ملف: مفتاح service_role بيتقرا فى متغير بس،
+#    وبينزل بيه الملف من الـStorage.
+#  - نسخة جديدة = object جديد باسم جديد + تحديث السطرين تحت فى نفس الكوميت.
+#    ممنوع تعديل object موجود، عشان اللى شغّال على نسخة مايتغيّرش تحته.
+#  - لو الـsha مش مطابق، الـCI بيقف برسالة واضحة بدل ما يشغّل حاجة تانية.
 set -euo pipefail
 
-ARCHIVE_ID="${DB_ARCHIVE_ID:-1E0VNlYFzXWYlwK4sQud541dZ6RkQpURV}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-ea9184dd0d90b08ac72972ba6290082af79faeca30cd2f6615efbbb0d5cb1877}"
+ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-07-v2.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-3abeb927cd569ef0811016598c8fee021785659e2747268a9371d41adb8c6aab}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
+STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
 
 log() { printf '%s\n' "$*" >&2; }
 
+# مفتاح service_role بيتقرا فى متغير، ومش بيتطبع ولا بيتكتب فى أى ملف.
+service_role_key() {
+  curl -sS -H "Authorization: Bearer $SUPABASE_MANAGEMENT_TOKEN" \
+    "https://api.supabase.com/v1/projects/$STAGING_REF/api-keys?reveal=true" \
+    | jq -r 'if type=="array" then (.[] | select((.name//"")=="service_role") | (.api_key//.value)) else empty end' \
+    | head -1
+}
+
+
 fetch() {
-  : "${SA:?SA (service account JSON) is required to read the archive}"
+  : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required to read the archive}"
   command -v jq >/dev/null || { log "jq is required"; return 1; }
-  command -v openssl >/dev/null || { log "openssl is required"; return 1; }
-
+  command -v unzip >/dev/null || { log "unzip is required"; return 1; }
   mkdir -p "$WORK"
-  local sa="$WORK/sa.json" key="$WORK/key.pem"
-  printf '%s' "$SA" > "$sa"
-  local email kid; email=$(jq -r .client_email "$sa"); kid=$(jq -r .private_key_id "$sa")
-  jq -r .private_key "$sa" > "$key"
-
-  local b64url iat exp h c sig tok
-  b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-  iat=$(date +%s); exp=$((iat + 3600))
-  h=$(printf '{"alg":"RS256","typ":"JWT","kid":"%s"}' "$kid" | b64url)
-  c=$(jq -nc --arg i "$email" --arg s "https://www.googleapis.com/auth/drive.readonly" \
-        --argjson a "$iat" --argjson e "$exp" \
-        '{iss:$i,scope:$s,aud:"https://oauth2.googleapis.com/token",iat:$a,exp:$e}' | b64url)
-  sig=$(printf '%s' "$h.$c" | openssl dgst -sha256 -sign "$key" -binary | b64url)
-  tok=$(curl -sS -X POST https://oauth2.googleapis.com/token \
-        -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
-        -d "assertion=$h.$c.$sig" | jq -r '.access_token // empty')
-  [ -n "$tok" ] || { log "could not get a Google access token for $email"; return 1; }
-  rm -f "$key" "$sa"
-
-  curl -sSL --fail -o "$WORK/archive.zip" -H "Authorization: Bearer $tok" \
-    "https://www.googleapis.com/drive/v3/files/$ARCHIVE_ID?alt=media" \
-    || { log "could not download the archive (is it still shared with $email?)"; return 1; }
-
+  local sr; sr="$(service_role_key)"
+  if [ -z "$sr" ]; then
+    log "FAILED: could not read the staging service_role key with SUPABASE_MANAGEMENT_TOKEN."
+    log "  the archive is $ARCHIVE_BUCKET/$ARCHIVE_OBJECT in Supabase Storage; nothing was downloaded."
+    return 1
+  fi
+  if ! curl -sSL --fail -o "$WORK/archive.zip" -H "Authorization: Bearer $sr" \
+      "$STAGING_URL/storage/v1/object/$ARCHIVE_BUCKET/$ARCHIVE_OBJECT"; then
+    log "FAILED: could not download $ARCHIVE_BUCKET/$ARCHIVE_OBJECT from Supabase Storage."
+    log "  check the object name in DB_ARCHIVE_OBJECT and that the bucket still exists."
+    return 1
+  fi
   local got; got=$(sha256sum "$WORK/archive.zip" | awk '{print $1}')
   if [ "$got" != "$ARCHIVE_SHA256" ]; then
     log "archive changed: sha256 $got, expected $ARCHIVE_SHA256."
-    log "If the new archive is intended, update DB_ARCHIVE_SHA256 in tool/db_tests.sh."
+    log "If a new version is intended, upload it under a NEW object name and update"
+    log "DB_ARCHIVE_OBJECT and DB_ARCHIVE_SHA256 in tool/db_tests.sh in the same commit."
     return 1
   fi
-
   rm -rf "$WORK/src"; mkdir -p "$WORK/src"
   unzip -q -o "$WORK/archive.zip" -d "$WORK/src"
   [ -f "$WORK/src/db/tests/run.sh" ] || { log "archive has no db/tests/run.sh"; return 1; }
-
-  log "archive ok: $(sha256sum "$WORK/archive.zip" | awk '{print $1}')"
-  log "  repo:    $(sed -n 's/^Repo: //p' "$WORK/src/MANIFEST.txt")"
-  log "  commit:  $(sed -n 's/^Commit: //p' "$WORK/src/MANIFEST.txt")"
+  log "archive ok: $got ($ARCHIVE_BUCKET/$ARCHIVE_OBJECT)"
+  log "  repo:     $(sed -n 's/^Repo: //p' "$WORK/src/MANIFEST.txt")"
+  log "  commit:   $(sed -n 's/^Commit: //p' "$WORK/src/MANIFEST.txt")"
   log "  archived: $(sed -n 's/^Archived: //p' "$WORK/src/MANIFEST.txt")"
-  log "  files:   $(find "$WORK/src" -type f | wc -l) unpacked ($(sed -n 's/^Files: //p' "$WORK/src/MANIFEST.txt") in MANIFEST)"
+  log "  files:    $(find "$WORK/src" -type f | wc -l) unpacked ($(sed -n 's/^Files: //p' "$WORK/src/MANIFEST.txt") in MANIFEST)"
 }
 
 run() {

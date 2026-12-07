@@ -18,11 +18,33 @@ log() { printf '%s\n' "$*" >&2; }
 : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required}"
 : "${SA:?SA (service account JSON) is required, the archive still lives on Drive}"
 
-# 1) نزّل النسخة المطلوبة من Drive (بتتحقق من الـsha بنفسها)
+# 1) نزّل النسخة المطلوبة من Drive بحساب الخدمة (الـDrive بقى مصدر ترحيل بس، مش مصدر الـCI)
 log "fetching the archive from Drive: file $DB_ARCHIVE_ID"
 : "${DB_ARCHIVE_ID:?DB_ARCHIVE_ID is required (the Drive file to migrate)}"
 : "${DB_ARCHIVE_SHA256:?DB_ARCHIVE_SHA256 is required (its sha256)}"
-bash tool/db_tests.sh fetch
+mkdir -p "$WORK"
+sa="$WORK/sa.json"; key="$WORK/key.pem"
+printf '%s' "$SA" > "$sa"
+email=$(jq -r .client_email "$sa"); kid=$(jq -r .private_key_id "$sa")
+jq -r .private_key "$sa" > "$key"
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+iat=$(date +%s); exp=$((iat + 3600))
+h=$(printf '{"alg":"RS256","typ":"JWT","kid":"%s"}' "$kid" | b64url)
+c=$(jq -nc --arg i "$email" --arg s "https://www.googleapis.com/auth/drive.readonly" \
+      --argjson a "$iat" --argjson e "$exp" \
+      '{iss:$i,scope:$s,aud:"https://oauth2.googleapis.com/token",iat:$a,exp:$e}' | b64url)
+sig=$(printf '%s' "$h.$c" | openssl dgst -sha256 -sign "$key" -binary | b64url)
+gtok=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+      -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
+      -d "assertion=$h.$c.$sig" | jq -r '.access_token // empty')
+rm -f "$key" "$sa"
+[ -n "$gtok" ] || { log "could not get a Google access token for $email"; exit 1; }
+curl -sSL --fail -o "$WORK/archive.zip" -H "Authorization: Bearer $gtok" \
+  "https://www.googleapis.com/drive/v3/files/$DB_ARCHIVE_ID?alt=media" \
+  || { log "could not download Drive file $DB_ARCHIVE_ID (is it shared with $email?)"; exit 1; }
+got0=$(sha256sum "$WORK/archive.zip" | awk '{print $1}')
+[ "$got0" = "$DB_ARCHIVE_SHA256" ] || { log "Drive file sha256 $got0 != $DB_ARCHIVE_SHA256"; exit 1; }
+
 src="$WORK/archive.zip"
 [ -f "$src" ] || { log "no archive.zip after fetch"; exit 1; }
 sha="$(sha256sum "$src" | awk '{print $1}')"
