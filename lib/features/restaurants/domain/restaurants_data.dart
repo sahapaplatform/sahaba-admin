@@ -100,16 +100,24 @@ class RestaurantsData {
     placeText(r, 'governorate'),
     placeText(r, 'area'),
   ].where((x) => x.isNotEmpty).join(' · ');
+  /// اشتراك المتجر الحالي: الصف النشط الأول، وبعده الأحدث انتهاءً.
+  /// قبل كده كان بياخد الأحدث ends_at بس، فاشتراك ملغي متجدد متأخر كان
+  /// بيغلب الصف النشط، والشاشة تعرض عمولة 0% (الملغي) بدل 5% (النشط).
   Map<String, dynamic>? subOf(String rid) {
     Map<String, dynamic>? best;
+    bool better(Map<String, dynamic> a, Map<String, dynamic>? b) {
+      if (b == null) return true;
+      final aLive = a['status'] == 'active';
+      final bLive = b['status'] == 'active';
+      if (aLive != bLive) return aLive;
+      return (DateTime.tryParse('${a['ends_at']}') ?? DateTime(2000)).isAfter(
+        DateTime.tryParse('${b['ends_at']}') ?? DateTime(2000),
+      );
+    }
+
     for (final s in subs) {
       if (s['restaurant_id'] != rid) continue;
-      if (best == null ||
-          (DateTime.tryParse('${s['ends_at']}') ?? DateTime(2000)).isAfter(
-            DateTime.tryParse('${best['ends_at']}') ?? DateTime(2000),
-          )) {
-        best = s;
-      }
+      if (better(s, best)) best = s;
     }
     return best;
   }
