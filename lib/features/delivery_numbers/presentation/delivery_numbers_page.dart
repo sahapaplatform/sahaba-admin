@@ -120,11 +120,6 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       );
 
   // ===== بالمحافظة =====
-  /// فيه أجر محسوب للأوردر؟ (الأوردر اللي لسه مش مسلّم مفيش له أجر.)
-  bool _hasPay(Map<String, dynamic> r) =>
-      r['courier_pay'] != null ||
-      _hasParts(r['parts'] is Map ? Map<String, dynamic>.from(r['parts'] as Map) : null);
-
   bool _hasParts(Map<String, dynamic>? p) =>
       p != null && (p['order_fee'] != null || p['pickup_fee'] != null || p['delivery_fee'] != null);
 
@@ -192,19 +187,20 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       const SizedBox(width: AppSpacing.md),
       Expanded(
         child: _block(kDeliveryNumbersCourierPay, [
-          // الأوردر اللي لسه مش مسلّم ملهوش أجر محسوب — بنقولها، مش صفر.
-          if (!_hasPay(r)) (kDeliveryNumbersNoPayYet, '')
-          else ...[
+          // السيرفر بيرجّع parts ككائن قيمه null للأوردر اللي لسه مش مسلّم،
+          // فبنقول «لسه مفيش أجر» بدل ما نكتب صفر. الأوردر المسلّم اللي
+          // أجزاؤه مش راجعة ليه كلام تاني، عشان ميبقاش الواحد فاكر إنه لسه متسلّمش.
+          if (_hasParts(parts)) ...[
             (kDeliveryNumbersTotal, money(r['courier_pay'])),
-            if (_hasParts(parts)) ...[
-              (kDeliveryNumbersOrderFee, money(parts!['order_fee'])),
-              (kDeliveryNumbersPickupFee, money(parts['pickup_fee'])),
-              (kDeliveryNumbersDeliveryFee, money(parts['delivery_fee'])),
-              (kDeliveryNumbersPickupKm, _km(parts['pickup_km'])),
-              (kDeliveryNumbersDeliveryKm, _km(parts['delivery_km'])),
-            ] else
-              (kDeliveryNumbersPartsMissing, ''),
-          ],
+            (kDeliveryNumbersOrderFee, money(parts!['order_fee'])),
+            (kDeliveryNumbersPickupFee, money(parts['pickup_fee'])),
+            (kDeliveryNumbersDeliveryFee, money(parts['delivery_fee'])),
+            (kDeliveryNumbersPickupKm, _km(parts['pickup_km'])),
+            (kDeliveryNumbersDeliveryKm, _km(parts['delivery_km'])),
+          ] else if ('${r['status'] ?? ''}' == 'delivered')
+            (kDeliveryNumbersPartsMissing, '')
+          else
+            (kDeliveryNumbersNoPayYet, ''),
         ]),
       ),
       const SizedBox(width: AppSpacing.md),
