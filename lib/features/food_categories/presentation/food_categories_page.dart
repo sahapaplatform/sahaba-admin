@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../../core/utils/compress.dart';
+import '../../ads/presentation/ads_text.dart';
 import '../state/food_categories_cubit.dart';
 
 part 'food_categories_edit.dart';
@@ -38,6 +39,19 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
   Map<String, int> get _counts => _cubit.state.counts;
 
   String _typeName(Map<String, dynamic> c) => _cubit.typeName(c);
+
+  /// سطر سعر اليوم للتصنيف — الرقم من `GET admin/ads/prices` مش مكتوب فى الكود.
+  /// سطور سعر الإعلان تحت التصنيف: سطرين لو فيه سعر خاص، وسطر واحد لو مفيش.
+  List<Widget> _adsPriceLines(Map<String, dynamic> c) {
+    const style = TextStyle(fontSize: AppText.sizeXs, color: kInkSoft);
+    final p = _cubit.categoryAdsPrice('${c['id']}');
+    final all = _cubit.allAdsPrice();
+    if (p == null) return const [Text(kAdsNoCustomPrice, style: style)];
+    return [
+      Text(categoryAdsPriceLine(p), style: style),
+      if (all != null) Text(allCategoriesAdsPriceLine(all), style: style),
+    ];
+  }
 
   void _load() => _cubit.load();
 
@@ -147,16 +161,25 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                         child: ResTile(
                           leading: _avatar(c),
                           title: Text('${c['label']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            [
-                              if (_typeName(c).isNotEmpty) 'النوع: ${_typeName(c)}',
-                              if ('${c['name_ar'] ?? ''}' != '${c['label']}' && '${c['name_ar'] ?? ''}'.isNotEmpty)
-                                'عرض: ${c['name_ar']}',
-                              if ('${c['name_en'] ?? ''}'.isNotEmpty) '${c['name_en']}',
-                              'ترتيب ${c['sort_order'] ?? 0}',
-                              '${st.counts['${c['id']}'] ?? 0} متجر',
-                              _when(c),
-                            ].join('  •  '),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                [
+                                  if (_typeName(c).isNotEmpty) 'النوع: ${_typeName(c)}',
+                                  if ('${c['name_ar'] ?? ''}' != '${c['label']}' && '${c['name_ar'] ?? ''}'.isNotEmpty)
+                                    'عرض: ${c['name_ar']}',
+                                  if ('${c['name_en'] ?? ''}'.isNotEmpty) '${c['name_en']}',
+                                  'ترتيب ${c['sort_order'] ?? 0}',
+                                  '${st.counts['${c['id']}'] ?? 0} متجر',
+                                  _when(c),
+                                ].join('  •  '),
+                              ),
+                              if (st.prices.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                ..._adsPriceLines(c),
+                              ],
+                            ],
                           ),
                           actions: [
                             Switch(

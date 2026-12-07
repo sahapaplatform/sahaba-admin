@@ -205,6 +205,10 @@ child: TextField(
                   sw(kHideAccountsCard, 'accounts_card_hidden'),
                   sw(kHideSubscriptionCard, 'subscription_card_hidden'),
                   sw(kAdsEnabled, 'ads_enabled'),
+                  AdsStateLine(
+                    enabled: r['ads_enabled'] == true,
+                    restaurantId: '${r['id']}',
+                  ),
                 ]),
                 card(kNavGroupOps, [
                   _info(
@@ -410,5 +414,74 @@ child: TextField(
         ? (h == 'closed' ? kDayOffTodaySuffix : ' (النهاردة $h)')
         : '';
     return 'عند العميل: مقفول - ${rs.join(kCommaSeparator)}$hs';
+  }
+}
+
+
+/// سطر الإعلانات في بطاقة المتجر: مفتاح التاجر + هل فيه حملة نشطة.
+/// الاتنين مستقلين: `ads_pick` مش بتشترط `ads_enabled`، فالحملة النشطة بتظهر
+/// للعميل ما دام المتجر مستقبل طلبات وفاتح — فالسطر بيقول الاتنين مع بعض.
+/// الأرقام من `GET admin/ads/campaigns?restaurant_id=&status=active`.
+class AdsStateLine extends StatefulWidget {
+  final bool enabled;
+  final String restaurantId;
+
+  /// حقن البيانات في التست/المعاينة. `null` = بينده الـAPI الحقيقي.
+  final Future<List<Map<String, dynamic>>> Function()? loader;
+
+  const AdsStateLine({
+    super.key,
+    required this.enabled,
+    required this.restaurantId,
+    this.loader,
+  });
+
+  @override
+  State<AdsStateLine> createState() => _AdsStateLineState();
+}
+
+class _AdsStateLineState extends State<AdsStateLine> {
+  List<Map<String, dynamic>>? _campaigns;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final l = await (widget.loader ??
+          () => AdsApi.i.campaigns(
+              restaurantId: widget.restaurantId, status: 'active'))();
+      if (mounted) setState(() => _campaigns = l);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = adsStateLine(
+      enabled: widget.enabled,
+      campaignText: adsCampaignText(campaigns: _campaigns, failed: _failed),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.campaign_outlined, size: 18, color: kInkSoft),
+          AppSpacing.hGapSm,
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: AppText.sizeSm, height: 1.5, color: kInkSoft),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

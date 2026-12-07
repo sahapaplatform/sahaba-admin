@@ -139,6 +139,18 @@ const kAdsPriceCleared = 'السعر الخاص اتشال — رجع للسعر
 const kAdsPriceInvalid = 'السعر لازم يكون رقم أكبر من صفر';
 const kAdsNoCategories = 'مفيش تصنيفات لسه';
 
+// سطر الإعلانات في بطاقة المتجر: مفتاح التاجر وحالة الحملة النشطة مستقلين،
+// لأن ads_pick مش بتشترط ads_enabled فالحملة بتظهر للعميل حتى لو المفتاح مقفول.
+const kAdsSwitchOn = 'مفتاح مفتوح';
+const kAdsSwitchOff = 'مفتاح مقفول';
+const kAdsActiveCampaign = 'حملة شغالة';
+const kAdsNoActiveCampaign = 'مفيش حملة';
+const kAdsCampaignChecking = 'بنراجع الحملات…';
+const kAdsCampaignUnknown = 'تعذّر جلب الحملات';
+const kCategoryAdsPrice = 'سعر اليوم';
+const kAllCategoriesAdsPrice = 'حملة كل التصنيفات';
+const kAdsNoCustomPrice = 'مفيش سعر خاص — السعر العام';
+
 // ===== features/audit =====
 const kAuditActorAdmin = 'أدمن';
 const kAdd = 'إضافة';
