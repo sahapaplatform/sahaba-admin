@@ -30,24 +30,18 @@ class GovFeeDraft extends Equatable {
 /// القيم اللى الشاشة بتقراها من الـcontrollers وقت التحقق/الحفظ.
 class SettingsInputs {
   const SettingsInputs({
-    required this.custPct,
-    required this.custFixed,
     required this.gwPct,
     required this.gwFixed,
     required this.offerSecs,
     required this.locSecs,
     required this.support,
-    required this.rows,
   });
 
-  final String custPct;
-  final String custFixed;
   final String gwPct;
   final String gwFixed;
   final String offerSecs;
   final String locSecs;
   final String support;
-  final List<({int? govId, String pct, String fixed})> rows;
 }
 
 class SettingsState extends Equatable {
@@ -134,9 +128,6 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   /// بيرجع مفتاح رسالة الخطأ، أو null لو كل القيم سليمة.
   String? validate(SettingsInputs i) {
-    if (!_validNum(i.custPct.trim()) || !_validNum(i.custFixed.trim())) {
-      return kSettingsNumbersInvalid;
-    }
     if (!_validNum(i.gwPct.trim()) || !_validNum(i.gwFixed.trim())) {
       return kSettingsGatewayFeeInvalid;
     }
@@ -146,13 +137,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (locSecs == null || locSecs < 15 || locSecs > 300) return kSettingsLocationIntervalInvalid;
     final sup = i.support.trim().replaceAll(RegExp(r'[\s+]'), '');
     if (sup.isNotEmpty && !RegExp(r'^\d{10,15}$').hasMatch(sup)) return kSettingsSupportPhoneInvalid;
-    final seen = <int>{};
-    for (final r in i.rows) {
-      if (r.govId == null || !_validNum(r.pct.trim()) || !_validNum(r.fixed.trim())) {
-        return kSettingsGovernorateRowIncomplete;
-      }
-      if (!seen.add(r.govId!)) return kSettingsGovernorateDuplicate;
-    }
     return null;
   }
 
@@ -161,15 +145,13 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (state.busy) return;
     emit(state.copyWith(busy: true));
     try {
-      final byGov = {
-        for (final r in i.rows) '${r.govId}': {'pct': r.pct.trim(), 'fixed': r.fixed.trim()},
-      };
+      // deprecated: fees.customer_pct / fees.customer_fixed / fees.customer_by_gov مش بيتقرأوا في أي
+      // حساب (لا سعر توصيل ولا رسوم خدمة) — المصدر الحقيقي private.delivery_fee_for في sahaba-db.
+      // الصفوف سايبينها في platform_settings زي ما هي، بس مش بنكتبها ولا بنعرضها، عشان محدش
+      // يفتكر إن رقمه شغال. الـPUT بيحدّث المفاتيح اللي بيبعتها بس، فالباقي مالوش أثر.
       await Api.i.put('settings', {
-        'fees.customer_pct': i.custPct.trim(),
-        'fees.customer_fixed': i.custFixed.trim(),
         'fees.gateway_pct': i.gwPct.trim(),
         'fees.gateway_fixed': i.gwFixed.trim(),
-        'fees.customer_by_gov': jsonEncode(byGov),
         'courier.offer_seconds': '${int.tryParse(i.offerSecs.trim())}',
         'courier.location_seconds': '${int.tryParse(i.locSecs.trim())}',
         'support_whatsapp': i.support.trim(),

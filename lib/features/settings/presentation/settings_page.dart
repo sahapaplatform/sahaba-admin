@@ -21,16 +21,6 @@ class SettingsPage extends StatelessWidget {
       );
 }
 
-/// controllers صف واحد من صفوف المحافظات.
-class _RowCtrls {
-  final pct = TextEditingController();
-  final fixed = TextEditingController();
-  void dispose() {
-    pct.dispose();
-    fixed.dispose();
-  }
-}
-
 class _SettingsView extends StatefulWidget {
   const _SettingsView();
   @override
@@ -38,31 +28,21 @@ class _SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<_SettingsView> {
-  final _custPct = TextEditingController();
-  final _custFixed = TextEditingController();
   final _gwPct = TextEditingController();
   final _gwFixed = TextEditingController();
   final _offerSecs = TextEditingController();
   final _locSecs = TextEditingController();
   final _support = TextEditingController();
 
-  /// controllers الصفوف، مربوطة بـid الصف فى الحالة (مش بالترتيب) عشان
-  /// حذف صف من النص ما يلبّسش نص صف على صف تانى.
-  final Map<int, _RowCtrls> _rows = {};
   bool _seeded = false;
 
   @override
   void dispose() {
-    _custPct.dispose();
-    _custFixed.dispose();
     _gwPct.dispose();
     _gwFixed.dispose();
     _offerSecs.dispose();
     _locSecs.dispose();
     _support.dispose();
-    for (final r in _rows.values) {
-      r.dispose();
-    }
     super.dispose();
   }
 
@@ -71,8 +51,6 @@ class _SettingsViewState extends State<_SettingsView> {
     if (_seeded || s.vals == null) return;
     _seeded = true;
     final vals = s.vals!;
-    _custPct.text = vals['fees.customer_pct'] ?? '2';
-    _custFixed.text = vals['fees.customer_fixed'] ?? '3';
     _gwPct.text = vals['fees.gateway_pct'] ?? '2.75';
     _gwFixed.text = vals['fees.gateway_fixed'] ?? '3';
     _offerSecs.text = vals['courier.offer_seconds'] ?? '180';
@@ -82,33 +60,12 @@ class _SettingsViewState extends State<_SettingsView> {
     _support.text = (vals['support_whatsapp'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
   }
 
-  /// بيزامن controllers الصفوف مع الحالة: ينشئ الجديد ويشيل اللى اتحذف.
-  void _syncRows(SettingsState s) {
-    final ids = {for (final d in s.rows) d.id};
-    for (final id in _rows.keys.where((k) => !ids.contains(k)).toList()) {
-      _rows.remove(id)!.dispose();
-    }
-    for (final d in s.rows) {
-      _rows.putIfAbsent(
-          d.id,
-          () => _RowCtrls()
-            ..pct.text = d.pct
-            ..fixed.text = d.fixed);
-    }
-  }
-
   SettingsInputs _inputs(SettingsState s) => SettingsInputs(
-        custPct: _custPct.text,
-        custFixed: _custFixed.text,
         gwPct: _gwPct.text,
         gwFixed: _gwFixed.text,
         offerSecs: _offerSecs.text,
         locSecs: _locSecs.text,
         support: _support.text,
-        rows: [
-          for (final d in s.rows)
-            (govId: d.govId, pct: _rows[d.id]!.pct.text, fixed: _rows[d.id]!.fixed.text)
-        ],
       );
 
   Future<void> _save(BuildContext context, SettingsState s) async {
@@ -144,46 +101,12 @@ class _SettingsViewState extends State<_SettingsView> {
         ),
       );
 
-  Widget _govRow(SettingsState s, int i) {
-    final d = s.rows[i];
-    final ctl = _rows[d.id]!;
-    final taken = s.rows.where((x) => x.id != d.id && x.govId != null).map((x) => x.govId).toSet();
-    final items = s.govs.where((g) => g['id'] == d.govId || !taken.contains(g['id'])).toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(children: [
-        Expanded(
-          flex: 4,
-          child: DropdownButtonFormField<int>(
-            initialValue: d.govId,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: kGovernorate),
-            items: [
-              for (final g in items)
-                DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}')),
-            ],
-            onChanged: (v) => context.read<SettingsCubit>().setRowGov(d.id, v),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(flex: 3, child: numField(ctl.pct, kPercentLabelFull)),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(flex: 3, child: numField(ctl.fixed, kFixedEgp)),
-        IconButton(
-          onPressed: () => context.read<SettingsCubit>().removeRow(d.id),
-          icon: const Icon(Icons.delete_outline, color: kDanger),
-        ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.read<SettingsCubit>();
     return BlocBuilder<SettingsCubit, SettingsState>(
       builder: (context, s) {
         _seed(s);
-        _syncRows(s);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           PageHeader(kNavCustomerFees, actions: [
             IconButton(onPressed: c.load, icon: const Icon(Icons.refresh)),
@@ -195,17 +118,6 @@ class _SettingsViewState extends State<_SettingsView> {
               builder: (j) {
                 return ListView(padding: pagePad(context, top: 16), children: [
                   _card(
-                    kSettingsCustomerFeeDefault,
-                    kSettingsCustomerFeeTip,
-                    [
-                      Row(children: [
-                        Expanded(child: numField(_custPct, kPercentLabelFull)),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(child: numField(_custFixed, kFixedAmountEgp)),
-                      ]),
-                    ],
-                  ),
-                  _card(
                     kSettingsGatewayFeeTitle,
                     kSettingsGatewayFeeTip,
                     [
@@ -214,18 +126,6 @@ class _SettingsViewState extends State<_SettingsView> {
                         const SizedBox(width: AppSpacing.md),
                         Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
                       ]),
-                    ],
-                  ),
-                  _card(
-                    kSettingsPerGovernorateFees,
-                    kSettingsPerGovernorateTip,
-                    [
-                      for (var i = 0; i < s.rows.length; i++) _govRow(s, i),
-                      TextButton.icon(
-                        onPressed: c.addRow,
-                        icon: const Icon(Icons.add),
-                        label: const Text(kSettingsAddGovernorate),
-                      ),
                     ],
                   ),
                   _card(
