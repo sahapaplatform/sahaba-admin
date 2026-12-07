@@ -5,8 +5,9 @@ import '../../../core/utils/format.dart';
 /// واحد في بطاقة المتجر وفي شاشة التصنيفات، وتقدر تتراجع في صورة واحدة.
 
 /// سطر حالة الإعلانات في بطاقة المتجر: مفتاح التاجر + حالة الحملة، سطر واحد.
-String adsStateLine({required bool enabled, required String campaignText}) =>
-    '${enabled ? kAdsSwitchOn : kAdsSwitchOff} · $campaignText';
+/// سطر الإعلانات بقى عن حالة الحملة بس: المفتاح القديم `ads_enabled` مش
+/// بيفلتر العرض بعد migration 105، فذكره كان بيضلّل (بيقول «مغلق» والحملة شغالة).
+String adsStateLine({required String campaignText}) => campaignText;
 
 /// وصف الحملة النشطة. `null` = لسه بنجيب، `failed` = الطلب فشل.
 String adsCampaignText({

@@ -140,7 +140,8 @@ class _PriceRowState extends State<_PriceRow> {
       ),
       const SizedBox(width: AppSpacing.md),
       SizedBox(
-        width: AppSizes.colSm,
+        // 110px كانت بتقص الرقم («٥» بيبان مقصوص) مع إن الوحدة جنبه.
+        width: AppSizes.colMd,
         child: TextField(
           controller: _c,
           enabled: !widget.busy,

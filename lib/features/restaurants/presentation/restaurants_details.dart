@@ -204,11 +204,11 @@ child: TextField(
                   sw(kAcceptingOrders, 'is_accepting_orders'),
                   sw(kHideAccountsCard, 'accounts_card_hidden'),
                   sw(kHideSubscriptionCard, 'subscription_card_hidden'),
-                  sw(kAdsEnabled, 'ads_enabled'),
-                  AdsStateLine(
-                    enabled: r['ads_enabled'] == true,
-                    restaurantId: '${r['id']}',
-                  ),
+                  // مفتاح «الإعلانات مفعّلة» اتشال: بعد migration 105 بقى مش
+                  // بيفلتر عرض الإعلان، فكان بيعرض «مغلق» وفيه حملة شغالة
+                  // بتتخصم. اللي بيتحكم في العرض هو حالة الحملة (active).
+                  AdsStateLine(restaurantId: '${r['id']}'),
+                  _info(Icons.info_outline, kAdsEnabledSwitchRemoved),
                 ]),
                 card(kNavGroupOps, [
                   _info(
@@ -425,7 +425,6 @@ child: TextField(
 /// للعميل ما دام المتجر مستقبل طلبات وفاتح — فالسطر بيقول الاتنين مع بعض.
 /// الأرقام من `GET admin/ads/campaigns?restaurant_id=&status=active`.
 class AdsStateLine extends StatefulWidget {
-  final bool enabled;
   final String restaurantId;
 
   /// حقن البيانات في التست/المعاينة. `null` = بينده الـAPI الحقيقي.
@@ -433,7 +432,6 @@ class AdsStateLine extends StatefulWidget {
 
   const AdsStateLine({
     super.key,
-    required this.enabled,
     required this.restaurantId,
     this.loader,
   });
@@ -466,7 +464,6 @@ class _AdsStateLineState extends State<AdsStateLine> {
   @override
   Widget build(BuildContext context) {
     final text = adsStateLine(
-      enabled: widget.enabled,
       campaignText: adsCampaignText(campaigns: _campaigns, failed: _failed),
     );
     return Padding(

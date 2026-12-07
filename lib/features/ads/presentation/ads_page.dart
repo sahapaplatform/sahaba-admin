@@ -326,6 +326,9 @@ child: Column(
       toast(context, kLoadingStores, error: true);
       return;
     }
+    // المتجر المحذوف بيتم أرشفته (`archived_at`) وبيعود في نفس الليستة،
+    // فبيتجاهل هنا: مينفعش تعمل حملة على متجر محذوف.
+    final liveStores = st.stores.where((x) => x['archived_at'] == null).toList();
     String? rid;
     // «كل التصنيفات» مفتاح محلى فى الفورم؛ بيتبعت للسيرفر category_id = null
     const allKey = '__all__';
@@ -368,6 +371,12 @@ onConfirm: () {
                   setLocal(() => err = kDaysInvalid);
                   return;
                 }
+                // مفيش سعر = مفيش حملة. قبل كده كان الحوار بيقفل والحملة
+                // مبتتعملش والرسالة مبتظهرش، فالأدمن كان فاكر إنه عمل حملة.
+                if (priceFor(cid) == null) {
+                  setLocal(() => err = kAdsPriceUnavailableBlock);
+                  return;
+                }
                 Navigator.pop(ctx, true);
               },
 child: Column(
@@ -376,7 +385,7 @@ child: Column(
               DropdownButtonFormField<String>(
                 initialValue: rid,
                 decoration: const InputDecoration(labelText: kStore),
-                items: st.stores
+                items: liveStores
                     .map(
                       (s) => DropdownMenuItem<String>(
                         value: '${s['id']}',
