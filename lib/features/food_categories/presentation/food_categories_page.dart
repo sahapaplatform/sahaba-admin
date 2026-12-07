@@ -41,17 +41,16 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
   String _typeName(Map<String, dynamic> c) => _cubit.typeName(c);
 
   /// سطر سعر اليوم للتصنيف — الرقم من `GET admin/ads/prices` مش مكتوب فى الكود.
-  /// سطور سعر الإعلان تحت التصنيف: سطرين لو فيه سعر خاص، وسطر واحد لو مفيش.
-  List<Widget> _adsPriceLines(Map<String, dynamic> c) {
+  /// سطر سعر الإعلان تحت التصنيف: سعره الخاص، أو إن مفيش سعر خاص.
+  /// سعر «كل التصنيفات» سعر عام واحد، فبيتعرض مرة واحدة فوق القايمة مش في كل صف.
+  Widget _adsPriceLine(Map<String, dynamic> c) {
     const style = TextStyle(fontSize: AppText.sizeXs, color: kInkSoft);
     final p = _cubit.categoryAdsPrice('${c['id']}');
-    final all = _cubit.allAdsPrice();
-    if (p == null) return const [Text(kAdsNoCustomPrice, style: style)];
-    return [
-      Text(categoryAdsPriceLine(p), style: style),
-      if (all != null) Text(allCategoriesAdsPriceLine(all), style: style),
-    ];
+    return Text(p == null ? kAdsNoCustomPrice : categoryAdsPriceLine(p), style: style);
   }
+
+  /// سعر حملة «كل التصنيفات» من إعدادات المنصة (سعر عام واحد لكل التصنيفات).
+  num? _allAdsPrice() => _cubit.allAdsPrice();
 
   void _load() => _cubit.load();
 
@@ -136,11 +135,17 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                   if (list.isEmpty) return emptyPage(kCategoriesEmpty);
                   return ListView(padding: pagePad(context), children: [
                     const Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.md),
+                      padding: EdgeInsets.only(bottom: AppSpacing.xs),
                       child: Text(
                           kCategoriesIntroTip,
                           style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                     ),
+                    if (_allAdsPrice() != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Text(allCategoriesAdsPriceLine(_allAdsPrice()!),
+                            style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                      ),
                     if (st.types.length > 1)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -177,7 +182,7 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
                               ),
                               if (st.prices.isNotEmpty) ...[
                                 const SizedBox(height: AppSpacing.xs),
-                                ..._adsPriceLines(c),
+                                _adsPriceLine(c),
                               ],
                             ],
                           ),
