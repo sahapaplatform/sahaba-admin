@@ -247,6 +247,11 @@ class Api {
       throw ApiException('network', 0);
     }
     if (r.statusCode >= 500) throw ApiException('SERVER_ERROR', r.statusCode);
+    // 401/403 هنا معناها توكن اللينك نفسه بايظ أو منتهى، مش مشكلة تحقق بخطوتين:
+    // الشاشة لازم تقول «اطلب لينك جديد» بدل «جرّب تانى» اللى مش هيفيد.
+    if (r.statusCode == 401 || r.statusCode == 403) {
+      throw ApiException('RESET_LINK_EXPIRED', r.statusCode);
+    }
     if (r.statusCode != 200) return null;
     try {
       final j = jsonDecode(r.body);

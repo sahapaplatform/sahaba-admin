@@ -178,4 +178,25 @@ void main() {
       expect(calls.puts, isEmpty);
     }, putResponse: () => _json({'id': 'u-1', 'email': 'admin@example.com'}), withFactor: true);
   });
+
+  test('كود تحقق لكن جلسة اللينك بايظة ⇒ RESET_LINK_EXPIRED مش «مشكلة تحقق»', () async {
+    await http.runWithClient(() async {
+      await expectLater(
+        Api.i.completePasswordReset(
+          accessToken: 'rec-token',
+          newPassword: 'StrongPass123!',
+          mfaCode: '123456',
+        ),
+        throwsA(isA<ApiException>()
+            .having((e) => e.code, 'code', 'RESET_LINK_EXPIRED')
+            .having((e) => e.message, 'message', contains('منتهي'))),
+      );
+    }, () => MockClient((req) async {
+      // قراءة العامل بتوكن اللينك بترجع 401: اللينك نفسه مبقاش صالح.
+      if (req.url.path.endsWith('/auth/v1/user')) {
+        return _json({'error_code': 'invalid_token', 'msg': 'token is expired'}, 401);
+      }
+      return _json({'msg': 'unexpected'}, 500);
+    }));
+  });
 }
