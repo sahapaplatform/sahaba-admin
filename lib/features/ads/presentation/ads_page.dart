@@ -350,7 +350,7 @@ class _AdsViewState extends State<_AdsView>
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: rid,
+                initialValue: rid,
                 decoration: const InputDecoration(labelText: kStore),
                 items: st.stores
                     .map(
@@ -363,7 +363,7 @@ class _AdsViewState extends State<_AdsView>
                 onChanged: (v) => setLocal(() => rid = v),
               ),
               DropdownButtonFormField<String>(
-                value: cid,
+                initialValue: cid,
                 decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: [
                   const DropdownMenuItem<String>(
@@ -431,14 +431,15 @@ class _AdsViewState extends State<_AdsView>
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError)
+        if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
+        }
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: l.length,
-          separatorBuilder: (_, __) => const Divider(height: 1),
+          separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
             final e = l[i];
             return ListTile(
@@ -487,7 +488,7 @@ class _AdsViewState extends State<_AdsView>
                   ? const Center(child: Text(kNoEntries))
                   : ListView.separated(
                       itemCount: entries.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, i) {
                         final e = entries[i];
                         return ListTile(
@@ -517,8 +518,9 @@ class _AdsViewState extends State<_AdsView>
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError)
+        if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
+        }
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
           padding: const EdgeInsets.all(16),

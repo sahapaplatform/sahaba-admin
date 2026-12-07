@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../billing/presentation/billing_page.dart' show BillingPage, kMonthsAr;
 import '../../payments/presentation/payments_page.dart';
-import '../../../core/theme/app_colors.dart';
 import '../state/reports_cubit.dart';
 import 'platform_income_report.dart';
 

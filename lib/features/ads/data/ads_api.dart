@@ -15,8 +15,9 @@ class AdsApi {
   }) async {
     final q = <String, String>{};
     if (status != null && status.isNotEmpty) q['status'] = status;
-    if (restaurantId != null && restaurantId.isNotEmpty)
+    if (restaurantId != null && restaurantId.isNotEmpty) {
       q['restaurant_id'] = restaurantId;
+    }
     final j = await Api.i.get('ads/campaigns', query: q.isEmpty ? null : q);
     final l = (j is Map) ? j['campaigns'] : null;
     return (l is List)
@@ -76,10 +77,12 @@ class AdsApi {
     String? restaurantId,
   }) async {
     final q = <String, String>{};
-    if (campaignId != null && campaignId.isNotEmpty)
+    if (campaignId != null && campaignId.isNotEmpty) {
       q['campaign_id'] = campaignId;
-    if (restaurantId != null && restaurantId.isNotEmpty)
+    }
+    if (restaurantId != null && restaurantId.isNotEmpty) {
       q['restaurant_id'] = restaurantId;
+    }
     final j = await Api.i.get('ads/ledger', query: q.isEmpty ? null : q);
     final e = (j is Map) ? j['entries'] : null;
     final b = (j is Map) ? j['balance'] : null;

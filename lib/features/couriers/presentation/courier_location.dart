@@ -4,7 +4,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/courier_location_repo.dart';
 import '../state/courier_location_cubit.dart';
 import 'location_dialog.dart';

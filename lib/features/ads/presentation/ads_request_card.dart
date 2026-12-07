@@ -68,13 +68,13 @@ class AdsRequestCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text('$cat   •   $days ${kAdsRequestDays}   •   ${moneyOf(total)}'),
+            Text('$cat   •   $days $kAdsRequestDays   •   ${moneyOf(total)}'),
             if (sentAt != null)
               Text(
-                '${kAdsRequestSent}: ${dt(sentAt)}',
+                '$kAdsRequestSent: ${dt(sentAt)}',
                 style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
               ),
-            if (note != null) Text('${kAdsRequestNote}: $note'),
+            if (note != null) Text('$kAdsRequestNote: $note'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

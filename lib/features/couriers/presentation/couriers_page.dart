@@ -194,8 +194,9 @@ class _CouriersView extends StatelessWidget {
 
   Future<void> _setEnabled(BuildContext context, bool v) async {
     if (v &&
-        !await confirmDialog(context, kCourierSystemEnableConfirm, ok: kRun))
+        !await confirmDialog(context, kCourierSystemEnableConfirm, ok: kRun)) {
       return;
+    }
     if (!context.mounted) return;
     final res = await context.read<CouriersCubit>().setSystemEnabled(v);
     if (context.mounted) toast(context, res.$1, error: res.$2);

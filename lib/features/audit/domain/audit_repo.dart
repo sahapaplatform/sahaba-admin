@@ -17,7 +17,7 @@ class ApiAuditRepo implements AuditRepo {
   @override
   Future<List<Map<String, dynamic>>> logs({String? restaurantId}) => Api.i.list(
         'audit-logs',
-        query: {if (restaurantId != null) 'restaurant_id': restaurantId},
+        query: {'restaurant_id': ?restaurantId},
       );
 
   @override

@@ -8,7 +8,7 @@ import 'pay_row.dart';
 
 /// شاشة "أجر المندوب": أجر كل طلب من ٤ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
 /// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل.
-/// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو courier_pay:<id المحافظة>) + GET admin/governorates.
+/// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو `courier_pay:<id المحافظة>`) + GET admin/governorates.
 /// الويدجت بيرسم CourierPayState بس، والنداءات كلها فى CourierPayCubit.
 class CourierPayPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
@@ -90,8 +90,9 @@ class _CourierPayViewState extends State<_CourierPayView> {
         context,
         kGovernoratePayDeleteConfirm,
         ok: kClear,
-      ))
+      )) {
         return;
+      }
     }
     if (!mounted) return;
     final res = await context.read<CourierPayCubit>().remove(d.key);

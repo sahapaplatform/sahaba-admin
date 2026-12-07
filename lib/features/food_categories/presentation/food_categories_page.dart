@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../../core/utils/compress.dart';
-import '../../../core/widgets/forms.dart';
 import '../state/food_categories_cubit.dart';
 
 part 'food_categories_edit.dart';
@@ -62,7 +61,7 @@ class _FoodCategoriesPageState extends State<_FoodCategoriesBody> {
       return CircleAvatar(
           radius: r,
           backgroundImage: NetworkImage(url),
-          onBackgroundImageError: (_, __) {},
+          onBackgroundImageError: (_, _) {},
           backgroundColor: Colors.grey.shade200);
     }
     return CircleAvatar(

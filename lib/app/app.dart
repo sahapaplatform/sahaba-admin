@@ -1,6 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
-    hide GlobalMaterialLocalizations;
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/core.dart';

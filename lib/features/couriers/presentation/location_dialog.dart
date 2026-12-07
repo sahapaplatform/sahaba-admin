@@ -5,7 +5,7 @@ import 'courier_location.dart';
 
 class LocationDialog extends StatefulWidget {
   final String orderId;
-  const LocationDialog(this.orderId);
+  const LocationDialog(this.orderId, {super.key});
   @override
   State<LocationDialog> createState() => _LocationDialogState();
 }

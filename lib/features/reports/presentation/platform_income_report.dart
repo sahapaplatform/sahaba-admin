@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../billing/presentation/billing_page.dart' show kMonthsAr;
 
 /// تقرير «دخل المنصة»: كروت الشهر الحالى واللى قبله، وتحته كل شهر بسطوره

@@ -1,10 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import '../network/api.dart';
 import '../utils/compress.dart';
 import '../core.dart';
-import '../constants/app_strings.dart';
-import 'pending_image.dart';
 export 'pending_image.dart';
 
 
@@ -91,7 +88,7 @@ class _ImageFieldState extends State<ImageField> {
       thumb = ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Image.network(url, width: 64, height: 64, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
       );
     }
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [

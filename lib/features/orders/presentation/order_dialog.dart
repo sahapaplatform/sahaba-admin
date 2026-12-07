@@ -11,7 +11,6 @@ import '../domain/block_phone_repo.dart';
 import '../domain/courier_box_repo.dart';
 import '../domain/order_status_repo.dart';
 import '../state/order_dialog_cubit.dart';
-import '../../../core/theme/app_colors.dart';
 
 class OrderDialog extends StatelessWidget {
   final Map<String, dynamic> o;

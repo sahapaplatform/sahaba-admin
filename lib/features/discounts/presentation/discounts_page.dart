@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/widgets/forms.dart';
 import '../domain/discounts_repo.dart';
 import '../state/discount_form_cubit.dart';
 import '../state/discounts_cubit.dart';
@@ -279,6 +278,7 @@ class _DiscountsView extends StatelessWidget {
       await form.close();
       return;
     }
+    if (!context.mounted) return;
     final bad = form.validate(inputs());
     if (bad != null) {
       toast(context, bad, error: true);

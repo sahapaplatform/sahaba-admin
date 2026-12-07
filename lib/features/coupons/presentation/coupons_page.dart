@@ -91,8 +91,9 @@ class _CouponsView extends StatelessWidget {
   }
 
   Future<void> _del(BuildContext context, Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: kClear))
+    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: kClear)) {
       return;
+    }
     if (!context.mounted) return;
     final res = await context.read<CouponsCubit>().remove(c);
     if (context.mounted) toast(context, res.$1, error: res.$2);
@@ -160,8 +161,9 @@ class _CouponsView extends StatelessWidget {
                                 phase: _phase(c, now),
                                 onChanged: (v) async {
                                   final res = await cubit.setActive(c, v);
-                                  if (context.mounted)
+                                  if (context.mounted) {
                                     toast(context, res.$1, error: res.$2);
+                                  }
                                 },
                               ),
                               IconButton(
@@ -287,10 +289,11 @@ class _CouponEditor extends StatelessWidget {
                             const Duration(days: 3650),
                           ),
                         );
-                        if (d != null)
+                        if (d != null) {
                           cubit.setExp(
                             DateTime(d.year, d.month, d.day, 23, 59),
                           );
+                        }
                       },
                       child: const Text(kPickDate),
                     ),

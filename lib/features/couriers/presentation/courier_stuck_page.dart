@@ -122,8 +122,9 @@ class _CourierStuckView extends StatelessWidget {
       context,
       'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب، ولو لسه ما استلمش بيتحسبله مشوار الاستلام في العهدة. لو المندوب استلم الطلب خلاص، اقفله من مسار الفشل مش من هنا.',
       ok: kCloseOrder,
-    ))
+    )) {
       return;
+    }
     final r = await cubit.closeOrder(o);
     if (context.mounted) _toastRes(context, r);
   }
@@ -152,8 +153,9 @@ class _CourierStuckView extends StatelessWidget {
       context,
       'صفّر محاولات الكود للطلب #${o['order_number']}؟ اتأكد بالتليفون الأول إن المندوب عند المتجر أو العميل فعلاً.',
       ok: kReset,
-    ))
+    )) {
       return;
+    }
     final r = await cubit.resetAttempts(o);
     if (context.mounted) _toastRes(context, r);
   }
@@ -336,8 +338,9 @@ class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
       context,
       kAdsRequestRejectConfirm,
       ok: kAdsRequestReject,
-    ))
+    )) {
       return;
+    }
     final r = await cubit.reject(c);
     if (context.mounted && r != null) toast(context, r.$1, error: r.$2);
   }
@@ -370,7 +373,7 @@ class _AdsRequestsSectionState extends State<_AdsRequestsSection> {
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 8),
                 child: Text(
-                  '${kAdsRequestsTitle} (${all.length})',
+                  '$kAdsRequestsTitle (${all.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13.5,

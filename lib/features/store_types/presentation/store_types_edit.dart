@@ -77,7 +77,7 @@ class _StoreTypeEditor extends StatelessWidget {
                                 width: 96,
                                 height: 72,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
+                                errorBuilder: (_, _, _) => const Icon(
                                   Icons.broken_image_outlined,
                                   size: 40,
                                 ),

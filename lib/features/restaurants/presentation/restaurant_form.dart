@@ -2,7 +2,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
-import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/map_pin_picker.dart';
 import '../domain/restaurants_data.dart';
 import '../state/restaurant_form_cubit.dart';
@@ -116,7 +115,7 @@ class _FormBodyState extends State<_FormBody> {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
         valueListenable: _tick,
-        builder: (context, _, __) => BlocBuilder<RestaurantFormCubit, RestaurantFormState>(
+        builder: (context, _, _) => BlocBuilder<RestaurantFormCubit, RestaurantFormState>(
           builder: (context, s) => _dialog(context, s),
         ),
       );

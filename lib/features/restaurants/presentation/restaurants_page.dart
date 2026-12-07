@@ -164,7 +164,7 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                     return ListView.separated(
                       padding: pagePad(context),
                       itemCount: rows.length + 2,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (c, i) {
                         if (i == 0) return chip;
                         if (i == rows.length + 1) {

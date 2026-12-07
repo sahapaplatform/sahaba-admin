@@ -114,7 +114,7 @@ class _OrdersView extends StatelessWidget {
                 return ListView.separated(
                   padding: pagePad(context),
                   itemCount: os.length + (os.length >= s.limit ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (c, i) {
                     if (i == os.length) {
                       return Center(

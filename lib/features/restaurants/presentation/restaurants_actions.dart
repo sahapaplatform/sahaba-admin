@@ -62,8 +62,7 @@ extension on _RestaurantsPageState {
   Future<void> _hardDelete(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. ' +
-          kArchiveSafeTip,
+      'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. $kArchiveSafeTip',
       ok: kDeletePermanently,
     );
     if (!yes) return;
@@ -87,8 +86,7 @@ extension on _RestaurantsPageState {
   Future<void> _rotateReception(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. ' +
-          kStoreDeactivateConfirm,
+      'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. $kStoreDeactivateConfirm',
     );
     if (!yes) return;
     try {
@@ -139,8 +137,7 @@ extension on _RestaurantsPageState {
   Future<void> _rotateMerchant(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'هيتولد كود لوحة تاجر جديد لمتجر "${r['name']}" والكود القديم هيبطل ' +
-          'والجلسة المفتوحة على اللوحة هتتقفل. تكمل؟',
+      'هيتولد كود لوحة تاجر جديد لمتجر "${r['name']}" والكود القديم هيبطل ' 'والجلسة المفتوحة على اللوحة هتتقفل. تكمل؟',
       ok: kNewCode,
     );
     if (!yes) return;

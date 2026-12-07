@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../core/core.dart';
-import '../../../core/widgets/pending_image.dart';
 
 const Object _unset = Object();
 

@@ -57,8 +57,9 @@ class _LedgerBody extends StatelessWidget {
       () {
         final v = num.tryParse(amt.text.trim());
         if (v == null || v <= 0) return kAmountInvalid;
-        if (needNote && note.text.trim().length < 3)
+        if (needNote && note.text.trim().length < 3) {
           return kCorrectionReasonEmpty;
+        }
         return null;
       },
       context: context,

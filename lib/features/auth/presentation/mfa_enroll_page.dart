@@ -104,8 +104,7 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
                                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                                 const SizedBox(height: 10),
                                 Text(
-                                  kTwoFactorProtected +
-                                      '${s.onName != null && s.onName!.isNotEmpty ? ' (${s.onName!})' : ''}.',
+                                  '$kTwoFactorProtected${s.onName != null && s.onName!.isNotEmpty ? ' (${s.onName!})' : ''}.',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(height: 1.7),
                                 ),

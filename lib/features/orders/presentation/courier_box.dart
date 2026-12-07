@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../couriers/presentation/courier_location.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/courier_box_repo.dart';
 import '../state/courier_box_cubit.dart';
 
@@ -63,7 +62,7 @@ class _CourierBoxView extends StatelessWidget {
                               ? null
                               : () async {
                                   final r = await c.assign(k?['id'] as String?);
-                                  _toastResult(context, r);
+                                  if (context.mounted) _toastResult(context, r);
                                 },
                           child: Text(k == null ? kAssignToCourier : kMoveToAnotherCourier)),
                     if (can && (k != null || offer != null))
@@ -102,7 +101,7 @@ class _CourierBoxView extends StatelessWidget {
                               ? null
                               : () async {
                                   final r = await c.doAssign(s.pick!);
-                                  _toastResult(context, r);
+                                  if (context.mounted) _toastResult(context, r);
                                 },
                           child: const Text(kConfirm)),
                     ]),
@@ -123,7 +122,7 @@ class _CourierBoxView extends StatelessWidget {
                                   ? null
                                   : () async {
                                       final r = await c.doRemove();
-                                      _toastResult(context, r);
+                                      if (context.mounted) _toastResult(context, r);
                                     },
                               style: FilledButton.styleFrom(backgroundColor: Colors.red),
                               child: const Text(kWithdraw)),
@@ -151,7 +150,7 @@ class _CourierBoxView extends StatelessWidget {
                                   ? null
                                   : () async {
                                       final r = await c.doReissue();
-                                      _toastResult(context, r);
+                                      if (context.mounted) _toastResult(context, r);
                                     },
                               child: const Text(kConfirm)),
                         ]),

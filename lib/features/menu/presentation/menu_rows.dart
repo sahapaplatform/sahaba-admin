@@ -9,7 +9,7 @@ extension on _MenuView {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Image.network(u, width: 44, height: 44, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
+          errorBuilder: (_, _, _) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
     );
   }
 

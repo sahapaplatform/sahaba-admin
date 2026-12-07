@@ -30,7 +30,7 @@ class _BillingStatementView extends StatelessWidget {
   Future<void> _entry(BuildContext context, bool settle, num balance) async {
     final cubit = context.read<BillingStatementCubit>();
     final amount = TextEditingController(
-      text: settle && balance != 0 ? '${balance.abs().toStringAsFixed(2)}' : '',
+      text: settle && balance != 0 ? balance.abs().toStringAsFixed(2) : '',
     );
     final note = TextEditingController();
     final ok = await showDialogChecked(
@@ -38,8 +38,9 @@ class _BillingStatementView extends StatelessWidget {
         final a = num.tryParse(amount.text.trim());
         if (a == null || a == 0) return kAmountInvalid;
         if (settle && a < 0) return kSettlementAmountInvalid;
-        if (!settle && note.text.trim().isEmpty)
+        if (!settle && note.text.trim().isEmpty) {
           return kManualAdjustmentReasonRequired;
+        }
         return null;
       },
       context: context,
@@ -118,11 +119,12 @@ class _BillingStatementView extends StatelessWidget {
         child: FutureBuilder<Map<String, dynamic>>(
           future: st.data,
           builder: (c, s) {
-            if (s.connectionState != ConnectionState.done)
+            if (s.connectionState != ConnectionState.done) {
               return const SizedBox(
                 height: 120,
                 child: Center(child: CircularProgressIndicator()),
               );
+            }
             if (s.hasError) return Text(errText(s.error!));
             final d = s.data!;
             final sub = d['subscription'] as Map<String, dynamic>?;

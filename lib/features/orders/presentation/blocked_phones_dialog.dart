@@ -53,11 +53,12 @@ class _BlockedPhonesView extends StatelessWidget {
             future: st.rows,
             onRetry: context.read<BlockedPhonesCubit>().load,
             builder: (rows) {
-              if (rows.isEmpty)
+              if (rows.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(blockedPhonesEmpty),
                 );
+              }
               return ListView(
                 shrinkWrap: true,
                 children: [

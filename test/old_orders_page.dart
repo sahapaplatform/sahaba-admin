@@ -3,7 +3,6 @@
 // وده assertion فى الـdebug بس (مش موجود فى نسخة الـrelease). صفر تأثير بصرى.
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:sahaba_admin/core/network/api.dart';
 import 'package:sahaba_admin/core/core.dart';
 import 'package:sahaba_admin/features/orders/presentation/blocked_phones.dart';
 import 'package:sahaba_admin/features/orders/presentation/order_dialog.dart';
@@ -65,8 +64,8 @@ class _OldOrdersPageState extends State<OldOrdersPage> {
   void _load({bool silent = false}) {
     final f = beforeApi.list('orders', query: {
       'limit': '$_limit',
-      if (_rid != null) 'restaurant_id': _rid!,
-      if (_status != null) 'status': _status!,
+      'restaurant_id': ?_rid,
+      'status': ?_status,
     });
     if (silent) {
       f.then((v) {
@@ -179,7 +178,7 @@ class _OldOrdersPageState extends State<OldOrdersPage> {
             return ListView.separated(
               padding: pagePad(context),
               itemCount: os.length + (os.length >= _limit ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
                 if (i == os.length) {
                   return Center(

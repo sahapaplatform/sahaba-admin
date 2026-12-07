@@ -4,7 +4,7 @@ import 'courier_performance_page_golden_test.dart' show FakePerformanceRepo;
 
 void main() {
   // 2026-12-07 23:30 UTC = 2026-12-08 01:30 بتوقيت القاهرة
-  final clock = () => DateTime.utc(2026, 12, 7, 23, 30);
+  DateTime clock() => DateTime.utc(2026, 12, 7, 23, 30);
 
   test('الافتراضى ٧ أيام والفترة بتوقيت القاهرة والاتنين داخلين', () async {
     final repo = FakePerformanceRepo();

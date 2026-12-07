@@ -1,4 +1,6 @@
 /// One import for everything shared: colors, strings, formatting and widgets.
+library;
+export 'platform/browser.dart';
 export 'theme/app_colors.dart';
 export 'constants/app_strings.dart';
 export 'utils/format.dart';

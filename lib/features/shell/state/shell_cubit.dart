@@ -1,6 +1,4 @@
-import 'dart:async';
-// ignore: deprecated_member_use
-import 'dart:html' as html;
+import '../../../core/platform/browser.dart';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +36,7 @@ class ShellState extends Equatable {
 /// منطق الشل: الشاشة الحالية فى العنوان، الرجوع/التقدّم بتاع المتصفح،
 /// والأقسام المقفولة اللى بتتحفظ فى المتصفح فتفضل زى ما سابها.
 class ShellCubit extends Cubit<ShellState> {
-  StreamSubscription<html.PopStateEvent>? _pop;
+  void Function()? _stopPop;
 
   // الأقسام المقفولة في القايمة الجانبية: بتتحفظ في المتصفح فتفضل زي ما سابها
   static const _collapsedKey = 'sahaba.nav.collapsed';
@@ -57,7 +55,7 @@ class ShellCubit extends Cubit<ShellState> {
     _writeUrl(appRoutes[start].path);
     _storePath(appRoutes[start].path);
     emit(ShellState(index: start, gen: 0, collapsed: collapsed));
-    _pop = html.window.onPopState.listen((_) => _onPopState());
+    _stopPop = Browser.onPopState(_onPopState);
   }
 
   void _onPopState() {
@@ -70,7 +68,7 @@ class ShellCubit extends Cubit<ShellState> {
   void go(int k) {
     if (k == state.index) return;
     try {
-      html.window.history.pushState(null, '', '/${appRoutes[k].path}');
+      Browser.pushPath('/${appRoutes[k].path}');
     } catch (_) {}
     _storePath(appRoutes[k].path);
     final collapsed = {...state.collapsed};
@@ -87,7 +85,7 @@ class ShellCubit extends Cubit<ShellState> {
 
   static Set<String> _loadCollapsed() {
     try {
-      final raw = html.window.localStorage[_collapsedKey];
+      final raw = Browser.readLocal(_collapsedKey);
       if (raw == null || raw.isEmpty) return <String>{};
       return raw.split('|').where((e) => e.isNotEmpty).toSet();
     } catch (_) {
@@ -97,7 +95,7 @@ class ShellCubit extends Cubit<ShellState> {
 
   static void _saveCollapsed(Set<String> collapsed) {
     try {
-      html.window.localStorage[_collapsedKey] = collapsed.join('|');
+      Browser.writeLocal(_collapsedKey, collapsed.join('|'));
     } catch (_) {}
   }
 
@@ -114,7 +112,7 @@ class ShellCubit extends Cubit<ShellState> {
 
   static String? _storedPath() {
     try {
-      return html.window.sessionStorage[_routeKey];
+      return Browser.readSession(_routeKey);
     } catch (_) {
       return null;
     }
@@ -125,7 +123,7 @@ class ShellCubit extends Cubit<ShellState> {
   /// if the browser reloaded an older address.
   static bool _wasReload() {
     try {
-      return html.window.sessionStorage['sahaba.load'] == 'reload';
+      return Browser.readSession('sahaba.load') == 'reload';
     } catch (_) {
       return false;
     }
@@ -133,14 +131,14 @@ class ShellCubit extends Cubit<ShellState> {
 
   static void _storePath(String path) {
     try {
-      html.window.sessionStorage[_routeKey] = path;
+      Browser.writeSession(_routeKey, path);
     } catch (_) {}
   }
 
   /// Rewrite the address bar without adding a history entry.
   static void _writeUrl(String path) {
     try {
-      html.window.history.replaceState(null, '', '/$path');
+      Browser.replacePath('/$path');
     } catch (_) {}
   }
 
@@ -155,7 +153,7 @@ class ShellCubit extends Cubit<ShellState> {
 
   @override
   Future<void> close() {
-    _pop?.cancel();
+    _stopPop?.call();
     return super.close();
   }
 }

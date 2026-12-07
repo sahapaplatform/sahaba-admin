@@ -97,7 +97,7 @@ class _AuditView extends StatelessWidget {
                       : ListView.separated(
                           padding: pagePad(context, top: 16),
                           itemCount: ls.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 6),
+                          separatorBuilder: (_, _) => const SizedBox(height: 6),
                           itemBuilder: (c, i) {
                             final l = ls[i];
                             return Card(

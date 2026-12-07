@@ -52,6 +52,7 @@ extension on _FoodCategoriesPageState {
       final r = await FilePicker.pickFiles(type: FileType.image);
       if (r.isEmpty) return;
       final bytes = await r.first.readAsBytes();
+      if (!mounted) return;
       if (bytes.length > 20 * 1024 * 1024) {
         toast(context, kImageTooLarge, error: true);
         return;
@@ -60,16 +61,18 @@ extension on _FoodCategoriesPageState {
       try {
         // ضغط في المتصفح قبل الرفع: أقصى مقاس 512px وجودة ~85% زي ما المستخدم طلب
         final prepared = await prepareImage(bytes, maxDim: 512);
+        if (!mounted) return;
         if (prepared == null) {
           toast(context, kNotAnImage, error: true);
           return;
         }
         imageUrl = await _cubit.uploadImage(prepared.ext, prepared.bytes);
+        if (!mounted) return;
         toast(context, 'اترفعت: ${prepared.summary}');
       } catch (e) {
-        toast(context, errText(e), error: true);
+        if (mounted) toast(context, errText(e), error: true);
       } finally {
-        set(() => uploading = false);
+        if (mounted) set(() => uploading = false);
       }
     }
 
@@ -110,7 +113,7 @@ extension on _FoodCategoriesPageState {
                           : hasImg
                               ? ClipOval(
                                   child: Image.network(imageUrl, width: 72, height: 72, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 40)),
+                                      errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 40)),
                                 )
                               : _avatar(
                                   {'name_ar': nameAr.text, 'name_en': nameEn.text, 'label': label.text, 'color': color.text},

@@ -6,7 +6,6 @@ import '../../../core/core.dart';
 import '../../auth/presentation/mfa_enroll_page.dart';
 import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
-import 'browser_notify.dart';
 import 'nav_badge.dart';
 
 class Shell extends StatelessWidget {
@@ -24,10 +23,10 @@ class Shell extends StatelessWidget {
     child: BlocListener<NavCountsCubit, NavCountsState>(
       listenWhen: (a, b) => b.newOnes > 0 && b.newOnes != a.newOnes,
       listener: (context, st) {
-        notifyBrowser(kAdsNewRequestBanner, '${st.newOnes} × ${kAdsNewRequestBannerBody}');
+        Browser.notify(kAdsNewRequestBanner, '${st.newOnes} × $kAdsNewRequestBannerBody');
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
-            content: Text('${kAdsNewRequestBanner} (${st.pendingAds})'),
+            content: Text('$kAdsNewRequestBanner (${st.pendingAds})'),
             action: SnackBarAction(
               label: kNavCourierStuck,
               onPressed: () {

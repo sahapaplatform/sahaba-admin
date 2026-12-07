@@ -35,7 +35,7 @@ Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
     return CircleAvatar(
       radius: r,
       backgroundImage: NetworkImage(url),
-      onBackgroundImageError: (_, __) {},
+      onBackgroundImageError: (_, _) {},
       backgroundColor: Colors.grey.shade200,
     );
   }
@@ -150,8 +150,7 @@ class _StoreTypesView extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Text(
-                          kStoreTypesIntroTip +
-                              'المفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
+                          '$kStoreTypesIntroTipالمفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
                           style: const TextStyle(
                             fontSize: 12.5,
                             height: 1.5,
@@ -184,8 +183,9 @@ class _StoreTypesView extends StatelessWidget {
                                 value: t['is_active'] == true,
                                 onChanged: (v) async {
                                   final res = await cubit.setActive(t, v);
-                                  if (res.$1.isEmpty || !context.mounted)
+                                  if (res.$1.isEmpty || !context.mounted) {
                                     return;
+                                  }
                                   toast(context, res.$1, error: res.$2);
                                 },
                               ),

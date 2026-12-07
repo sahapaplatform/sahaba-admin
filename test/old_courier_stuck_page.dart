@@ -141,8 +141,9 @@ class _OldCourierStuckPageState extends State<OldCourierStuckPage> {
       context,
       'قفل الطلب #${o['order_number']}؟ هيتلغي ويتحرر المندوب، ولو لسه ما استلمش بيتحسبله مشوار الاستلام في العهدة. لو المندوب استلم الطلب خلاص، اقفله من مسار الفشل مش من هنا.',
       ok: kCloseOrder,
-    ))
+    )) {
       return;
+    }
     await _run(
       () async => beforeApi.post('orders/${o['order_id']}/close', {}),
       kDeactivated,
@@ -177,8 +178,9 @@ class _OldCourierStuckPageState extends State<OldCourierStuckPage> {
       context,
       'صفّر محاولات الكود للطلب #${o['order_number']}؟ اتأكد بالتليفون الأول إن المندوب عند المتجر أو العميل فعلاً.',
       ok: kReset,
-    ))
+    )) {
       return;
+    }
     await _run(
       () async => beforeApi.post('orders/${o['order_id']}/reset-attempts', {
         'purpose': purpose,
