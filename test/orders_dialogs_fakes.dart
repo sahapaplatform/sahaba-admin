@@ -91,3 +91,9 @@ class FakeBlockedPhonesRepo implements BlockedPhonesRepo {
     if (failWith != null) throw failWith!;
   }
 }
+
+const kPlansSample = <Map<String, dynamic>>[
+  {'id': 'p1', 'name': 'الأساسية', 'billing_type': 'flat_monthly', 'is_active': true, 'monthly_fee': 500, 'order_cap': 300},
+  {'id': 'p2', 'name': 'نسبة', 'billing_type': 'percent', 'is_active': true, 'commission_pct': 8},
+  {'id': 'p3', 'name': 'قديمة', 'billing_type': 'flat_plus_percent', 'is_active': false, 'monthly_fee': 200, 'commission_pct': 4},
+];
