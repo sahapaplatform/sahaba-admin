@@ -5,7 +5,6 @@ import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/map_pin_picker.dart';
 import '../domain/restaurants_data.dart';
-import '../../../core/theme/app_colors.dart';
 
 part 'restaurant_form_section.dart';
 part 'restaurant_form_ui.dart';

@@ -1,5 +1,3 @@
-import '../../../core/theme/app_colors.dart';
-
 part of 'restaurant_form.dart';
 
 /// قسم في فورم المتجر. بيبقى قابل للطي: الأقسام المهمة مفتوحة على طول

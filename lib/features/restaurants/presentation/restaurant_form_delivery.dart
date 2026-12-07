@@ -1,6 +1,3 @@
-import '../../../core/theme/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
-
 part of 'restaurant_form.dart';
 
 /// قسم "التوصيل والفلوس" في فورم المتجر: كل اللي ليه علاقة بفلوس المتجر في مكان واحد -

@@ -1,5 +1,3 @@
-import '../../../core/constants/app_strings.dart';
-
 part of 'store_types_page.dart';
 
 extension on _StoreTypesPageState {

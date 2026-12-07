@@ -1,5 +1,3 @@
-import '../../../core/constants/app_strings.dart';
-
 part of 'food_categories_page.dart';
 
 extension on _FoodCategoriesPageState {

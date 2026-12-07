@@ -1,5 +1,3 @@
-import '../../../core/constants/app_strings.dart';
-
 part of 'restaurant_form.dart';
 
 extension on _RestaurantFormState {
