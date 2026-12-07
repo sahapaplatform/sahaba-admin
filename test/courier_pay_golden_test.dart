@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/couriers/domain/courier_pay_repo.dart';
 import 'package:sahaba_admin/features/couriers/presentation/courier_pay_page.dart';
+import 'test_fonts.dart';
 
 class _FakeRepo implements CourierPayRepo {
   int saves = 0;
@@ -32,17 +32,9 @@ class _FakeRepo implements CourierPayRepo {
   void clearCache() {}
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('أجر المندوب — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(760, 720));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),

@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/orders/domain/block_phone_repo.dart';
 import 'package:sahaba_admin/features/orders/presentation/block_phone_button.dart';
+import 'test_fonts.dart';
 
 class _FakeRepo implements BlockPhoneRepo {
   @override
@@ -13,17 +13,9 @@ class _FakeRepo implements BlockPhoneRepo {
   Future<void> unblock(String blockId) async {}
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('زرار حجب الرقم — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(700, 300));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),

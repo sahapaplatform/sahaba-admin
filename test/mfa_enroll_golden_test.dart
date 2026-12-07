@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/auth/domain/mfa_repo.dart';
 import 'package:sahaba_admin/features/auth/presentation/mfa_enroll_page.dart';
+import 'test_fonts.dart';
 
 class _FakeMfaRepo implements MfaRepo {
   @override
@@ -19,17 +19,9 @@ class _FakeMfaRepo implements MfaRepo {
   Future<void> mfaVerify(String factorId, String code) async {}
 }
 
-Future<void> _loadFonts() async {
-  final loader = FontLoader('Cairo');
-  for (final f in ['Cairo-Regular.ttf', 'Cairo-SemiBold.ttf', 'Cairo-Bold.ttf']) {
-    loader.addFont(rootBundle.load('assets/fonts/$f'));
-  }
-  await loader.load();
-}
-
 void main() {
   testWidgets('صفحة تفعيل التحقق بخطوتين — الشكل ثابت', (tester) async {
-    await _loadFonts();
+    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(700, 1300));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
