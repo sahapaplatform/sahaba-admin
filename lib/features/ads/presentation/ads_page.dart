@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
 import 'fund_prompt.dart';
+import '../domain/ads_prices_repo.dart';
 import '../domain/ads_repo.dart';
 import '../state/ads_cubit.dart';
 
@@ -331,6 +332,26 @@ child: Column(
     // «كل التصنيفات» مفتاح محلى فى الفورم؛ بيتبعت للسيرفر category_id = null
     const allKey = '__all__';
     String? cid = allKey;
+    // الأسعار من نفس الـendpoint بتاع شاشة أسعار الإعلانات — الواجهة مش بتحسب سعر.
+    final prices = <String, num>{};
+    num? allPrice;
+    try {
+      final cfg = await const ApiAdsPricesRepo().prices();
+      if (cfg['all_daily_price'] is num) allPrice = cfg['all_daily_price'] as num;
+      for (final c in ((cfg['categories'] as List?) ?? const []).cast<Map<String, dynamic>>()) {
+        final id = '${c['category_id'] ?? c['id'] ?? ''}';
+        final v = c['effective_price'] ?? c['daily_price'];
+        if (id.isNotEmpty && v is num) prices[id] = v;
+      }
+    } catch (_) {
+      // لو الأسعار مش راجعة، الفورم بيفتح عادى من غير سطر السعر بدل ما يقفل.
+    }
+    num? priceFor(String? id) => id == allKey ? allPrice : (id == null ? null : prices[id]);
+    String priceLine(String? id) {
+      final v = priceFor(id);
+      return v == null ? kAdsPriceUnknown : '$kAdsPricePerDay: ${money(v)} $kAdsPerDay';
+    }
+    if (!mounted) return;
     final days = TextEditingController(text: '3');
     String? err;
     final ok = await showDialog<bool>(
@@ -383,6 +404,17 @@ child: Column(
                   ),
                 ],
                 onChanged: (v) => setLocal(() => cid = v),
+              ),
+              // السعر قبل التأكيد، من السيرفر مش محسوب هنا.
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    priceLine(cid),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
               ),
               TextField(
                 controller: days,
