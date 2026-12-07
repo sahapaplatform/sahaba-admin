@@ -15,7 +15,7 @@ bool _handOffRecoveryToken() {
   final t = Uri.splitQueryString(Uri.base.fragment)['t'] ?? '';
   if (t.isEmpty) return false;
   final verify = '$supaUrl/auth/v1/verify?token=${Uri.encodeComponent(t)}'
-      '&type=recovery&redirect_to=${Uri.encodeComponent('https://menue-admin.web.app/')}';
+      '&type=recovery&redirect_to=${Uri.encodeComponent('https://sahaba-admin.web.app/')}';
   // Strip the token from the address bar and from this history entry before
   // leaving, so it is not left behind in a back-button entry.
   // ignore: deprecated_member_use
