@@ -2,6 +2,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_colors.dart';
+import '../core/theme/app_text.dart';
 
 /// The single app theme (Material 3, Cairo font, brand color).
 ThemeData buildTheme() => ThemeData(
@@ -9,17 +10,18 @@ ThemeData buildTheme() => ThemeData(
         useMaterial3: true,
         fontFamily: 'Cairo',
         fontFamilyFallback: const ['Noto Sans Arabic', 'Segoe UI', 'Roboto', 'sans-serif'],
+        // كل ستايلات النص من AppText — مصدر واحد للثيم وللشاشات.
         textTheme: const TextTheme(
-          headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.3),
-          titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.35),
-          titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.4),
-          titleSmall: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.4),
-          bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.6),
-          bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 1.6),
-          bodySmall: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, height: 1.5),
-          labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.4),
-          labelMedium: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.4),
-          labelSmall: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.4),
+          headlineSmall: AppText.pageTitle,
+          titleLarge: AppText.sectionTitle,
+          titleMedium: AppText.cardTitle,
+          titleSmall: AppText.label,
+          bodyLarge: AppText.body,
+          bodyMedium: AppText.bodySm,
+          bodySmall: AppText.caption,
+          labelLarge: AppText.button,
+          labelMedium: AppText.captionBold,
+          labelSmall: AppText.overline,
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 20), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
