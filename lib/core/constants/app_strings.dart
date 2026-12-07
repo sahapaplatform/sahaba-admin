@@ -20,6 +20,8 @@ const statusAr = {
   'upcoming': kOfferNotStarted,
 };
 
+const kPayRefundPending = 'مستني استرداد';
+
 const payMethodAr = {'cash': 'كاش', 'card': 'كارت', 'wallet': 'محفظة'};
 const payStatusAr = {
   'paid': 'مدفوع',
@@ -27,6 +29,8 @@ const payStatusAr = {
   'unpaid': 'غير مدفوع',
   'failed': 'فشل',
   'refunded': 'مسترد',
+  // طلب اتلغى ودفعه كان ناجح، فمستنى استرداد من بوابة الدفع.
+  'refund_pending': kPayRefundPending,
 };
 
 

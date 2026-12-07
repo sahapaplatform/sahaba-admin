@@ -27,6 +27,7 @@ const _st = {
   'failed': kPayFailed,
   'pending': kPayPending,
   'refunded': kPayRefunded,
+  'refund_pending': kPayRefundPending,
   'under_review': kPayUnderReview,
 };
 
@@ -52,7 +53,9 @@ Widget _statusPill(String s) {
       ? Colors.green.shade700
       : s == 'failed'
           ? Colors.red.shade700
-          : s == 'refunded'
+          : s == 'refund_pending'
+              ? Colors.deepOrange.shade700
+              : s == 'refunded'
               ? Colors.blueGrey
               : s == 'under_review'
                   ? Colors.purple.shade700
