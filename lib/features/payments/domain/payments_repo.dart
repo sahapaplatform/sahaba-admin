@@ -4,6 +4,9 @@ import '../../../core/network/api.dart';
 abstract class PaymentsRepo {
   Future<List<Map<String, dynamic>>> restaurants();
   Future<List<Map<String, dynamic>>> payments({String? restaurantId});
+
+  /// استرداد دفعة تحت المراجعة: POST admin/payments/:id/refund.
+  Future<void> refund(String id);
   void clearCache();
 }
 
@@ -17,8 +20,13 @@ class ApiPaymentsRepo implements PaymentsRepo {
   @override
   Future<List<Map<String, dynamic>>> payments({String? restaurantId}) => Api.i.list(
         'payments',
-        query: {if (restaurantId != null) 'restaurant_id': restaurantId},
+        query: {'restaurant_id': ?restaurantId},
       );
+
+  @override
+  Future<void> refund(String id) async {
+    await Api.i.post('payments/$id/refund', const {});
+  }
 
   @override
   void clearCache() => Api.i.clearCache();

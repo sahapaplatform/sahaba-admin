@@ -41,6 +41,9 @@ class _FakeRepo implements PaymentsRepo {
       ];
 
   @override
+  Future<void> refund(String id) async {}
+
+  @override
   void clearCache() {}
 }
 

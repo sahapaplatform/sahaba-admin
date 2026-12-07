@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/core.dart';
 import '../domain/payments_repo.dart';
 
 class PaymentsState extends Equatable {
@@ -9,6 +10,7 @@ class PaymentsState extends Equatable {
     this.restaurants = const [],
     this.rid,
     this.statusFilter = 'all',
+    this.busy = false,
   });
 
   final Future<List<Map<String, dynamic>>> future;
@@ -17,8 +19,11 @@ class PaymentsState extends Equatable {
   /// المتجر المختار فى الفلتر (null = كل المتاجر).
   final String? rid;
 
-  /// all | paid | failed | pending | refunded
+  /// all | paid | failed | pending | refunded | under_review
   final String statusFilter;
+
+  /// استرداد شغال دلوقتى (بيمنع الضغط مرتين على نفس الزرار).
+  final bool busy;
 
   PaymentsState copyWith({
     Future<List<Map<String, dynamic>>>? future,
@@ -26,16 +31,18 @@ class PaymentsState extends Equatable {
     String? rid,
     bool clearRid = false,
     String? statusFilter,
+    bool? busy,
   }) =>
       PaymentsState(
         future: future ?? this.future,
         restaurants: restaurants ?? this.restaurants,
         rid: clearRid ? null : (rid ?? this.rid),
         statusFilter: statusFilter ?? this.statusFilter,
+        busy: busy ?? this.busy,
       );
 
   @override
-  List<Object?> get props => [future, restaurants, rid, statusFilter];
+  List<Object?> get props => [future, restaurants, rid, statusFilter, busy];
 }
 
 /// منطق سجل المدفوعات: تحميل، فلتر المتجر، وفلتر الحالة.
@@ -69,4 +76,24 @@ class PaymentsCubit extends Cubit<PaymentsState> {
   }
 
   void setFilter(String f) => emit(state.copyWith(statusFilter: f));
+
+  /// استرداد دفعة تحت المراجعة. بيرجّع (رسالة، فيه خطأ؟) بدل ما الويدجت تمسك استثناء.
+  ///
+  /// ملاحظة: لما الـAPI يرد 409 معناه إن السيرفر بيعيد المحاولة لوحده، ونصه
+  /// («بيتعاد تلقائيًا — محاولة X من 8») بيتقرا من جسم الرد. لحد ما شكل الجسم
+  /// يتأكد من الـAPI، بنعرض رسالة الخطأ العادية.
+  Future<(String, bool)> refund(Map<String, dynamic> p) async {
+    if (state.busy) return ('', false);
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.refund('${p['id']}');
+      _repo.clearCache();
+      load();
+      return (kPayRefundSent, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
 }

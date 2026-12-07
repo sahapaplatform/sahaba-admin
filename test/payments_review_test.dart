@@ -1,0 +1,130 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sahaba_admin/core/core.dart';
+import 'package:sahaba_admin/features/payments/presentation/payments_page.dart';
+import 'package:sahaba_admin/features/payments/state/payments_cubit.dart';
+
+import 'payments_fakes.dart';
+
+Widget _app(FakePaymentsRepo repo) => MaterialApp(
+  theme: ThemeData(fontFamily: 'Cairo'),
+  home: Scaffold(body: PaymentsPage(repo: repo)),
+);
+
+Future<void> _open(WidgetTester tester, FakePaymentsRepo repo) async {
+  await tester.binding.setSurfaceSize(const Size(900, 800));
+  await tester.pumpWidget(_app(repo));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// بيقفل الاختبار نضيف: بيخلّص تايمر الـSnackBar وبعدها بيشيل الشجرة.
+Future<void> _end(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 6));
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump();
+}
+
+void main() {
+  group('PaymentsCubit.refund', () {
+    test('الاسترداد بينادى الـrepo، بيمسح الكاش، ويرجّع رسالة نجاح', () async {
+      final repo = FakePaymentsRepo();
+      final c = PaymentsCubit(repo: repo);
+      await c.state.future;
+      repo.calls.clear();
+
+      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+
+      expect(isError, isFalse);
+      expect(msg, kPayRefundSent);
+      expect(repo.calls, contains('refund aa32'));
+      expect(repo.calls, contains('clear'));
+      expect(repo.calls, contains('payments all'));
+      expect(c.state.busy, isFalse);
+      await c.close();
+    });
+
+    test('فشل الاسترداد بيرجّع رسالة خطأ مش استثناء', () async {
+      final repo = FakePaymentsRepo()..failWith = Exception('رفض');
+      final c = PaymentsCubit(repo: repo);
+      await c.state.future;
+
+      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+
+      expect(isError, isTrue);
+      expect(msg.isNotEmpty, isTrue);
+      expect(c.state.busy, isFalse);
+      await c.close();
+    });
+  });
+
+  testWidgets('زرار الاسترداد بيظهر على الدفعة اللي تحت المراجعة بس', (tester) async {
+    final repo = FakePaymentsRepo();
+    await _open(tester, repo);
+
+    expect(find.text(kPayRefund), findsOneWidget);
+    expect(find.text(kPayUnderReview), findsNWidgets(2)); // الفلتر + البادج
+    await _end(tester);
+  });
+
+  testWidgets('الضغط على الاسترداد بيسأل، والتأكيد بينادى الـrepo', (tester) async {
+    final repo = FakePaymentsRepo();
+    await _open(tester, repo);
+
+    await tester.tap(find.text(kPayRefund));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(kPayRefundBody), findsOneWidget);
+
+    await tester.tap(find.text(kPayRefund).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(repo.calls, contains('refund aa32'));
+    expect(find.text(kPayRefundSent), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('إلغاء الحوار مابيستردش', (tester) async {
+    final repo = FakePaymentsRepo();
+    await _open(tester, repo);
+
+    await tester.tap(find.text(kPayRefund));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(kAuditActionCancel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(repo.calls.where((x) => x.startsWith('refund')), isEmpty);
+    await _end(tester);
+  });
+
+  testWidgets('فشل الاسترداد بيظهر كرسالة خطأ', (tester) async {
+    final repo = FakePaymentsRepo()..failWith = Exception('رفض');
+    await _open(tester, repo);
+
+    await tester.tap(find.text(kPayRefund));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(kPayRefund).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(kUnexpectedError), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('فلتر «تحتاج مراجعة» بيعرض الصف بتاعها بس', (tester) async {
+    final repo = FakePaymentsRepo();
+    await _open(tester, repo);
+
+    await tester.tap(find.text(kPayUnderReview).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('990101'), findsOneWidget);
+    expect(find.textContaining('1042'), findsNothing);
+    await _end(tester);
+  });
+}
