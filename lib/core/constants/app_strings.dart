@@ -1332,6 +1332,7 @@ const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس
 // ===== restaurants: show_delivery_to_merchant =====
 const kShowDeliveryToMerchant = 'حقول التوصيل ظاهرة للتاجر';
 const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيعرض الرسم الثابت وسعر الكيلو وأقصى مسافة ويقدر يعدّلهم. مقفول = مش بيشوفهم ولا بيقدر يعدّلهم (بيرد 403)، والتعديل من اللوحة هنا بس.';
+const kShowDeliveryToMerchantAdminNote = 'السويتش ده بيتحكم في تطبيق التاجر بس: مقفول = التاجر مش شايف حقول التوصيل ومش بيقدر يعدّلها. حقول السعر تحت ظاهرة هنا في لوحة الأدمن في كل الحالات، لأنك اللي بتضبطها.';
 
 // ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
 const kNavFinancialSettings = 'الإعدادات المالية';
