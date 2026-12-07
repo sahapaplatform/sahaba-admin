@@ -109,8 +109,9 @@ void main() {
     final center = tester.getCenter(find.byType(FlutterMap));
     for (final d in const [Offset(-60, -60), Offset(60, -60), Offset(0, 60)]) {
       await tester.tapAt(center + d);
-      // ٦٠٠ مللى بين كل ضغطة: أقل من كده الخريطة بتقراها double-tap زووم ومابتسجّلش كورنر.
-      await tester.pump(const Duration(milliseconds: 600));
+      // ١٢٠ مللى بين الضغطات: أقل من نافذة الـdouble-tap، والمفروض برضه تتسجّل
+      // كورنرز، لأن الفورم شال doubleTapZoom (كان بيبلع الكورنر التالت).
+      await tester.pump(const Duration(milliseconds: 120));
     }
     expect(
       find.descendant(of: find.byType(ZoneForm), matching: find.text('3 $kZoneCorners')),
