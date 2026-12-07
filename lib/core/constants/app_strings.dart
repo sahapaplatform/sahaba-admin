@@ -16,6 +16,8 @@ const statusAr = {
   'out_for_delivery': 'في الطريق',
   'delivered': 'تم التسليم',
   'cancelled': 'ملغي',
+  'expired': kExpired,
+  'upcoming': kOfferNotStarted,
 };
 
 const payMethodAr = {'cash': 'كاش', 'card': 'كارت', 'wallet': 'محفظة'};
@@ -544,6 +546,9 @@ const kBadgeStartsTip = 'من إمتى تبدأ تظهر للعميل (تاري�
 const kPlanBadgeStartsTip = 'من إمتى شارة الباقة تظهر للعميل (تاريخ ووقت). فاضية = تظهر فوراً لو المفتاح مفتوح.';
 const kSubscriptionSectionTip = 'من هنا بتبدأ أو تغير أو تجدد اشتراك المتجر. القرار بيتنفذ كله مرة واحدة: بيتقفل القديم، يبدأ الجديد، وتتسجل الرسوم في كشف حساب المتجر (صفحة الحسابات). المتجر ليه اشتراك واحد شغال بس.';
 const kExpired = 'منتهي';
+const kOfferNotStarted = 'لسه مبدأش';
+const kOfferEndedTip = 'التوجل مقفول: تاريخ النهاية عدّى، فالعرض مش شغال';
+const kOfferNotStartedTip = 'التوجل مقفول: العرض لسه مبدأش';
 const kDeliveryByCourierTip = 'مندوب سحابة بيوصّل الطلب: بيدفع للمتجر ثمن الأكل عند الاستلام (لو الطلب كاش بس، الأونلاين مبيدفعش) وبيقبض من العميل ثمن الأكل + التوصيل. رسوم التوصيل بتاعت سحابة، والعمولة بتتسجل على المتجر عادي. الكلمة في صفحة المتجر هتبقى "التوصيل بواسطة سحابة".';
 const kWhoDelivers = 'مين بيوصّل';
 const kGatewayFeeTipShort = 'نسبة على الطلبات الإلكترونية (فيزا/محفظة).';
