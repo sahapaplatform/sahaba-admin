@@ -200,7 +200,8 @@ child: Column(
                     ),
                   ),
                 ),
-              CourierBox('${o['id']}', status, repo: courierBoxRepo),
+              CourierBox('${o['id']}', status,
+                  repo: courierBoxRepo, showDeliveryBySwitch: true),
               const SizedBox(height: AppSpacing.lg),
               if (status != 'delivered' && status != 'cancelled') ...[
                 const Text(

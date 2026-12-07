@@ -53,6 +53,8 @@ class FakeCourierBoxRepo implements CourierBoxRepo {
   @override
   Future<Map<String, dynamic>> reissueCodes(String orderId) async => {};
   @override
+  Future<void> setDeliveryBy(String orderId, String deliveryBy, {String? reason}) async {}
+  @override
   void clearCache() {}
 }
 
