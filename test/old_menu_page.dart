@@ -1,8 +1,6 @@
 // نسخة من صفحة المنيو قبل الـrefactor، بتقرا داتا فيك — عشان صورة «قبل».
 import 'package:material_ui/material_ui.dart';
-import 'package:sahaba_admin/core/network/api.dart';
 import 'package:sahaba_admin/core/core.dart';
-import 'package:sahaba_admin/core/widgets/forms.dart';
 
 /// نفس الداتا اللى البعد بيرسمها، عشان المقارنة تبقى عادلة.
 final beforeApi = _BeforeApi();
@@ -438,7 +436,7 @@ extension on _OldMenuPageState {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Image.network(u, width: 44, height: 44, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
+          errorBuilder: (_, _, _) => const SizedBox(width: 44, height: 44, child: Icon(Icons.broken_image_outlined))),
     );
   }
 

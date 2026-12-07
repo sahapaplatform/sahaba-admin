@@ -46,7 +46,7 @@ class _PlansView extends StatelessWidget {
                 onPressed: cubit.reload,
                 icon: const Icon(Icons.refresh),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               FilledButton.icon(
                 onPressed: () => _edit(context, null),
                 icon: const Icon(Icons.add),
@@ -55,7 +55,7 @@ class _PlansView extends StatelessWidget {
             ],
           ),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
             child: HelpText(kPlansPageTip),
           ),
           Expanded(
@@ -70,7 +70,7 @@ class _PlansView extends StatelessWidget {
                         children: [
                           for (final p in ps)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                               child: Card(
                                 child: ResTile(
                                   title: Text(
@@ -81,7 +81,7 @@ class _PlansView extends StatelessWidget {
                                     Icons.workspace_premium,
                                     color: p['is_active'] == true
                                         ? kBrand
-                                        : Colors.grey,
+                                        : kInkMuted,
                                   ),
                                   actions: [
                                     IconButton(

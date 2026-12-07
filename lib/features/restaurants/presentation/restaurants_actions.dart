@@ -62,8 +62,7 @@ extension on _RestaurantsPageState {
   Future<void> _hardDelete(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. ' +
-          kArchiveSafeTip,
+      'حذف "${r['name']}" نهائي؟ الحذف النهائي للمتاجر اللي لسه مفيش عليها طلبات أو اشتراكات بس. $kArchiveSafeTip',
       ok: kDeletePermanently,
     );
     if (!yes) return;
@@ -87,8 +86,7 @@ extension on _RestaurantsPageState {
   Future<void> _rotateReception(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. ' +
-          kStoreDeactivateConfirm,
+      'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. $kStoreDeactivateConfirm',
     );
     if (!yes) return;
     try {
@@ -96,38 +94,31 @@ extension on _RestaurantsPageState {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text('كود استقبال ${r['name']}'),
-          content: Column(
+        builder: (c) => FormDialog(
+title: 'كود استقبال ${r['name']}',
+cancelLabel: kCopy,
+onCancel: () => copyText(c, code),
+confirmLabel: kDone,
+onConfirm: () => Navigator.pop(c),
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SelectableText(
                 code,
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppText.size2xl,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               const Text(
                 kReceptionCodeOnceTip,
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: kInkMuted),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => copyText(c, code),
-              child: const Text(kCopy),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text(kDone),
-            ),
-          ],
-        ),
+          )),
       );
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -139,8 +130,7 @@ extension on _RestaurantsPageState {
   Future<void> _rotateMerchant(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,
-      'هيتولد كود لوحة تاجر جديد لمتجر "${r['name']}" والكود القديم هيبطل ' +
-          'والجلسة المفتوحة على اللوحة هتتقفل. تكمل؟',
+      'هيتولد كود لوحة تاجر جديد لمتجر "${r['name']}" والكود القديم هيبطل ' 'والجلسة المفتوحة على اللوحة هتتقفل. تكمل؟',
       ok: kNewCode,
     );
     if (!yes) return;
@@ -149,38 +139,31 @@ extension on _RestaurantsPageState {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text('كود لوحة تاجر ${r['name']}'),
-          content: Column(
+        builder: (c) => FormDialog(
+title: 'كود لوحة تاجر ${r['name']}',
+cancelLabel: kCopy,
+onCancel: () => copyText(c, code),
+confirmLabel: kDone,
+onConfirm: () => Navigator.pop(c),
+child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SelectableText(
                 code,
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppText.size2xl,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               const Text(
                 kMerchantCodeOnceTip,
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: kInkMuted),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => copyText(c, code),
-              child: const Text(kCopy),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text(kDone),
-            ),
-          ],
-        ),
+          )),
       );
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);

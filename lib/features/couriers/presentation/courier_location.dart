@@ -4,7 +4,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/courier_location_repo.dart';
 import '../state/courier_location_cubit.dart';
 import 'location_dialog.dart';
@@ -78,8 +77,8 @@ class _CourierLocationView extends StatelessWidget {
         height: 12,
         decoration: BoxDecoration(color: c, shape: BoxShape.circle),
       ),
-      const SizedBox(width: 4),
-      Text(t, style: const TextStyle(fontSize: 12)),
+      const SizedBox(width: AppSpacing.xs),
+      Text(t, style: const TextStyle(fontSize: AppText.sizeXs)),
     ],
   );
 
@@ -87,8 +86,8 @@ class _CourierLocationView extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Icon(i, size: 16, color: c),
-      const SizedBox(width: 4),
-      Text(t, style: const TextStyle(fontSize: 12)),
+      const SizedBox(width: AppSpacing.xs),
+      Text(t, style: const TextStyle(fontSize: AppText.sizeXs)),
     ],
   );
 
@@ -101,10 +100,10 @@ class _CourierLocationView extends StatelessWidget {
     final deliv = _pt(j['delivery']);
     final state = '${j['state']}';
     final (label, color) = switch (state) {
-      'at_store' => (kWaitingAtStore, Colors.green),
-      'at_customer' => (kWaitingAtCustomer, Colors.green),
-      'on_the_way' => (kOutForDelivery, Colors.blue),
-      _ => (kNoCourierLocationYet, Colors.grey),
+      'at_store' => (kWaitingAtStore, kSuccess),
+      'at_customer' => (kWaitingAtCustomer, kSuccess),
+      'on_the_way' => (kOutForDelivery, kInfoBlue),
+      _ => (kNoCourierLocationYet, kInkMuted),
     };
     final age = courier['age_seconds'] == null
         ? null
@@ -130,10 +129,10 @@ class _CourierLocationView extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Text(
                 label,
@@ -146,7 +145,7 @@ class _CourierLocationView extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           'المسافة من المتجر: ${_dist(j['distance_store_m'])}   •   من العميل: ${_dist(j['distance_customer_m'])}',
         ),
@@ -155,31 +154,31 @@ class _CourierLocationView extends StatelessWidget {
               ? kNoLocationRecorded
               : 'آخر تحديث: ${dt(courier['at'])}${stale ? kStaleLocationSuffix : ''}',
           style: TextStyle(
-            fontSize: 12.5,
-            color: stale ? kAmberInk : Colors.grey.shade700,
+            fontSize: AppText.sizeXs,
+            color: stale ? kAmberInk : kInkSoft,
           ),
         ),
         if (pick != null)
           Text(
             'مكانه لحظة الاستلام: ${dt(j['pickup']['at'])}',
-            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
           ),
         if (deliv != null)
           Text(
             'مكانه لحظة التسليم: ${dt(j['delivery']['at'])}',
-            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.md),
         if (pts.isEmpty)
           const SizedBox(
-            height: 120,
+            height: AppSizes.chartSm,
             child: Center(child: Text(kNoCoordinates)),
           )
         else
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: SizedBox(
-              height: 300,
+              height: AppSizes.map,
               child: FlutterMap(
                 options: MapOptions(
                   initialCenter: pts.first,
@@ -187,7 +186,7 @@ class _CourierLocationView extends StatelessWidget {
                   initialCameraFit: pts.length > 1
                       ? CameraFit.coordinates(
                           coordinates: pts,
-                          padding: const EdgeInsets.all(48),
+                          padding: const EdgeInsets.all(AppSpacing.huge),
                           maxZoom: 17,
                         )
                       : null,
@@ -219,7 +218,7 @@ class _CourierLocationView extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: 12,
           runSpacing: 4,

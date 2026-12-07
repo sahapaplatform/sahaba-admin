@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../core/theme/app_icons.dart';
 import '../features/ads/presentation/ads_page.dart';
 import '../features/ads/presentation/ads_prices_page.dart';
 import '../features/audit/presentation/audit_page.dart';
@@ -42,27 +44,27 @@ class AppRoute {
 int routeIndex(String path) => appRoutes.indexWhere((r) => r.path == path);
 
 final List<AppRoute> appRoutes = [
-  AppRoute('overview', kNavOverview, kNavGroupHome, Icons.dashboard_outlined, (k, go) => OverviewPage(key: k, goTo: go)),
-  AppRoute('orders', kNavOrders, kNavGroupHome, Icons.receipt_long_outlined, (k, _) => OrdersPage(key: k)),
-  AppRoute('restaurants', kNavRestaurants, kNavRestaurants, Icons.storefront_outlined, (k, _) => RestaurantsPage(key: k)),
-  AppRoute('store-types', kNavStoreTypes, kNavRestaurants, Icons.category_outlined, (k, _) => StoreTypesPage(key: k)),
-  AppRoute('food-categories', kNavFoodCategories, kNavRestaurants, Icons.fastfood_outlined, (k, _) => FoodCategoriesPage(key: k)),
-  AppRoute('menu', kNavGroupProducts, kNavGroupProducts, Icons.menu_book_outlined, (k, _) => MenuPage(key: k)),
-  AppRoute('modifiers', kNavModifiers, kNavGroupProducts, Icons.add_circle_outline, (k, _) => ModifiersPage(key: k)),
-  AppRoute('couriers', kNavCouriers, kNavGroupOps, Icons.two_wheeler_outlined, (k, _) => CouriersPage(key: k)),
-  AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, Icons.insights_outlined, (k, _) => CourierPerformancePage(key: k)),
-  AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, Icons.report_problem_outlined, (k, go) => CourierStuckPage(key: k, onOpenAds: () => go(routeIndex('ads')))),
-  AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, Icons.payments_outlined, (k, _) => CourierPayPage(key: k)),
-  AppRoute('zones', kNavZones, kNavGroupOps, Icons.map_outlined, (k, _) => ZonesPage(key: k)),
-  AppRoute('coupons', kNavCoupons, kNavGroupOffers, Icons.local_offer_outlined, (k, _) => CouponsPage(key: k)),
-  AppRoute('discounts', kNavDiscounts, kNavGroupOffers, Icons.percent, (k, _) => DiscountsPage(key: k)),
-  AppRoute('refunds', kNavRefunds, kNavGroupMoney, Icons.undo, (k, _) => RefundsPage(key: k)),
-  AppRoute('reports', kNavReports, kNavGroupMoney, Icons.query_stats_outlined, (k, _) => ReportsPage(key: k)),
-  AppRoute('plans', kNavPlans, kNavGroupAdmin, Icons.workspace_premium_outlined, (k, _) => PlansPage(key: k)),
-  AppRoute('audit', kNavAudit, kNavGroupAdmin, Icons.history, (k, _) => AuditPage(key: k)),
-  AppRoute('ads', kNavGroupAds, kNavGroupAds, Icons.campaign_outlined, (k, _) => AdsPage(key: k)),
-  AppRoute('ads-prices', kNavAdsPrices, kNavGroupAds, Icons.sell_outlined, (k, _) => AdsPricesPage(key: k)),
-  AppRoute('settings', kNavCustomerFees, kNavGroupSettings, Icons.tune, (k, _) => SettingsPage(key: k)),
+  AppRoute('overview', kNavOverview, kNavGroupHome, AppIcons.navOverview, (k, go) => OverviewPage(key: k, goTo: go)),
+  AppRoute('orders', kNavOrders, kNavGroupHome, AppIcons.navOrders, (k, _) => OrdersPage(key: k)),
+  AppRoute('restaurants', kNavRestaurants, kNavRestaurants, AppIcons.navRestaurants, (k, _) => RestaurantsPage(key: k)),
+  AppRoute('store-types', kNavStoreTypes, kNavRestaurants, AppIcons.navStoreTypes, (k, _) => StoreTypesPage(key: k)),
+  AppRoute('food-categories', kNavFoodCategories, kNavRestaurants, AppIcons.navFoodCategories, (k, _) => FoodCategoriesPage(key: k)),
+  AppRoute('menu', kNavGroupProducts, kNavGroupProducts, AppIcons.navMenu, (k, _) => MenuPage(key: k)),
+  AppRoute('modifiers', kNavModifiers, kNavGroupProducts, AppIcons.navModifiers, (k, _) => ModifiersPage(key: k)),
+  AppRoute('couriers', kNavCouriers, kNavGroupOps, AppIcons.navCouriers, (k, _) => CouriersPage(key: k)),
+  AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, AppIcons.navCourierPerformance, (k, _) => CourierPerformancePage(key: k)),
+  AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, AppIcons.navCourierStuck, (k, go) => CourierStuckPage(key: k, onOpenAds: () => go(routeIndex('ads')))),
+  AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, AppIcons.navCourierPay, (k, _) => CourierPayPage(key: k)),
+  AppRoute('zones', kNavZones, kNavGroupOps, AppIcons.navZones, (k, _) => ZonesPage(key: k)),
+  AppRoute('coupons', kNavCoupons, kNavGroupOffers, AppIcons.navCoupons, (k, _) => CouponsPage(key: k)),
+  AppRoute('discounts', kNavDiscounts, kNavGroupOffers, AppIcons.navDiscounts, (k, _) => DiscountsPage(key: k)),
+  AppRoute('refunds', kNavRefunds, kNavGroupMoney, AppIcons.navRefunds, (k, _) => RefundsPage(key: k)),
+  AppRoute('reports', kNavReports, kNavGroupMoney, AppIcons.navReports, (k, _) => ReportsPage(key: k)),
+  AppRoute('plans', kNavPlans, kNavGroupAdmin, AppIcons.navPlans, (k, _) => PlansPage(key: k)),
+  AppRoute('audit', kNavAudit, kNavGroupAdmin, AppIcons.navAudit, (k, _) => AuditPage(key: k)),
+  AppRoute('ads', kNavGroupAds, kNavGroupAds, AppIcons.navAds, (k, _) => AdsPage(key: k)),
+  AppRoute('ads-prices', kNavAdsPrices, kNavGroupAds, AppIcons.navAdsPrices, (k, _) => AdsPricesPage(key: k)),
+  AppRoute('settings', kNavCustomerFees, kNavGroupSettings, AppIcons.navSettings, (k, _) => SettingsPage(key: k)),
 ];
 
 /// Index of the route for a URL path segment (0 when unknown).

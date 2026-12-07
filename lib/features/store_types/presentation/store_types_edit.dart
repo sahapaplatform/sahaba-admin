@@ -51,12 +51,25 @@ class _StoreTypeEditor extends StatelessWidget {
     );
 
     return BlocBuilder<StoreTypeFormCubit, StoreTypeFormState>(
-      builder: (context, s) => AlertDialog(
-        title: Text(isNew ? kStoreTypeNew : kStoreTypeEdit),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: isNew ? kStoreTypeNew : kStoreTypeEdit,
+width: AppSizes.dialog,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSaved,
+onConfirm: s.uploading || s.busy
+                ? null
+                : () async {
+                    final res = await cubit.save(inputs());
+                    if (res == null || !context.mounted) return;
+                    if (res.$2) {
+                      toast(context, res.$1, error: true);
+                      return;
+                    }
+                    toast(context, res.$1);
+                    Navigator.pop(context, true);
+                  },
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -67,17 +80,17 @@ class _StoreTypeEditor extends StatelessWidget {
                           ? const SizedBox(
                               width: 72,
                               height: 72,
-                              child: Center(child: CircularProgressIndicator()),
+                              child: AppSpinner.page(),
                             )
                           : s.hasImage
                           ? ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: Image.network(
                                 s.imageUrl,
                                 width: 96,
                                 height: 72,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
+                                errorBuilder: (_, _, _) => const Icon(
                                   Icons.broken_image_outlined,
                                   size: 40,
                                 ),
@@ -88,7 +101,7 @@ class _StoreTypeEditor extends StatelessWidget {
                               'name_en': nameEn.text,
                               'color': color.text,
                             }, r: 36),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       Wrap(
                         spacing: 8,
                         children: [
@@ -146,31 +159,7 @@ class _StoreTypeEditor extends StatelessWidget {
                 ),
                 _h(kStoreTypeEnabledTip),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: s.uploading || s.busy
-                ? null
-                : () async {
-                    final res = await cubit.save(inputs());
-                    if (res == null || !context.mounted) return;
-                    if (res.$2) {
-                      toast(context, res.$1, error: true);
-                      return;
-                    }
-                    toast(context, res.$1);
-                    Navigator.pop(context, true);
-                  },
-            child: const Text(kSaved),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }

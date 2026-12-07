@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../billing/presentation/billing_page.dart' show BillingPage, kMonthsAr;
 import '../../payments/presentation/payments_page.dart';
-import '../../../core/theme/app_colors.dart';
 import '../state/reports_cubit.dart';
 import 'platform_income_report.dart';
 
@@ -63,7 +62,7 @@ class _ReportsView extends StatelessWidget {
     bool match(_Report r) => q.isEmpty || r.title.contains(q) || r.desc.contains(q) || r.group.contains(q);
     return ListView(padding: pagePad(context, top: 0), children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.md),
         child: TextField(
           onChanged: c.setQuery,
           decoration: InputDecoration(
@@ -71,9 +70,9 @@ class _ReportsView extends StatelessWidget {
             prefixIcon: const Icon(Icons.search),
             isDense: true,
             filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            fillColor: kWhite,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: kLine)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: kLine)),
           ),
         ),
       ),
@@ -85,8 +84,8 @@ class _ReportsView extends StatelessWidget {
                 child: ListTile(
                   leading: CircleAvatar(backgroundColor: kBrand.withValues(alpha: 0.1), child: Icon(r.icon, color: kBrand, size: 20)),
                   title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(r.desc, style: const TextStyle(fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_left, color: Colors.black38),
+                  subtitle: Text(r.desc, style: const TextStyle(fontSize: AppText.sizeXs)),
+                  trailing: const Icon(Icons.chevron_left, color: kScrim38),
                   onTap: () => c.openReport(r.key),
                 ),
               ),
@@ -112,10 +111,10 @@ class _ReportsView extends StatelessWidget {
         ),
       ]),
       if (s.hasMonth)
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _monthNav(s, c)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md), child: _monthNav(s, c)),
       if (s.open == 'idle')
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Wrap(spacing: 8, children: [
             for (final d in [7, 14, 30])
               ChoiceChip(label: Text('آخر $d يوم'), selected: s.days == d, onSelected: (_) => c.setDays(d)),
@@ -148,24 +147,24 @@ class _ReportsView extends StatelessWidget {
 
   Widget _monthNav(ReportsState s, ReportsCubit c) => Row(children: [
         IconButton(onPressed: () => c.shiftMonth(-1), icon: const Icon(Icons.chevron_right), tooltip: kPrevMonth),
-        Expanded(child: Center(child: Text('${kMonthsAr[s.month.month - 1]} ${s.month.year}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)))),
+        Expanded(child: Center(child: Text('${kMonthsAr[s.month.month - 1]} ${s.month.year}', style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.w800)))),
         IconButton(onPressed: s.isCurrentMonth ? null : () => c.shiftMonth(1), icon: const Icon(Icons.chevron_left), tooltip: kNextMonth),
       ]);
 
   Widget _bar(String label, int n, int max, {double width = 200}) {
     final h = max == 0 ? 0.0 : (n / max);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-        Text('$n', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-        const SizedBox(height: 3),
+        Text('$n', style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkSoft)),
+        const SizedBox(height: AppSpacing.xs),
         Container(
           width: width < 60 ? width : 26,
           height: 4 + 90 * h,
-          decoration: BoxDecoration(color: n == max && max > 0 ? kWarn : kBrand.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: n == max && max > 0 ? kWarn : kBrand.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(AppRadius.xxs)),
         ),
-        const SizedBox(height: 3),
-        Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+        const SizedBox(height: AppSpacing.xs),
+        Text(label, style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkSoft)),
       ]),
     );
   }
@@ -177,19 +176,19 @@ class _ReportsView extends StatelessWidget {
     final totalRev = items.fold<num>(0, (a, i) => a + numOf(i['revenue']));
     final totalQty = items.fold<num>(0, (a, i) => a + numOf(i['qty']));
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportItemsSold, value: '${items.length}', icon: Icons.lunch_dining_outlined, tip: kReportDistinctItemsDesc),
         StatCard(label: kReportTotalPieces, value: '$totalQty', icon: Icons.inventory_2_outlined, tip: kTotalQtyDesc),
         StatCard(label: kReportItemsRevenue, value: money(totalRev), icon: Icons.payments_outlined, color: kSuccessDeep, tip: kItemsRevenueDesc),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       if (items.isEmpty) emptyState(kNoDeliveredSales),
-      if (items.isNotEmpty) const Padding(padding: EdgeInsets.only(bottom: 6, right: 4), child: Text(kSortedByRevenueDesc, style: TextStyle(fontSize: 12, color: Colors.black54))),
+      if (items.isNotEmpty) const Padding(padding: EdgeInsets.only(bottom: AppSpacing.sm, right: AppSpacing.xs), child: Text(kSortedByRevenueDesc, style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft))),
       for (var i = 0; i < items.length; i++)
         Card(
           child: ListTile(
             dense: true,
-            leading: CircleAvatar(radius: 13, backgroundColor: i == 0 ? kWarn.withValues(alpha: 0.15) : kBrand.withValues(alpha: 0.08), child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: i == 0 ? kWarn : kBrand))),
+            leading: CircleAvatar(radius: 13, backgroundColor: i == 0 ? kWarn.withValues(alpha: 0.15) : kBrand.withValues(alpha: 0.08), child: Text('${i + 1}', style: TextStyle(fontSize: AppText.sizeXs, fontWeight: FontWeight.bold, color: i == 0 ? kWarn : kBrand))),
             title: Text(items[i]['variant'] == null || '${items[i]['variant']}'.isEmpty ? '${items[i]['name']}' : '${items[i]['name']} (${items[i]['variant']})'),
             subtitle: Text('${items[i]['qty']} قطعة في ${items[i]['orders']} طلب'),
             trailing: Text(money(items[i]['revenue']), style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -204,12 +203,12 @@ class _ReportsView extends StatelessWidget {
     final totalC = rs.fold<num>(0, (a, r) => a + numOf(r['cancelled']));
     final pct = totalO == 0 ? 0 : (totalC * 100 / totalO);
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportMonthOrders, value: '$totalO', icon: Icons.receipt_long_outlined, tip: kAllMonthOrdersDesc),
-        StatCard(label: kCancelledF, value: '$totalC', icon: Icons.cancel_outlined, color: Colors.red.shade700, tip: kReportCancellationsDesc),
-        StatCard(label: kCancelRate, value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : Colors.red.shade700, tip: kCancellationRateDesc),
+        StatCard(label: kCancelledF, value: '$totalC', icon: Icons.cancel_outlined, color: kDanger, tip: kReportCancellationsDesc),
+        StatCard(label: kCancelRate, value: '${pct.toStringAsFixed(2)}%', icon: Icons.percent, color: totalC == 0 ? kSuccessDeep : kDanger, tip: kCancellationRateDesc),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       if (rs.isEmpty) emptyState(kNoOrdersThisMonth),
       for (final r in rs)
         Card(
@@ -223,12 +222,12 @@ class _ReportsView extends StatelessWidget {
                 ...(r['reasons'] as Map).entries.map((e) => '${_reasonAr('${e.key}')}: ${e.value}'),
             ].join(' • ')),
             trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
-                color: (numOf(r['cancelled']) == 0 ? kSuccessDeep : Colors.red.shade700).withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(10),
+                color: (numOf(r['cancelled']) == 0 ? kSuccessDeep : kDanger).withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Text('${r['cancel_pct']}%', style: TextStyle(fontWeight: FontWeight.bold, color: numOf(r['cancelled']) == 0 ? kSuccessDeep : Colors.red.shade700)),
+              child: Text('${r['cancel_pct']}%', style: TextStyle(fontWeight: FontWeight.bold, color: numOf(r['cancelled']) == 0 ? kSuccessDeep : kDanger)),
             ),
           ),
         ),
@@ -253,7 +252,7 @@ class _ReportsView extends StatelessWidget {
     return [
       DSection(kReportOrdersByHour, Icons.schedule_outlined, [
         SizedBox(
-          height: 130,
+          height: AppSizes.chart,
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: SingleChildScrollView(
@@ -267,7 +266,7 @@ class _ReportsView extends StatelessWidget {
       ], hint: kReportByHourDesc),
       DSection(kReportOrdersByWeekday, Icons.calendar_view_week_outlined, [
         SizedBox(
-          height: 130,
+          height: AppSizes.chart,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             for (final x in days) _bar(dowAr[numOf(x['dow']).toInt()], numOf(x['orders']).toInt(), maxD, width: 40),
           ]),
@@ -281,11 +280,11 @@ class _ReportsView extends StatelessWidget {
     final totalDisc = cs.fold<num>(0, (a, c) => a + numOf(c['month_discount']));
     final totalUses = cs.fold<num>(0, (a, c) => a + numOf(c['month_uses']));
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kReportMonthUses, value: '$totalUses', icon: Icons.confirmation_number_outlined, tip: kReportCouponOrdersDesc),
-        StatCard(label: kReportCouponsCost, value: money(totalDisc), icon: Icons.sell_outlined, color: Colors.red.shade700, tip: kReportCouponsCostDesc),
+        StatCard(label: kReportCouponsCost, value: money(totalDisc), icon: Icons.sell_outlined, color: kDanger, tip: kReportCouponsCostDesc),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       if (cs.isEmpty) emptyState(kNoCouponsUsed),
       for (final c in cs)
         Card(
@@ -295,8 +294,8 @@ class _ReportsView extends StatelessWidget {
             title: Text('${c['code']}', style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('${c['restaurant_name'] ?? kAllStores} • ${c['month_uses']} استخدام الشهر ده • ${c['lifetime_uses']} من أوله'),
             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(c['month_discount']), style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red.shade700)),
-              Text('طلبات بـ ${money(c['month_orders_total'])}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+              Text(money(c['month_discount']), style: TextStyle(fontWeight: FontWeight.bold, color: kDanger)),
+              Text('طلبات بـ ${money(c['month_orders_total'])}', style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkMuted)),
             ]),
           ),
         ),
@@ -307,24 +306,24 @@ class _ReportsView extends StatelessWidget {
     final ss = (d['stores'] as List).cast<Map<String, dynamic>>();
     final never = ss.where((s) => s['last_order_at'] == null).length;
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
         StatCard(label: kIdleStores, value: '${ss.length}', icon: Icons.snooze_outlined, color: kWarn, tip: 'متاجر شغالة مفيهاش أي طلب (غير ملغي) من \$days يوم أو أكتر.'),
-        StatCard(label: kNoOrdersAtAll, value: '$never', icon: Icons.new_releases_outlined, color: Colors.red.shade700, tip: kNeverDeliveredDesc),
+        StatCard(label: kNoOrdersAtAll, value: '$never', icon: Icons.new_releases_outlined, color: kDanger, tip: kNeverDeliveredDesc),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       if (ss.isEmpty) emptyState(kNoIdleStores),
       for (final s in ss)
         Card(
           child: ListTile(
             dense: true,
-            leading: Icon(Icons.storefront_outlined, color: s['last_order_at'] == null ? Colors.red.shade700 : kWarn),
+            leading: Icon(Icons.storefront_outlined, color: s['last_order_at'] == null ? kDanger : kWarn),
             title: Text('#${s['short_no']} ${s['name']}${s['branch_name'] != null ? ' - ${s['branch_name']}' : ''}'),
             subtitle: Text(s['last_order_at'] == null
                 ? kNeverDelivered
                 : 'آخر طلب ${dt(s['last_order_at'])} • من ${s['idle_day_count']} يوم'),
             trailing: s['subscription_ends_at'] == null
                 ? null
-                : Text('اشتراكه ينتهي ${dOnly(s['subscription_ends_at'])}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                : Text('اشتراكه ينتهي ${dOnly(s['subscription_ends_at'])}', style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkMuted)),
           ),
         ),
     ];

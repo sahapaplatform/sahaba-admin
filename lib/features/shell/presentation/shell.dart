@@ -6,7 +6,6 @@ import '../../../core/core.dart';
 import '../../auth/presentation/mfa_enroll_page.dart';
 import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
-import 'browser_notify.dart';
 import 'nav_badge.dart';
 
 class Shell extends StatelessWidget {
@@ -24,10 +23,10 @@ class Shell extends StatelessWidget {
     child: BlocListener<NavCountsCubit, NavCountsState>(
       listenWhen: (a, b) => b.newOnes > 0 && b.newOnes != a.newOnes,
       listener: (context, st) {
-        notifyBrowser(kAdsNewRequestBanner, '${st.newOnes} × ${kAdsNewRequestBannerBody}');
+        Browser.notify(kAdsNewRequestBanner, '${st.newOnes} × $kAdsNewRequestBannerBody');
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
-            content: Text('${kAdsNewRequestBanner} (${st.pendingAds})'),
+            content: Text('$kAdsNewRequestBanner (${st.pendingAds})'),
             action: SnackBarAction(
               label: kNavCourierStuck,
               onPressed: () {
@@ -77,12 +76,12 @@ class _ShellView extends StatelessWidget {
         final activeInside = idxs.contains(st.index);
         items.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 5, 10, 1),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xs),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 // مجموعة فيها شاشة واحدة بس: الضغط على عنوانها بيفتح الشاشة على طول،
                 // مش بيقفل/يفتح قائمة فاضية (كانت «الإعدادات» بتضغط ويفضل الـURL /overview).
                 onTap: () {
@@ -94,8 +93,8 @@ class _ShellView extends StatelessWidget {
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.sm,
                   ),
                   child: Row(
                     children: [
@@ -105,17 +104,17 @@ class _ShellView extends StatelessWidget {
                         child: Icon(
                           Icons.keyboard_arrow_down,
                           size: 18,
-                          color: Colors.grey.shade500,
+                          color: kInkFaint,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           group,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppText.sizeXxs,
                             fontWeight: FontWeight.w800,
-                            color: Colors.grey.shade600,
+                            color: kInkMuted,
                             letterSpacing: .2,
                           ),
                         ),
@@ -124,7 +123,7 @@ class _ShellView extends StatelessWidget {
                         Text(
                           appRoutes[st.index].title,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: AppText.sizeXxs,
                             fontWeight: FontWeight.w700,
                             color: kBrand,
                           ),
@@ -139,7 +138,7 @@ class _ShellView extends StatelessWidget {
       } else if (!labels) {
         items.add(
           const Padding(
-            padding: EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
             child: Divider(height: 1),
           ),
         );
@@ -150,12 +149,12 @@ class _ShellView extends StatelessWidget {
         final sel = k == st.index;
         items.add(
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
             child: Material(
               color: sel ? kBrandSoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: () {
                   if (afterTap != null) afterTap();
                   cubit.go(k);
@@ -165,8 +164,8 @@ class _ShellView extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   padding: EdgeInsets.symmetric(
-                    horizontal: labels ? 12 : 8,
-                    vertical: 10,
+                    horizontal: labels ? AppSpacing.md : AppSpacing.sm,
+                    vertical: AppSpacing.md,
                   ),
                   child: labels
                       ? Row(
@@ -174,18 +173,18 @@ class _ShellView extends StatelessWidget {
                             Icon(
                               r.icon,
                               size: 20,
-                              color: sel ? kBrand : Colors.grey.shade600,
+                              color: sel ? kBrand : kInkMuted,
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Text(
                                 r.title,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppText.sizeMd,
                                   fontWeight: sel
                                       ? FontWeight.w800
                                       : FontWeight.w500,
-                                  color: sel ? kBrand : Colors.grey.shade800,
+                                  color: sel ? kBrand : kInk,
                                 ),
                               ),
                             ),
@@ -198,7 +197,7 @@ class _ShellView extends StatelessWidget {
                           child: Icon(
                             r.icon,
                             size: 22,
-                            color: sel ? kBrand : Colors.grey.shade600,
+                            color: sel ? kBrand : kInkMuted,
                           ),
                         ),
                 ),
@@ -209,13 +208,13 @@ class _ShellView extends StatelessWidget {
       }
     });
     return ListView(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       children: items,
     );
   }
 
   Widget _brand({required bool labels}) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.md),
     child: Center(
       child: labels
           ? Image.asset(
@@ -246,10 +245,10 @@ class _ShellView extends StatelessWidget {
         appBar: AppBar(
           title: Text(
             appRoutes[st.index].title,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.sizeXl),
           ),
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
+          backgroundColor: kWhite,
+          surfaceTintColor: kWhite,
           elevation: 0.5,
         ),
         drawer: Drawer(
@@ -293,7 +292,7 @@ class _ShellView extends StatelessWidget {
         children: [
           Container(
             width: labels ? 250 : 84,
-            color: Colors.white,
+            color: kWhite,
             child: Column(
               children: [
                 _brand(labels: labels),
@@ -301,7 +300,7 @@ class _ShellView extends StatelessWidget {
                 Expanded(child: _menu(context, st, labels: labels)),
                 const Divider(height: 1),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: labels
                       ? TextButton.icon(
                           onPressed: () => _openMfa(context),
@@ -315,7 +314,7 @@ class _ShellView extends StatelessWidget {
                         ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: labels
                       ? TextButton.icon(
                           onPressed: onLogout,

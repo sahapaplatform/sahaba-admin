@@ -30,7 +30,7 @@ class _BillingStatementView extends StatelessWidget {
   Future<void> _entry(BuildContext context, bool settle, num balance) async {
     final cubit = context.read<BillingStatementCubit>();
     final amount = TextEditingController(
-      text: settle && balance != 0 ? '${balance.abs().toStringAsFixed(2)}' : '',
+      text: settle && balance != 0 ? balance.abs().toStringAsFixed(2) : '',
     );
     final note = TextEditingController();
     final ok = await showDialogChecked(
@@ -38,21 +38,22 @@ class _BillingStatementView extends StatelessWidget {
         final a = num.tryParse(amount.text.trim());
         if (a == null || a == 0) return kAmountInvalid;
         if (settle && a < 0) return kSettlementAmountInvalid;
-        if (!settle && note.text.trim().isEmpty)
+        if (!settle && note.text.trim().isEmpty) {
           return kManualAdjustmentReasonRequired;
+        }
         return null;
       },
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(
-          settle
+      builder: (c) => FormDialog(
+title: settle
               ? (balance < 0 ? kRecordStorePayout : kRecordSettlementReceive)
               : kManualAdjustmentTitle,
-        ),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
+width:  AppSizes.square,
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context),
+child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 HelpText(
@@ -74,7 +75,7 @@ class _BillingStatementView extends StatelessWidget {
                   ),
                 ),
                 HelpText(settle ? kSettlementAmountTip : kAmountSignExample),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextField(
                   controller: note,
                   decoration: InputDecoration(
@@ -84,20 +85,7 @@ class _BillingStatementView extends StatelessWidget {
                 ),
                 HelpText(settle ? kSettlementNoteExample : kAdjustmentNoteTip),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text(kLog),
-          ),
-        ],
-      ),
+            )),
     );
     if (ok != true) return;
     final res = await cubit.record(
@@ -111,18 +99,21 @@ class _BillingStatementView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = context.select((BillingStatementCubit c) => c.state);
-    return AlertDialog(
-      title: Text('كشف حساب ${r['name']}'),
-      content: SizedBox(
-        width: 560,
-        child: FutureBuilder<Map<String, dynamic>>(
+    return FormDialog(
+title: 'كشف حساب ${r['name']}',
+width: AppSizes.square,
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kLog,
+child: FutureBuilder<Map<String, dynamic>>(
           future: st.data,
           builder: (c, s) {
-            if (s.connectionState != ConnectionState.done)
+            if (s.connectionState != ConnectionState.done) {
               return const SizedBox(
                 height: 120,
-                child: Center(child: CircularProgressIndicator()),
+                child: AppSpinner.page(),
               );
+            }
             if (s.hasError) return Text(errText(s.error!));
             final d = s.data!;
             final sub = d['subscription'] as Map<String, dynamic>?;
@@ -137,7 +128,7 @@ class _BillingStatementView extends StatelessWidget {
                         ? 'المستحق للمتجر عند سحابة: ${money(-numOf(d['balance']))}'
                         : 'المستحق على المتجر: ${money(d['balance'])}',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: AppText.sizeXl,
                       fontWeight: FontWeight.bold,
                       color: numOf(d['balance']) < 0 ? kBrand : null,
                     ),
@@ -180,21 +171,21 @@ class _BillingStatementView extends StatelessWidget {
                         'monthly_price_snapshot': sub['monthly_price'],
                       }),
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
+                        fontSize: AppText.sizeXs,
+                        color: kInkSoft,
                       ),
                     ),
                     Text(
                       'من ${dOnly(sub['starts_at'])} إلى ${dOnly(sub['ends_at'])}',
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
+                        fontSize: AppText.sizeXs,
+                        color: kInkSoft,
                       ),
                     ),
                     if (sub['monthly_order_cap'] != null)
                       Text(
                         'الطلبات المستخدمة من السقف: ${sub['orders_used']} / ${sub['monthly_order_cap']}',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: AppText.sizeXs),
                       ),
                   ],
                   SectionTitle(
@@ -222,7 +213,7 @@ class _BillingStatementView extends StatelessWidget {
                       title: Text(kEntryKinds[e.key] ?? e.key),
                       subtitle: Text(
                         kEntryKindHelp[e.key] ?? '',
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(fontSize: AppText.sizeXxs),
                       ),
                       trailing: Text(
                         money(e.value),
@@ -240,14 +231,14 @@ class _BillingStatementView extends StatelessWidget {
                       ),
                       subtitle: Text(
                         '${dt(e['created_at'])}${e['note'] != null ? ' • ${e['note']}' : ''}',
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(fontSize: AppText.sizeXxs),
                       ),
                       trailing: e['kind'] == 'delivery_fee'
                           ? Text(
                               money(e['base_amount']),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black54,
+                                color: kInkSoft,
                               ),
                             )
                           : Text(
@@ -255,7 +246,7 @@ class _BillingStatementView extends StatelessWidget {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: numOf(e['amount']) >= 0
-                                    ? Colors.red.shade700
+                                    ? kDanger
                                     : kBrand,
                               ),
                             ),
@@ -264,14 +255,6 @@ class _BillingStatementView extends StatelessWidget {
               ),
             );
           },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+        ));
   }
 }

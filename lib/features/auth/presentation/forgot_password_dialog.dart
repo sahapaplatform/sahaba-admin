@@ -37,11 +37,11 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
   @override
   Widget build(BuildContext context) => BlocBuilder<ForgotPasswordCubit, ForgotPasswordState>(
         builder: (context, s) => AlertDialog(
-          title: const Text(kForgotPassword, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          title: const Text(kForgotPassword, style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.sizeXl)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (!s.sent) ...[
               const Text(kResetLinkInfo),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _e,
                 keyboardType: TextInputType.emailAddress,
@@ -52,20 +52,20 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
               ),
             ] else ...[
               Text('بعتنالك لينك على ${s.sentTo}. اللينك صالح لمدة ساعة.'),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  border: Border.all(color: Colors.amber.shade300),
-                  borderRadius: BorderRadius.circular(8),
+                  color: kAmberSoft,
+                  border: Border.all(color: kAmberLine),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: const Text(kEmailNotReceivedHint, style: TextStyle(fontSize: 13)),
+                child: const Text(kEmailNotReceivedHint, style: TextStyle(fontSize: AppText.sizeSm)),
               ),
             ],
             if (s.err != null) ...[
-              const SizedBox(height: 8),
-              Text(s.err!, style: TextStyle(color: Colors.red.shade700)),
+              const SizedBox(height: AppSpacing.sm),
+              Text(s.err!, style: TextStyle(color: kDanger)),
             ],
           ]),
           actions: s.sent
@@ -77,7 +77,7 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
                   FilledButton(
                     onPressed: (s.busy || s.left > 0) ? null : _send,
                     child: s.busy
-                        ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const AppSpinner(size: AppSizes.spinnerSm)
                         : Text(s.left > 0 ? 'إرسال تاني بعد ${s.left} ث' : kResend),
                   ),
                 ]
@@ -86,7 +86,7 @@ class _ForgotPasswordBodyState extends State<_ForgotPasswordBody> {
                   FilledButton(
                     onPressed: s.busy ? null : _send,
                     child: s.busy
-                        ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const AppSpinner(size: AppSizes.spinnerSm)
                         : const Text(kSendLink),
                   ),
                 ],

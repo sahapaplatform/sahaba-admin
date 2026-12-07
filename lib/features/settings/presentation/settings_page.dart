@@ -132,13 +132,13 @@ class _SettingsViewState extends State<_SettingsView> {
 
   Widget _card(String title, String help, List<Widget> fields) => Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sizeLg)),
               infoTip(help),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             ...fields,
           ]),
         ),
@@ -150,7 +150,7 @@ class _SettingsViewState extends State<_SettingsView> {
     final taken = s.rows.where((x) => x.id != d.id && x.govId != null).map((x) => x.govId).toSet();
     final items = s.govs.where((g) => g['id'] == d.govId || !taken.contains(g['id'])).toList();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(children: [
         Expanded(
           flex: 4,
@@ -165,13 +165,13 @@ class _SettingsViewState extends State<_SettingsView> {
             onChanged: (v) => context.read<SettingsCubit>().setRowGov(d.id, v),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.md),
         Expanded(flex: 3, child: numField(ctl.pct, kPercentLabelFull)),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.md),
         Expanded(flex: 3, child: numField(ctl.fixed, kFixedEgp)),
         IconButton(
           onPressed: () => context.read<SettingsCubit>().removeRow(d.id),
-          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+          icon: const Icon(Icons.delete_outline, color: kDanger),
         ),
       ]),
     );
@@ -200,7 +200,7 @@ class _SettingsViewState extends State<_SettingsView> {
                     [
                       Row(children: [
                         Expanded(child: numField(_custPct, kPercentLabelFull)),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(child: numField(_custFixed, kFixedAmountEgp)),
                       ]),
                     ],
@@ -211,7 +211,7 @@ class _SettingsViewState extends State<_SettingsView> {
                     [
                       Row(children: [
                         Expanded(child: numField(_gwPct, kPercentLabelFull)),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(child: numField(_gwFixed, kFixedAmountEgp)),
                       ]),
                     ],
@@ -249,13 +249,13 @@ class _SettingsViewState extends State<_SettingsView> {
                           decoration: const InputDecoration(labelText: kSettingsSupportPhoneHint)),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: s.busy ? null : () => _save(context, s),
                     icon: const Icon(Icons.save_outlined),
                     label: Text(s.busy ? kSaving : kSettingsSave),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.xl),
                 ]);
               },
             ),

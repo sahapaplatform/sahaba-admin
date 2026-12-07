@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../network/api.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../theme/app_text.dart';
+import '../theme/app_spacing.dart';
+import 'loader.dart';
 
 OverlayEntry? _toastEntry;
 
@@ -22,13 +25,13 @@ void toast(BuildContext c, String m, {bool error = false}) {
       child: IgnorePointer(
         child: Center(
           child: Material(
-            color: error ? Colors.red.shade700 : kInk,
-            borderRadius: BorderRadius.circular(10),
+            color: error ? kDanger : kInk,
+            borderRadius: BorderRadius.circular(AppRadius.md),
             elevation: 6,
             child: Container(
               width: w,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+              child: Text(m, style: const TextStyle(color: kWhite, fontSize: AppText.sizeMd)),
             ),
           ),
         ),
@@ -58,10 +61,70 @@ Future<bool?> showDialogChecked(String? Function() check,
 
 String errText(Object e) => e is ApiException ? e.message : kUnexpectedError;
 
-Future<bool> confirmDialog(BuildContext c, String msg, {String ok = kConfirm}) async {
+/// الإطار الموحّد لكل نوافذ النظام: عنوان، محتوى بعرض من [AppSizes]، وصف الأزرار.
+/// الشكل قبل/بعد واحد بالبكسل: نفس [AlertDialog] ونفس الترتيب، بس مكتوب مرة واحدة.
+class FormDialog extends StatelessWidget {
+  final String title;
+  final Widget? titleWidget; // عنوان مركّب (Row مثلًا) بدل النص العادي
+  final Widget child;
+  final double? width; // عرض المحتوى، من AppSizes.dialog*
+  final double? height;
+  final bool scroll; // لفّ المحتوى في SingleChildScrollView
+  final String? cancelLabel; // null = مفيش زرار إلغاء
+  final VoidCallback? onCancel; // الافتراضي: إغلاق بـfalse
+  final String? confirmLabel; // null = مفيش زرار تأكيد
+  final VoidCallback? onConfirm; // الافتراضي: إغلاق بـtrue
+  final bool busy;
+  final String? busyLabel; // نص جانب السبينر وقت الشغل. الافتراضي: نفس نص التأكيد
+  const FormDialog({
+    super.key,
+    this.title = '',
+    this.titleWidget,
+    required this.child,
+    this.width,
+    this.height,
+    this.scroll = false, // الافتراضي: المحتوى زى ما هو. اللف بيطلب صريح.
+    this.cancelLabel = kAuditActionCancel,
+    this.onCancel,
+    this.confirmLabel,
+    this.onConfirm,
+    this.busy = false,
+    this.busyLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget body = child;
+    if (scroll) body = SingleChildScrollView(child: body);
+    if (width != null || height != null) body = SizedBox(width: width, height: height, child: body);
+    return AlertDialog(
+      title: titleWidget ?? Text(title),
+      content: body,
+      actions: [
+        if (cancelLabel != null)
+          TextButton(
+              onPressed: onCancel ?? () => Navigator.pop(context, false), child: Text(cancelLabel!)),
+        if (confirmLabel != null)
+          FilledButton(
+            onPressed: busy ? null : (onConfirm ?? () => Navigator.pop(context, true)),
+            child: busy
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    const AppSpinner(size: AppSizes.spinnerMd),
+                    AppSpacing.hGapSm,
+                    Text(busyLabel ?? confirmLabel!),
+                  ])
+                : Text(confirmLabel!),
+          ),
+      ],
+    );
+  }
+}
+
+Future<bool> confirmDialog(BuildContext c, String msg, {String ok = kConfirm, String? title}) async {
   final r = await showDialog<bool>(
     context: c,
     builder: (_) => AlertDialog(
+      title: title == null ? null : Text(title),
       content: Text(msg),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),

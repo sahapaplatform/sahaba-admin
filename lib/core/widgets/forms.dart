@@ -1,10 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import '../network/api.dart';
 import '../utils/compress.dart';
 import '../core.dart';
-import '../constants/app_strings.dart';
-import 'pending_image.dart';
 export 'pending_image.dart';
 
 
@@ -80,29 +77,29 @@ class _ImageFieldState extends State<ImageField> {
     Widget thumb = Container(
       width: 64,
       height: 64,
-      decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
-      child: const Icon(Icons.image_outlined, color: Colors.grey),
+      decoration: BoxDecoration(color: kFill, borderRadius: BorderRadius.circular(AppRadius.sm)),
+      child: const Icon(Icons.image_outlined, color: kInkMuted),
     );
     if (pend != null) {
       thumb = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Image.memory(pend.bytes, width: 64, height: 64, fit: BoxFit.cover));
     } else if (url.startsWith('http')) {
       thumb = ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Image.network(url, width: 64, height: 64, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
       );
     }
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       thumb,
-      const SizedBox(width: 12),
+      const SizedBox(width: AppSpacing.md),
       Expanded(
         child: Wrap(spacing: 8, runSpacing: 4, children: [
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
             icon: _busy
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const AppSpinner(size: AppSizes.spinnerSm)
                 : const Icon(Icons.upload_outlined, size: 18),
             label: Text(has ? 'تغيير ${widget.label}' : 'رفع ${widget.label}'),
           ),
@@ -130,17 +127,13 @@ Future<bool> showForm(BuildContext context, String title, List<Widget> children,
   final r = await showDialogChecked(
     check ?? () => null,
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: width,
-        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children)),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text(kAuditActionCancel)),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
-      ],
-    ),
+    builder: (c) => FormDialog(
+title: title,
+width: width,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: ok,
+child: Column(mainAxisSize: MainAxisSize.min, children: children)),
   );
   return r == true;
 }

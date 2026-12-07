@@ -41,7 +41,7 @@ const kStatementSample = <String, dynamic>{
 
 class OldBillingStatement extends StatefulWidget {
   final Map<String, dynamic> r;
-  const OldBillingStatement(this.r);
+  const OldBillingStatement(this.r, {super.key});
   @override
   State<OldBillingStatement> createState() => _OldBillingStatementState();
 }
@@ -60,7 +60,7 @@ class _OldBillingStatementState extends State<OldBillingStatement> {
       });
 
   Future<void> _entry(bool settle, num balance) async {
-    final amount = TextEditingController(text: settle && balance != 0 ? '${balance.abs().toStringAsFixed(2)}' : '');
+    final amount = TextEditingController(text: settle && balance != 0 ? balance.abs().toStringAsFixed(2) : '');
     final note = TextEditingController();
     final ok = await showDialogChecked(
       () {

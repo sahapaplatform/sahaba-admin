@@ -67,23 +67,26 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
     final cubit = context.read<ZoneFormCubit>();
     final narrow = isNarrow(context);
     final pts = st.points;
-    return AlertDialog(
-      title: Text(widget.zone == null ? kZoneNew : kZoneEdit),
-      content: SizedBox(
-        width: narrow ? MediaQuery.of(context).size.width : 640,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FormDialog(
+title: widget.zone == null ? kZoneNew : kZoneEdit,
+width: narrow ? MediaQuery.of(context).size.width : AppSizes.canvas,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: _save,
+busy: st.busy,
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: _name,
               maxLength: 60,
               decoration: const InputDecoration(labelText: kZoneName, counterText: ''),
             ),
-            const SizedBox(height: 6),
-            Text(kZoneTapHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
-            Text(kZoneDragHint, style: TextStyle(fontSize: 12.5, height: 1.45, color: Colors.grey.shade700)),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
+            Text(kZoneTapHint, style: TextStyle(fontSize: AppText.sizeXs, height: 1.45, color: kInkSoft)),
+            Text(kZoneDragHint, style: TextStyle(fontSize: AppText.sizeXs, height: 1.45, color: kInkSoft)),
+            const SizedBox(height: AppSpacing.sm),
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: SizedBox(
                 height: 340,
                 child: FlutterMap(
@@ -140,9 +143,9 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
                                 decoration: BoxDecoration(
                                     color: kBrand,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2)),
+                                    border: Border.all(color: kWhite, width: 2)),
                                 child: Text('${i + 1}',
-                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                    style: const TextStyle(color: kWhite, fontSize: AppText.sizeXxs, fontWeight: FontWeight.bold)),
                               ),
                             ),
                           ),
@@ -152,7 +155,7 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Row(children: [
               Text('${pts.length} $kZoneCorners', style: const TextStyle(fontWeight: FontWeight.bold)),
               const Spacer(),
@@ -170,20 +173,8 @@ class _ZoneFormViewState extends State<_ZoneFormView> {
               value: st.open,
               onChanged: cubit.setOpen,
               title: Text(st.open ? kZoneOpenLabel : kZoneClosedLabel),
-              subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: 12, height: 1.4)),
+              subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.4)),
             ),
-          ]),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: st.busy ? null : () => Navigator.pop(context, false), child: const Text(kAuditActionCancel)),
-        FilledButton(
-          onPressed: st.busy ? null : _save,
-          child: st.busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text(kSave),
-        ),
-      ],
-    );
+          ]));
   }
 }

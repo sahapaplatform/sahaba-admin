@@ -55,26 +55,26 @@ class _MfaCodeBodyState extends State<_MfaCodeBody> {
         builder: (context, s) => Scaffold(
           body: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl, horizontal: AppSpacing.lg),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Card(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(kVerifyStep,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
-                        const SizedBox(height: 14),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.size2xl)),
+                        const SizedBox(height: AppSpacing.lg),
                         const Text(
                           kMfaCodeHint,
                           textAlign: TextAlign.center,
                           style: TextStyle(height: 1.7),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.xl),
                         TextField(
                           controller: _c,
                           keyboardType: TextInputType.number,
@@ -82,26 +82,25 @@ class _MfaCodeBodyState extends State<_MfaCodeBody> {
                           textAlign: TextAlign.center,
                           autofocus: true,
                           maxLength: 6,
-                          style: const TextStyle(fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontSize: AppText.size3xl, letterSpacing: 10, fontWeight: FontWeight.bold),
                           decoration: const InputDecoration(
                             hintText: '000000',
                             counterText: '',
-                            contentPadding: EdgeInsets.symmetric(vertical: 16),
+                            contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                             border: OutlineInputBorder(),
                           ),
                           onSubmitted: (_) => _submit(),
                         ),
                         if (s.err != null) ...[
-                          const SizedBox(height: 8),
-                          Text(s.err!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade700)),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(s.err!, textAlign: TextAlign.center, style: TextStyle(color: kDanger)),
                         ],
-                        const SizedBox(height: 22),
+                        const SizedBox(height: AppSpacing.xl),
                         FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                           onPressed: s.busy ? null : _submit,
                           child: s.busy
-                              ? const SizedBox(
-                                  height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              ? const AppSpinner(size: AppSizes.spinnerSm)
                               : const Text(kConfirm),
                         ),
                       ],

@@ -12,12 +12,13 @@ extension on _MenuView {
       () => name.text.trim().isEmpty ? kNameRequired : null,
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(c == null ? kSectionNew : kSectionEdit),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+        builder: (ctx, set) => FormDialog(
+title: c == null ? kSectionNew : kSectionEdit,
+width: AppSizes.square,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kSectionName)),
                 TextField(controller: desc, decoration: const InputDecoration(labelText: kDescriptionOptional)),
                 ImageField(controller: img, restaurantId: cubit.state.rid!, kind: 'categories'),
@@ -27,14 +28,7 @@ extension on _MenuView {
                     title: const Text(kSectionVisible),
                     value: active,
                     onChanged: (v) => set(() => active = v)),
-              ]),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
-          ],
-        ),
+              ])),
       ),
     );
     if (ok != true) return;
@@ -92,16 +86,17 @@ extension on _MenuView {
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(it == null ? 'صنف جديد في ${cat['name']}' : kItemEdit),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        builder: (ctx, set) => FormDialog(
+title: it == null ? 'صنف جديد في ${cat['name']}' : kItemEdit,
+width: AppSizes.dialog,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kItemName)),
                 TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: kDescriptionOptional)),
                 ImageField(controller: img, restaurantId: cubit.state.rid!, kind: 'items'),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'single', label: Text(kSinglePrice)),
@@ -113,8 +108,8 @@ extension on _MenuView {
                 if (mode == 'single') numField(price, kPriceEgp),
                 if (mode == 'variants')
                   const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text(kSizesAddedFromItem, style: TextStyle(color: Colors.grey)),
+                    padding: EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(kSizesAddedFromItem, style: TextStyle(color: kInkMuted)),
                   ),
                 numField(sort, kSortHint),
                 SwitchListTile(
@@ -140,14 +135,7 @@ extension on _MenuView {
                       }),
                     ),
                 ],
-              ]),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
-          ],
-        ),
+              ])),
       ),
     );
     if (ok != true) return;

@@ -11,7 +11,6 @@ import '../domain/block_phone_repo.dart';
 import '../domain/courier_box_repo.dart';
 import '../domain/order_status_repo.dart';
 import '../state/order_dialog_cubit.dart';
-import '../../../core/theme/app_colors.dart';
 
 class OrderDialog extends StatelessWidget {
   final Map<String, dynamic> o;
@@ -63,13 +62,13 @@ class _OrderDialogView extends StatelessWidget {
   Widget _row(String k, dynamic v) => v == null || '$v'.isEmpty
       ? const SizedBox.shrink()
       : Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 110,
-                child: Text(k, style: const TextStyle(color: Colors.grey)),
+                width: AppSizes.colSm,
+                child: Text(k, style: const TextStyle(color: kInkMuted)),
               ),
               Expanded(child: SelectableText('$v')),
             ],
@@ -88,18 +87,20 @@ class _OrderDialogView extends StatelessWidget {
     ].where((e) => e != null && '$e'.isNotEmpty).join(kCommaSeparator);
     final status = '${o['status']}';
     final busy = context.select((OrderDialogCubit c) => c.state.busy);
-    return AlertDialog(
-      title: Row(
+    return FormDialog(
+titleWidget: Row(
         children: [
           Text('طلب #${o['order_number']}'),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           StatusChip(status),
         ],
       ),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
+width:  AppSizes.dialogLg,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kClose,
+onConfirm: () => Navigator.pop(context, false),
+child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _row(kAuditActorCustomer, o['customer_name']),
@@ -141,7 +142,7 @@ class _OrderDialogView extends StatelessWidget {
               const Divider(height: 24),
               for (final it in items)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                   child: Row(
                     children: [
                       Expanded(
@@ -167,13 +168,13 @@ class _OrderDialogView extends StatelessWidget {
                 ),
               _row(kTotal, money(o['total'])),
               CourierBox('${o['id']}', status, repo: courierBoxRepo),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               if (status != 'delivered' && status != 'cancelled') ...[
                 const Text(
                   kChangeStatus,
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -192,15 +193,6 @@ class _OrderDialogView extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text(kClose),
-        ),
-      ],
-    );
+          ));
   }
 }

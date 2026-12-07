@@ -35,8 +35,8 @@ Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
     return CircleAvatar(
       radius: r,
       backgroundImage: NetworkImage(url),
-      onBackgroundImageError: (_, __) {},
-      backgroundColor: Colors.grey.shade200,
+      onBackgroundImageError: (_, _) {},
+      backgroundColor: kFill,
     );
   }
   return CircleAvatar(
@@ -47,7 +47,7 @@ Widget _avatar(Map<String, dynamic> t, {double r = 22}) {
       style: TextStyle(
         fontWeight: FontWeight.w800,
         fontSize: r * .8,
-        color: color == null ? kBrand : Colors.white,
+        color: color == null ? kBrand : kWhite,
       ),
     ),
   );
@@ -60,10 +60,10 @@ Color? hexColor(String s) {
 
 /// سطر شرح صغير تحت أي حقل في الفورم، بنفس ستايل باقي فورمز الأدمن
 Widget _h(String t) => Padding(
-  padding: const EdgeInsets.only(top: 3, bottom: 10),
+  padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
   child: Text(
     t,
-    style: TextStyle(fontSize: 12, height: 1.45, color: Colors.grey.shade700),
+    style: TextStyle(fontSize: AppText.sizeXs, height: 1.45, color: kInkSoft),
   ),
 );
 
@@ -89,25 +89,16 @@ class _StoreTypesView extends StatelessWidget {
     final k = s.catCounts['${t['id']}'] ?? 0;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('مسح تصنيف رئيسي "${t['name_ar']}"؟'),
-        content: Text(
+      builder: (ctx) => FormDialog(
+title: 'مسح تصنيف رئيسي "${t['name_ar']}"؟',
+scroll: false,
+cancelLabel: kAuditActionCancel,
+confirmLabel: n == 0 && k == 0 ? kDeleteIt : null,
+child: Text(
           n > 0 || k > 0
               ? 'النوع ده عليه $n متجر و $k تصنيف، فمش هيترضى مسحه. انقلهم لنوع تاني الأول.'
               : kStoreTypeDeleteConfirm,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          if (n == 0 && k == 0)
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(kDeleteIt),
-            ),
-        ],
-      ),
+        )),
     );
     if (ok != true || !context.mounted) return;
     final res = await context.read<StoreTypesCubit>().remove(t);
@@ -148,14 +139,13 @@ class _StoreTypesView extends StatelessWidget {
                     padding: pagePad(context),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Text(
-                          kStoreTypesIntroTip +
-                              'المفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
+                          '$kStoreTypesIntroTipالمفعّل دلوقتي: ${StoreTypesCubit.activeNames(list)}.',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.sizeXs,
                             height: 1.5,
-                            color: Colors.black54,
+                            color: kInkSoft,
                           ),
                         ),
                       ),
@@ -184,8 +174,9 @@ class _StoreTypesView extends StatelessWidget {
                                 value: t['is_active'] == true,
                                 onChanged: (v) async {
                                   final res = await cubit.setActive(t, v);
-                                  if (res.$1.isEmpty || !context.mounted)
+                                  if (res.$1.isEmpty || !context.mounted) {
                                     return;
+                                  }
                                   toast(context, res.$1, error: res.$2);
                                 },
                               ),

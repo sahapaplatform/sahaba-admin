@@ -26,18 +26,18 @@ class _CourierPerformanceView extends StatelessWidget {
   static String _min(dynamic v) => v == null ? '-' : '$v د';
 
   Widget _stat(String label, String value, {Color? color}) => Padding(
-    padding: const EdgeInsets.only(left: 18, top: 6),
+    padding: const EdgeInsets.only(left: AppSpacing.lg, top: AppSpacing.sm),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+          style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkSoft),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: AppText.sizeLg,
             fontWeight: FontWeight.w800,
             color: color,
           ),
@@ -53,7 +53,7 @@ class _CourierPerformanceView extends StatelessWidget {
     final rate = done == 0 ? '-' : '${(delivered * 100 / done).round()}%';
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,17 +61,17 @@ class _CourierPerformanceView extends StatelessWidget {
               '#${k['courier_number']}  ${k['name']}${k['is_active'] == false ? kSuspendedSuffix : ''}',
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 15.5,
+                fontSize: AppText.sizeLg,
               ),
             ),
             Wrap(
               children: [
                 _stat(kAssigned, '${k['assigned']}'),
-                _stat(kDelivered, '$delivered', color: Colors.green.shade700),
+                _stat(kDelivered, '$delivered', color: kSuccessText),
                 _stat(
                   kFailed,
                   '$failed',
-                  color: failed > 0 ? Colors.red.shade700 : null,
+                  color: failed > 0 ? kDanger : null,
                 ),
                 _stat(kCancelled, '${k['cancelled']}'),
                 _stat(kSuccessRate, rate),
@@ -127,10 +127,10 @@ class _CourierPerformanceView extends StatelessWidget {
                   children: [
                     for (final r in rows) _card(r),
                     const Padding(
-                      padding: EdgeInsets.all(8),
+                      padding: EdgeInsets.all(AppSpacing.sm),
                       child: Text(
                         kCourierPerformanceTip,
-                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                        style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
                       ),
                     ),
                   ],

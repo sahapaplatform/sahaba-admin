@@ -91,8 +91,9 @@ class _CouponsView extends StatelessWidget {
   }
 
   Future<void> _del(BuildContext context, Map<String, dynamic> c) async {
-    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: kClear))
+    if (!await confirmDialog(context, 'مسح الكوبون ${c['code']}؟', ok: kClear)) {
       return;
+    }
     if (!context.mounted) return;
     final res = await context.read<CouponsCubit>().remove(c);
     if (context.mounted) toast(context, res.$1, error: res.$2);
@@ -116,7 +117,7 @@ class _CouponsView extends StatelessWidget {
                   value: s.rid,
                   onChanged: cubit.setRestaurant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 IconButton(
                   onPressed: cubit.refresh,
                   icon: const Icon(Icons.refresh),
@@ -160,8 +161,9 @@ class _CouponsView extends StatelessWidget {
                                 phase: _phase(c, now),
                                 onChanged: (v) async {
                                   final res = await cubit.setActive(c, v);
-                                  if (context.mounted)
+                                  if (context.mounted) {
                                     toast(context, res.$1, error: res.$2);
+                                  }
                                 },
                               ),
                               IconButton(
@@ -209,12 +211,13 @@ class _CouponEditor extends StatelessWidget {
     final cubit = context.read<CouponFormCubit>();
     final rs = restaurants;
     return BlocBuilder<CouponFormCubit, CouponFormState>(
-      builder: (context, s) => AlertDialog(
-        title: Text(coupon == null ? kCouponsNew : kCouponsEdit),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: coupon == null ? kCouponsNew : kCouponsEdit,
+width: AppSizes.square,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -238,7 +241,7 @@ class _CouponEditor extends StatelessWidget {
                     labelText: kCouponsCodeHint,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(
@@ -263,7 +266,7 @@ class _CouponEditor extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: kCouponsMaxUses),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: [
                     Expanded(
@@ -287,10 +290,11 @@ class _CouponEditor extends StatelessWidget {
                             const Duration(days: 3650),
                           ),
                         );
-                        if (d != null)
+                        if (d != null) {
                           cubit.setExp(
                             DateTime(d.year, d.month, d.day, 23, 59),
                           );
+                        }
                       },
                       child: const Text(kPickDate),
                     ),
@@ -308,20 +312,7 @@ class _CouponEditor extends StatelessWidget {
                   onChanged: cubit.setActive,
                 ),
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(kSave),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }

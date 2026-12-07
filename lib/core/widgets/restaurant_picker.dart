@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../constants/app_strings.dart';
 import 'store_search.dart';
+import 'feedback.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_colors.dart';
 
 /// اختيار متجر بالبحث: اكتب رقم المتجر (#12) أو جزء من اسمه أو تليفونه.
 class RestaurantPicker extends StatelessWidget {
@@ -22,12 +25,13 @@ class RestaurantPicker extends StatelessWidget {
         var q = '';
         return StatefulBuilder(builder: (ctx, set) {
           final shown = restaurants.where((r) => storeMatches(r, q)).take(50).toList();
-          return AlertDialog(
-            title: const Text(kPickStoreWidgets),
-            content: SizedBox(
-              width: 420,
-              height: 420,
-              child: Column(children: [
+          return FormDialog(
+title: kPickStoreWidgets,
+width: AppSizes.square,
+height: AppSizes.square,
+cancelLabel: kAuditActionCancel,
+onCancel: () => Navigator.pop(ctx),
+child: Column(children: [
                 TextField(
                   autofocus: true,
                   onChanged: (v) => set(() => q = v),
@@ -37,7 +41,7 @@ class RestaurantPicker extends StatelessWidget {
                       isDense: true,
                       border: OutlineInputBorder()),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Expanded(
                   child: ListView(children: [
                     if (allowAll && q.trim().isEmpty)
@@ -53,14 +57,11 @@ class RestaurantPicker extends StatelessWidget {
                           onTap: () => Navigator.pop(ctx, (id: r['id'] as String))),
                     if (shown.isEmpty)
                       const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(kNoStoreFound, style: TextStyle(color: Colors.grey))),
+                          padding: EdgeInsets.all(AppSpacing.lg),
+                          child: Text(kNoStoreFound, style: TextStyle(color: kInkMuted))),
                   ]),
                 ),
-              ]),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(kAuditActionCancel))],
-          );
+              ]));
         });
       },
     );
@@ -72,7 +73,7 @@ class RestaurantPicker extends StatelessWidget {
     final cur = restaurants.where((r) => r['id'] == value);
     final label = cur.isEmpty ? (allowAll ? kAllStores : kPickStore) : storeLabel(cur.first);
     return SizedBox(
-      width: 260,
+      width: AppSizes.picker,
       child: OutlinedButton.icon(
         onPressed: () => _open(context),
         icon: const Icon(Icons.search, size: 18),

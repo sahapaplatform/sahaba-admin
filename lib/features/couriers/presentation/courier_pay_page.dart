@@ -8,7 +8,7 @@ import 'pay_row.dart';
 
 /// شاشة "أجر المندوب": أجر كل طلب من ٤ أجزاء، افتراضي لكل المحافظات + تجاوز لمحافظات معينة.
 /// الأجزاء: سعر كيلو مسافة المندوب ← المتجر، رسم الاستلام، سعر كيلو المتجر ← العميل، رسم التوصيل.
-/// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو courier_pay:<id المحافظة>) + GET admin/governorates.
+/// الداتا: GET/PUT admin/courier-pay (جدول platform_settings، المفتاح courier_pay:default أو `courier_pay:<id المحافظة>`) + GET admin/governorates.
 /// الويدجت بيرسم CourierPayState بس، والنداءات كلها فى CourierPayCubit.
 class CourierPayPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
@@ -90,8 +90,9 @@ class _CourierPayViewState extends State<_CourierPayView> {
         context,
         kGovernoratePayDeleteConfirm,
         ok: kClear,
-      ))
+      )) {
         return;
+      }
     }
     if (!mounted) return;
     final res = await context.read<CourierPayCubit>().remove(d.key);
@@ -103,19 +104,19 @@ class _CourierPayViewState extends State<_CourierPayView> {
     runSpacing: 6,
     children: [
       SizedBox(
-        width: 190,
+        width: AppSizes.colMd,
         child: numField(r.pk, kCourierToStoreKm, tip: kCourierToStoreKmTip),
       ),
       SizedBox(
-        width: 150,
+        width: AppSizes.col,
         child: numField(r.pf, kPickupFee, tip: kPickupFeeTip),
       ),
       SizedBox(
-        width: 190,
+        width: AppSizes.colMd,
         child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip),
       ),
       SizedBox(
-        width: 150,
+        width: AppSizes.col,
         child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip),
       ),
     ],
@@ -131,7 +132,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
     required VoidCallback onSave,
   }) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -145,7 +146,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
+                        fontSize: AppText.sizeLg,
                       ),
                     ),
                     if (help != null) infoTip(help),
@@ -157,15 +158,15 @@ class _CourierPayViewState extends State<_CourierPayView> {
                   onPressed: onRemove,
                   icon: const Icon(
                     Icons.delete_outline,
-                    color: Colors.redAccent,
+                    color: kDanger,
                   ),
                 ),
             ],
           ),
           head,
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           _fields(r),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.icon(
@@ -190,7 +191,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
     return _card(
       kCourierGovernoratePay,
       Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: DropdownButtonFormField<int>(
           initialValue: r.govId,
           isExpanded: true,
@@ -246,7 +247,7 @@ class _CourierPayViewState extends State<_CourierPayView> {
                     ),
                     for (final r in d.rows) _govCard(r, d, s.busy),
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton.icon(

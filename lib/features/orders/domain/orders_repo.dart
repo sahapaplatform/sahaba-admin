@@ -31,8 +31,8 @@ class ApiOrdersRepo implements OrdersRepo {
   }) =>
       Api.i.list('orders', query: {
         'limit': '$limit',
-        if (restaurantId != null) 'restaurant_id': restaurantId,
-        if (status != null) 'status': status,
+        'restaurant_id': ?restaurantId,
+        'status': ?status,
       });
 
   @override

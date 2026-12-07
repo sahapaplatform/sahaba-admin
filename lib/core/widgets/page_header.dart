@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'layout.dart';
+import '../theme/app_spacing.dart';
 
 class PageHeader extends StatelessWidget {
   final String title;
@@ -9,7 +10,7 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = isNarrow(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(n ? 12 : 24, n ? 12 : 20, n ? 12 : 24, 8),
+      padding: EdgeInsets.fromLTRB(n ? AppSpacing.md : AppSpacing.xl, n ? AppSpacing.md : AppSpacing.xl, n ? AppSpacing.md : AppSpacing.xl, AppSpacing.sm),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,

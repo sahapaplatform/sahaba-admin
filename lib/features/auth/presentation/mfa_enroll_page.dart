@@ -57,22 +57,22 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
     final uri = s.uri;
     if (uri == null) {
       return const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        height: AppSizes.media,
+        child: AppSpinner.page(),
       );
     }
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(14),
+        color: kWhite,
+        border: Border.all(color: kLine),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: QrImageView(
         data: uri,
         version: QrVersions.auto,
         size: 200,
-        backgroundColor: Colors.white,
+        backgroundColor: kWhite,
         padding: EdgeInsets.zero,
       ),
     );
@@ -86,88 +86,87 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
             appBar: AppBar(title: const Text(kShellMfa)),
             body: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl, horizontal: AppSpacing.lg),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: (s.onId != null)
                             ? [
                                 const Icon(Icons.verified_user, size: 48),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: AppSpacing.lg),
                                 const Text(kTwoFactorEnabled,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                                const SizedBox(height: 10),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.size2xl)),
+                                const SizedBox(height: AppSpacing.md),
                                 Text(
-                                  kTwoFactorProtected +
-                                      '${s.onName != null && s.onName!.isNotEmpty ? ' (${s.onName!})' : ''}.',
+                                  '$kTwoFactorProtected${s.onName != null && s.onName!.isNotEmpty ? ' (${s.onName!})' : ''}.',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(height: 1.7),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpacing.md),
                                 Text(kTwoFactorReEnrollHint,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(height: 1.7, color: Colors.grey.shade700)),
+                                    style: TextStyle(height: 1.7, color: kInkSoft)),
                                 if (s.err != null) ...[
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: AppSpacing.md),
                                   Text(s.err!,
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.red.shade700, height: 1.6)),
+                                      style: TextStyle(color: kDanger, height: 1.6)),
                                 ],
-                                const SizedBox(height: 24),
+                                const SizedBox(height: AppSpacing.xl),
                                 FilledButton(
                                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                                   onPressed: () => Navigator.pop(context, true),
                                   child: const Text(kOk),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpacing.sm),
                                 TextButton(
                                   onPressed: s.busy ? null : c.disable,
                                   child: const Text(kDisableTwoFactor),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpacing.md),
                               ]
                             : s.done
                                 ? [
                                     const Icon(Icons.check_circle, size: 48),
-                                    const SizedBox(height: 14),
+                                    const SizedBox(height: AppSpacing.lg),
                                     const Text(kTwoFactorActivated,
                                         textAlign: TextAlign.center,
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                                    const SizedBox(height: 10),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.size2xl)),
+                                    const SizedBox(height: AppSpacing.md),
                                     const Text(kTwoFactorFutureHint,
                                         textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: AppSpacing.xl),
                                     FilledButton(
                                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                                       onPressed: () => Navigator.pop(context, true),
                                       child: const Text(kOk),
                                     ),
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: AppSpacing.md),
                                   ]
                                 : [
                                     const Text(kEnrollStep1,
                                         style: TextStyle(fontWeight: FontWeight.bold, height: 1.6)),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: AppSpacing.md),
                                     const Text(kEnrollStep2, style: TextStyle(height: 1.6)),
-                                    const SizedBox(height: 18),
+                                    const SizedBox(height: AppSpacing.lg),
                                     Center(child: _qr(s)),
-                                    const SizedBox(height: 18),
+                                    const SizedBox(height: AppSpacing.lg),
                                     Text(kEnrollManualKey,
                                         textAlign: TextAlign.center,
-                                        style: TextStyle(height: 1.6, color: Colors.grey.shade700)),
-                                    const SizedBox(height: 10),
+                                        style: TextStyle(height: 1.6, color: kInkSoft)),
+                                    const SizedBox(height: AppSpacing.md),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.lg),
                                       decoration: BoxDecoration(
-                                        color: Colors.grey.shade100,
-                                        border: Border.all(color: Colors.grey.shade300),
-                                        borderRadius: BorderRadius.circular(10),
+                                        color: kFill,
+                                        border: Border.all(color: kLine),
+                                        borderRadius: BorderRadius.circular(AppRadius.md),
                                       ),
                                       child: SelectableText(
                                         s.secret ?? (s.busy ? '...' : '—'),
@@ -175,14 +174,14 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(
                                             fontFamily: 'monospace',
-                                            fontSize: 15,
+                                            fontSize: AppText.sizeLg,
                                             letterSpacing: 1.2,
                                             fontWeight: FontWeight.bold),
                                       ),
                                     ),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: AppSpacing.xl),
                                     const Text(kEnrollStep3, style: TextStyle(height: 1.6)),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: AppSpacing.md),
                                     TextField(
                                       controller: _c,
                                       keyboardType: TextInputType.number,
@@ -190,37 +189,34 @@ class _MfaEnrollBodyState extends State<_MfaEnrollBody> {
                                       textAlign: TextAlign.center,
                                       maxLength: 6,
                                       style: const TextStyle(
-                                          fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
+                                          fontSize: AppText.size3xl, letterSpacing: 10, fontWeight: FontWeight.bold),
                                       decoration: const InputDecoration(
                                           hintText: '000000',
                                           counterText: '',
-                                          contentPadding: EdgeInsets.symmetric(vertical: 16),
+                                          contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                                           border: OutlineInputBorder()),
                                       onSubmitted: (_) => _confirm(),
                                     ),
                                     if (s.err != null) ...[
-                                      const SizedBox(height: 10),
+                                      const SizedBox(height: AppSpacing.md),
                                       Text(s.err!,
                                           textAlign: TextAlign.center,
-                                          style: TextStyle(color: Colors.red.shade700, height: 1.6)),
+                                          style: TextStyle(color: kDanger, height: 1.6)),
                                     ],
-                                    const SizedBox(height: 22),
+                                    const SizedBox(height: AppSpacing.xl),
                                     FilledButton(
                                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                                       onPressed: (s.busy || s.secret == null) ? null : _confirm,
                                       child: s.busy
-                                          ? const SizedBox(
-                                              height: 18,
-                                              width: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2))
+                                          ? const AppSpinner(size: AppSizes.spinnerMd)
                                           : const Text(kConfirmAndEnable),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: AppSpacing.sm),
                                     TextButton(
                                       onPressed: s.busy ? null : _cancel,
                                       child: const Text(kAuditActionCancel),
                                     ),
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: AppSpacing.md),
                                   ],
                       ),
                     ),

@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/overview_repo.dart';
 import '../state/overview_cubit.dart';
 
@@ -25,11 +24,11 @@ class _OverviewView extends StatelessWidget {
   const _OverviewView(this.goTo);
 
   Widget _cols(BuildContext context, List<Widget> kids) {
-    if (isNarrow(context) || MediaQuery.of(context).size.width < 900) {
+    if (context.isMobile) {
       return Column(
         children: [
           for (var i = 0; i < kids.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
+            if (i > 0) const SizedBox(height: AppSpacing.lg),
             SizedBox(width: double.infinity, child: kids[i]),
           ],
         ],
@@ -39,7 +38,7 @@ class _OverviewView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < kids.length; i++) ...[
-          if (i > 0) const SizedBox(width: 14),
+          if (i > 0) const SizedBox(width: AppSpacing.lg),
           Expanded(child: kids[i]),
         ],
       ],
@@ -125,11 +124,11 @@ class _OverviewView extends StatelessWidget {
                   }
 
                   return ListView(
-                    padding: pagePad(context, top: 16),
+                    padding: pagePad(context, top: AppSpacing.lg),
                     children: [
-                      Wrap(
-                        spacing: 14,
-                        runSpacing: 14,
+                      ResponsiveGrid(
+                        minItemWidth: 240,
+                        maxColumns: 4,
                         children: [
                           _stat(
                             kOverviewActiveStores,
@@ -163,7 +162,7 @@ class _OverviewView extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.xl),
                       _cols(context, [
                         DSection(
                           kOverviewLatestOrders,
@@ -177,8 +176,12 @@ class _OverviewView extends StatelessWidget {
                                 title: Text(
                                   '#${o['order_number']}  ${o['customer_name'] ?? ''}',
                                 ),
-                                subtitle: Text(
-                                  '${dt(o['created_at'])}  •  ${money(o['total'])}',
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(dt(o['created_at']), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                                    Text(money(o['total']), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                                  ],
                                 ),
                                 trailing: StatusChip('${o['status']}'),
                               ),

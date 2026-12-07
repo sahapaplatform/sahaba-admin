@@ -94,19 +94,21 @@ class _OldAdsPageState extends State<OldAdsPage>
     beforeApi
         .list('restaurants')
         .then((r) {
-          if (mounted)
+          if (mounted) {
             setState(() {
               _stores = r;
             });
+          }
         })
         .catchError((_) {});
     beforeApi
         .list('food-categories')
         .then((r) {
-          if (mounted)
+          if (mounted) {
             setState(() {
               _cats = r;
             });
+          }
         })
         .catchError((_) {});
   }
@@ -196,7 +198,7 @@ class _OldAdsPageState extends State<OldAdsPage>
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                 itemCount: l.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) => _campaignCard(l[i]),
               );
             },
@@ -466,7 +468,7 @@ class _OldAdsPageState extends State<OldAdsPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: rid,
+                initialValue: rid,
                 decoration: const InputDecoration(labelText: kStore),
                 items: _stores
                     .map(
@@ -479,7 +481,7 @@ class _OldAdsPageState extends State<OldAdsPage>
                 onChanged: (v) => setLocal(() => rid = v),
               ),
               DropdownButtonFormField<String>(
-                value: cid,
+                initialValue: cid,
                 decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: [
                   const DropdownMenuItem<String>(
@@ -553,14 +555,15 @@ class _OldAdsPageState extends State<OldAdsPage>
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError)
+        if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
+        }
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: l.length,
-          separatorBuilder: (_, __) => const Divider(height: 1),
+          separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
             final e = l[i];
             return ListTile(
@@ -609,7 +612,7 @@ class _OldAdsPageState extends State<OldAdsPage>
                   ? const Center(child: Text(kNoEntries))
                   : ListView.separated(
                       itemCount: entries.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, i) {
                         final e = entries[i];
                         return ListTile(
@@ -639,8 +642,9 @@ class _OldAdsPageState extends State<OldAdsPage>
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError)
+        if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
+        }
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
           padding: const EdgeInsets.all(16),

@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 
 /// خريطة بدبوس ثابت في النص: المستخدم بيحرّك الخريطة تحت الدبوس
 /// أو بيضغط على مكان عشان الدبوس يروح له. بتنادي [onChanged] بالنقطة الجديدة.
@@ -32,7 +33,7 @@ class MapPinPickerState extends State<MapPinPicker> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: SizedBox(
         height: widget.height,
         child: Stack(alignment: Alignment.center, children: [
@@ -67,7 +68,7 @@ class MapPinPickerState extends State<MapPinPicker> {
           // الدبوس ثابت في النص (طرفه السفلي هو النقطة)
           const IgnorePointer(
               child: Padding(
-                  padding: EdgeInsets.only(bottom: 36),
+                  padding: EdgeInsets.only(bottom: AppSpacing.xxl),
                   child: Icon(Icons.location_on, size: 46, color: kBrand))),
         ]),
       ),

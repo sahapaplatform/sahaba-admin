@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// أكواد المتجر اللي صاحب المتجر بيحتاجها فعلًا في شاشة المتجر:
 /// كود لوحة التاجر (الويب) وكود الاستقبال (تابلت/موبايل المطعم).
@@ -31,7 +32,7 @@ class StoreCodesActions extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(
         children: [
           Expanded(
@@ -41,7 +42,7 @@ class StoreCodesActions extends StatelessWidget {
               onMerchantCode,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(child: btn(Icons.vpn_key, kReceptionCode, onReceptionCode)),
         ],
       ),

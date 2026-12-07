@@ -11,7 +11,7 @@ class PullToRefresh extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
         color: kBrand,
-        backgroundColor: Colors.white,
+        backgroundColor: kWhite,
         onRefresh: onRefresh,
         child: child,
       );

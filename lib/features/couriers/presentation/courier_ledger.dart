@@ -57,23 +57,25 @@ class _LedgerBody extends StatelessWidget {
       () {
         final v = num.tryParse(amt.text.trim());
         if (v == null || v <= 0) return kAmountInvalid;
-        if (needNote && note.text.trim().length < 3)
+        if (needNote && note.text.trim().length < 3) {
           return kCorrectionReasonEmpty;
+        }
         return null;
       },
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: 380,
-            child: Column(
+        builder: (ctx, set) => FormDialog(
+title: title,
+width: AppSizes.panelLg,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kLog,
+child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   hint,
-                  style: TextStyle(color: Colors.grey.shade700, height: 1.5),
+                  style: TextStyle(color: kInkSoft, height: 1.5),
                 ),
                 numField(amt, kAmountEgp),
                 TextField(
@@ -90,19 +92,7 @@ class _LedgerBody extends StatelessWidget {
                     title: const Text(kDeductFromHim),
                   ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(kAuditActionCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(kLog),
-            ),
-          ],
-        ),
+            )),
       ),
     );
     if (ok != true) return;
@@ -119,12 +109,13 @@ class _LedgerBody extends StatelessWidget {
   Widget build(
     BuildContext context,
   ) => BlocBuilder<CourierLedgerCubit, CourierLedgerState>(
-    builder: (context, s) => AlertDialog(
-      title: Text('عهدة ${courier['name']}'),
-      content: SizedBox(
-        width: 640,
-        height: 520,
-        child: Loader<dynamic>(
+    builder: (context, s) => FormDialog(
+title: 'عهدة ${courier['name']}',
+width: AppSizes.canvas,
+height: AppSizes.dialogLg,
+cancelLabel: kClose,
+onCancel: () => Navigator.pop(context),
+child: Loader<dynamic>(
           future: s.future,
           onRetry: context.read<CourierLedgerCubit>().reload,
           builder: (j) {
@@ -137,16 +128,16 @@ class _LedgerBody extends StatelessWidget {
                 BalanceBoxes(bal),
                 if (bal['open_order'] != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
                       kHasOpenOrderTip,
                       style: TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.orange.shade800,
+                        fontSize: AppText.sizeXs,
+                        color: kAmberInk,
                       ),
                     ),
                   ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.md),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -224,8 +215,8 @@ class _LedgerBody extends StatelessWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: a > 0
-                                      ? Colors.orange.shade800
-                                      : Colors.green.shade700,
+                                      ? kAmberInk
+                                      : kSuccessText,
                                 ),
                               ),
                             );
@@ -235,14 +226,6 @@ class _LedgerBody extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(kClose),
-        ),
-      ],
-    ),
+        )),
   );
 }

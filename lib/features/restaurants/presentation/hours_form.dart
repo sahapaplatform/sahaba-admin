@@ -61,12 +61,14 @@ class _HoursDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HoursCubit, HoursState>(
-      builder: (context, s) => AlertDialog(
-        title: Text('ساعات عمل ${r['name']}'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
+      builder: (context, s) => FormDialog(
+title: 'ساعات عمل ${r['name']}',
+width: AppSizes.square,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: s.busy ? null : () => _save(context),
+child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SwitchListTile(
@@ -80,12 +82,12 @@ class _HoursDialog extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       kHoursAfterMidnightTip,
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: AppText.sizeXs, color: kInkMuted),
                     ),
                   ),
                   for (var d = 0; d < 7; d++)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                       child: Row(
                         children: [
                           SizedBox(
@@ -106,7 +108,7 @@ class _HoursDialog extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 kOnLeave,
-                                style: TextStyle(color: Colors.grey),
+                                style: TextStyle(color: kInkMuted),
                               ),
                             )
                           else ...[
@@ -116,7 +118,7 @@ class _HoursDialog extends StatelessWidget {
                                 child: Text('من ${formatClock(s.open[d])}'),
                               ),
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _pickTime(context, d, false),
@@ -137,20 +139,7 @@ class _HoursDialog extends StatelessWidget {
                   ),
                 ],
               ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(kAuditActionCancel),
-          ),
-          FilledButton(
-            onPressed: s.busy ? null : () => _save(context),
-            child: const Text(kSave),
-          ),
-        ],
-      ),
+            )),
     );
   }
 }

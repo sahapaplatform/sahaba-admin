@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'layout.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_colors.dart';
 
 /// ListTile that moves its action buttons under the text on narrow screens.
 class ResTile extends StatelessWidget {
@@ -35,18 +37,18 @@ class ResTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: (contentPadding ?? const EdgeInsets.symmetric(horizontal: 12)).resolve(Directionality.of(context)).add(const EdgeInsets.symmetric(vertical: 6)),
+        padding: (contentPadding ?? const EdgeInsets.symmetric(horizontal: AppSpacing.md)).resolve(Directionality.of(context)).add(const EdgeInsets.symmetric(vertical: AppSpacing.sm)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               DefaultTextStyle.merge(style: Theme.of(context).textTheme.titleMedium, child: title),
               if (subtitle != null)
                 DefaultTextStyle.merge(
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54), child: subtitle!),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kInkSoft), child: subtitle!),
               if (actions.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Wrap(spacing: 2, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
                 ),
             ]),

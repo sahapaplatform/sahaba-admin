@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'common_widgets.dart';
 import 'forms.dart';
 import '../constants/app_strings.dart';
+import '../theme/app_text.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_colors.dart';
 
 /// Shared controls for every admin-styled chip/badge (branch chip, discount badge, ...):
 /// optional custom text (AR/EN), background color + opacity, text color, optional font
@@ -87,9 +90,9 @@ class BadgeStyleControls extends StatelessWidget {
       _hexRe.hasMatch(h.trim()) ? Color(int.parse('FF${h.trim().substring(1)}', radix: 16)) : d;
 
   Widget _label(String t, String help) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+          Flexible(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sizeMd))),
           infoTip(help),
         ]),
       );
@@ -105,7 +108,7 @@ class BadgeStyleControls extends StatelessWidget {
                 c.text = col;
                 onChanged();
               },
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               child: Container(
                 width: 34,
                 height: 34,
@@ -113,18 +116,18 @@ class BadgeStyleControls extends StatelessWidget {
                     color: Color(int.parse('FF${col.substring(1)}', radix: 16)),
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: c.text.toUpperCase() == col ? Colors.black : Colors.black12,
+                        color: c.text.toUpperCase() == col ? kInk : kScrim12,
                         width: c.text.toUpperCase() == col ? 3 : 1)),
               ),
             ),
           SizedBox(
-              width: 150,
+              width: AppSizes.col,
               child: TextField(
                   controller: c,
                   onChanged: (_) => onChanged(),
                   textDirection: TextDirection.ltr,
                   decoration: const InputDecoration(
-                      labelText: kCode, hintText: '#RRGGBB', filled: true, fillColor: Colors.white, border: OutlineInputBorder()))),
+                      labelText: kCode, hintText: '#RRGGBB', filled: true, fillColor: kWhite, border: OutlineInputBorder()))),
           TextButton(
               onPressed: () {
                 c.text = '';
@@ -135,7 +138,7 @@ class BadgeStyleControls extends StatelessWidget {
       );
 
   Widget _textField(TextEditingController c, String label, String? help, String? hint, bool ltr) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: TextField(
           controller: c,
           maxLength: textMaxLength,
@@ -145,10 +148,10 @@ class BadgeStyleControls extends StatelessWidget {
               label: help == null ? null : fieldLabel(label, help),
               labelText: help == null ? label : null,
               hintText: hint,
-              hintStyle: TextStyle(color: Colors.grey.shade400),
+              hintStyle: TextStyle(color: kLine),
               counterText: '',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: kWhite,
               floatingLabelBehavior: FloatingLabelBehavior.always,
               border: const OutlineInputBorder()),
         ),
@@ -162,26 +165,26 @@ class BadgeStyleControls extends StatelessWidget {
     final fw = FontWeight.values.firstWhere((w) => w.value == (fontWeight ?? 800), orElse: () => FontWeight.w800);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: Row(children: [
           if (previewText.trim().isEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black26), borderRadius: BorderRadius.circular(9)),
+                  border: Border.all(color: kScrim26), borderRadius: BorderRadius.circular(AppRadius.sm)),
               child: Text(kBadgeNoTextHidden,
-                  style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                  style: TextStyle(color: kInkSoft, fontWeight: FontWeight.w600, fontSize: AppText.sizeXs)),
             )
           else
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
-              child: Text(previewText, style: TextStyle(color: fg, fontWeight: fw, fontSize: 13.5)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.sm)),
+              child: Text(previewText, style: TextStyle(color: fg, fontWeight: fw, fontSize: AppText.sizeSm)),
             ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
               child: Text(kBadgeLivePreview,
-                  style: TextStyle(fontSize: 13, height: 1.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600))),
+                  style: TextStyle(fontSize: AppText.sizeSm, height: 1.5, color: kInkSoft, fontWeight: FontWeight.w600))),
         ]),
       ),
       if (textAr != null) _textField(textAr!, textArLabel, textArHelp, textArHint, false),
@@ -189,11 +192,11 @@ class BadgeStyleControls extends StatelessWidget {
       if (onFontWeight != null) ...[
         _label(kFontWeightLabel, kFontWeightHint),
         Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
           child: DropdownButtonFormField<int>(
             initialValue: fontWeight ?? 800,
             decoration: const InputDecoration(
-                labelText: kFontWeightLabel, filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+                labelText: kFontWeightLabel, filled: true, fillColor: kWhite, border: OutlineInputBorder()),
             items: const [
               DropdownMenuItem(value: 400, child: Text(kWeight400)),
               DropdownMenuItem(value: 500, child: Text(kWeight500)),
@@ -207,12 +210,12 @@ class BadgeStyleControls extends StatelessWidget {
         ),
       ],
       _label(kTextColor, kColorHint),
-      Padding(padding: const EdgeInsets.only(bottom: 18), child: _swatches(textColor, fgPresets)),
+      Padding(padding: const EdgeInsets.only(bottom: AppSpacing.lg), child: _swatches(textColor, fgPresets)),
       _label(kBackgroundColor, kColorHint),
-      Padding(padding: const EdgeInsets.only(bottom: 18), child: _swatches(bgColor, bgPresets)),
+      Padding(padding: const EdgeInsets.only(bottom: AppSpacing.lg), child: _swatches(bgColor, bgPresets)),
       _label(kBackgroundOpacity, kOpacityHint),
       Padding(
-        padding: const EdgeInsets.only(bottom: 18),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: Row(children: [
           Expanded(
             child: Slider(
@@ -225,7 +228,7 @@ class BadgeStyleControls extends StatelessWidget {
             ),
           ),
           SizedBox(
-              width: 52,
+              width: AppSizes.field,
               child: Text('${bgOpacity.round()}%', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
         ]),
       ),

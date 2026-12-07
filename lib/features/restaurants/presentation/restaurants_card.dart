@@ -7,7 +7,7 @@ extension on _RestaurantsPageState {
     Map<String, dynamic>? s,
     bool expired,
     String statusText,
-    MaterialColor statusColor,
+    Color statusColor,
   ) {
     final custOpen = r['customer_open'] == true;
     final typeName = d.typeNameOf(r);
@@ -17,11 +17,11 @@ extension on _RestaurantsPageState {
         : '${s['plan_name_snapshot']}  •  ${expired ? kEnded : kEnds} ${dOnly(s['ends_at'])}';
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: InkWell(
         onTap: () => _details(d, r),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -34,19 +34,19 @@ extension on _RestaurantsPageState {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: AppText.sizeXl,
                         fontWeight: FontWeight.w700,
                         height: 1.35,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   _pill(statusText, statusColor),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_left, color: Colors.grey),
+                  const SizedBox(width: AppSpacing.xs),
+                  const Icon(Icons.chevron_left, color: kInkMuted),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               // سطر واحد مجمع: التصنيف الرئيسي + تنبيه لو ناقص + المكان. التليفون والتصنيفات
               // الفرعية اتشالوا من الكارت (موجودين في صفحة التفاصيل) عشان القايمة تبقى خفيفة.
               _info(
@@ -57,13 +57,13 @@ extension on _RestaurantsPageState {
                   if (place.isNotEmpty) place,
                 ].join('  •  '),
                 color: (typeName == null || d.catsOf(r).isEmpty)
-                    ? Colors.orange.shade800
+                    ? kAmberInk
                     : null,
               ),
               _info(
                 Icons.workspace_premium_outlined,
                 subText,
-                color: expired ? Colors.red.shade800 : null,
+                color: expired ? kDangerDeep : null,
               ),
               if (r['is_partner'] == true || r['delivery_by'] == 'sahaba')
                 _info(
@@ -78,7 +78,7 @@ extension on _RestaurantsPageState {
                 _info(
                   Icons.visibility_off_outlined,
                   kClosedForCustomer,
-                  color: Colors.red.shade800,
+                  color: kDangerDeep,
                 ),
             ],
           ),
@@ -91,18 +91,18 @@ extension on _RestaurantsPageState {
     final w = d.warnings(r);
     if (w.isEmpty) return const SizedBox();
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
         children: [
           for (final t in w)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
                 color: kAmberSoft,
                 border: Border.all(color: kAmber),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -112,11 +112,11 @@ extension on _RestaurantsPageState {
                     size: 15,
                     color: kAmberInk,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.xs),
                   Text(
                     t,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppText.sizeXs,
                       fontWeight: FontWeight.w700,
                       color: kAmberDeep,
                     ),
@@ -129,18 +129,18 @@ extension on _RestaurantsPageState {
     );
   }
 
-  Widget _pill(String t, MaterialColor c) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+  Widget _pill(String t, Color c) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
     decoration: BoxDecoration(
       color: c.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
     ),
     child: Text(
       t,
       style: TextStyle(
-        color: c.shade800,
+        color: Color.alphaBlend(kInk.withValues(alpha: 0.25), c),
         fontWeight: FontWeight.w700,
-        fontSize: 12,
+        fontSize: AppText.sizeXs,
         height: 1.4,
       ),
     ),
@@ -148,20 +148,20 @@ extension on _RestaurantsPageState {
 
   Widget _info(IconData i, String t, {bool ltr = false, Color? color}) =>
       Padding(
-        padding: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Row(
           children: [
-            Icon(i, size: 16, color: color ?? Colors.grey.shade600),
-            const SizedBox(width: 8),
+            Icon(i, size: 16, color: color ?? kInkMuted),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 t,
                 textDirection: ltr ? TextDirection.ltr : null,
                 textAlign: ltr ? TextAlign.right : null,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppText.sizeSm,
                   height: 1.5,
-                  color: color ?? Colors.grey.shade800,
+                  color: color ?? kInk,
                 ),
               ),
             ),

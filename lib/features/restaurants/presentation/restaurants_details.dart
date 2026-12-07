@@ -16,7 +16,7 @@ extension on _RestaurantsPageState {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: kWhite,
       useSafeArea: true,
       showDragHandle: true,
       constraints: const BoxConstraints(maxWidth: 640),
@@ -30,7 +30,7 @@ extension on _RestaurantsPageState {
             return SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: Text(label, style: const TextStyle(fontSize: 14.5)),
+              title: Text(label, style: const TextStyle(fontSize: AppText.sizeMd)),
               value: v,
               onChanged: (nv) async {
                 try {
@@ -55,26 +55,19 @@ extension on _RestaurantsPageState {
             );
             final v = await showDialog<String>(
               context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text(kAdPriceCustom),
-                content: TextField(
+              builder: (ctx) => FormDialog(
+title: kAdPriceCustom,
+cancelLabel: kAuditActionCancel,
+onCancel: () => Navigator.pop(ctx),
+confirmLabel: kSave,
+onConfirm: () => Navigator.pop(ctx, ctl.text.trim()),
+child: TextField(
                   controller: ctl,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: kDailyPriceLabel,
                   ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text(kAuditActionCancel),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
-                    child: const Text(kSave),
-                  ),
-                ],
-              ),
+                )),
             );
             if (v == null) return;
             try {
@@ -91,11 +84,11 @@ extension on _RestaurantsPageState {
 
           Widget card(String title, List<Widget> kids) => Container(
             width: double.infinity,
-            margin: const EdgeInsets.only(top: 14),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            margin: const EdgeInsets.only(top: AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
             decoration: BoxDecoration(
               color: kFillSoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: kBorderSoft),
             ),
             child: Column(
@@ -105,20 +98,20 @@ extension on _RestaurantsPageState {
                   title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                    fontSize: AppText.sizeLg,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.sm),
                 ...kids,
               ],
             ),
           );
           Widget row2(Widget a, Widget? b) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: Row(
               children: [
                 Expanded(child: a),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(child: b ?? const SizedBox()),
               ],
             ),
@@ -144,16 +137,16 @@ extension on _RestaurantsPageState {
               : r['is_accepting_orders'] != true
               ? kClosedForOrders
               : kOn;
-          final MaterialColor statusColor = archived || r['is_active'] != true
-              ? Colors.red
+          final Color statusColor = archived || r['is_active'] != true
+              ? kDanger
               : r['is_published'] != true
-              ? Colors.orange
+              ? kWarn
               : r['is_accepting_orders'] != true
-              ? Colors.amber
-              : Colors.green;
+              ? kAmber
+              : kSuccess;
           final place = d.place(r);
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.xxl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -164,31 +157,31 @@ extension on _RestaurantsPageState {
                       child: Text(
                         '${r['name']}',
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: AppText.size2xl,
                           fontWeight: FontWeight.w800,
                           height: 1.35,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.sm),
                     _pill(statusText, statusColor),
                   ],
                 ),
                 if (!archived && d.warnings(r).isNotEmpty)
                   Container(
                     width: double.infinity,
-                    margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(top: AppSpacing.md),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
                       color: kAmberSoft,
                       border: Border.all(color: kAmber),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _warnChips(d, r),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           [
                             if (r['lat'] == null || r['lng'] == null)
@@ -197,7 +190,7 @@ extension on _RestaurantsPageState {
                               kNoItemsSuffix,
                           ].join(' '),
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: AppText.sizeSm,
                             height: 1.5,
                             color: kAmberDeep,
                           ),
@@ -219,7 +212,7 @@ extension on _RestaurantsPageState {
                     s == null
                         ? kOverviewNoSubscription
                         : '${s['plan_name_snapshot']}  •  ${expired ? kEnded : kEnds} ${dOnly(s['ends_at'])}',
-                    color: expired ? Colors.red.shade800 : null,
+                    color: expired ? kDangerDeep : null,
                   ),
                   _info(Icons.local_offer_outlined, _badgeStatus(r)),
                   if (numOf(r['min_order']) > 0)
@@ -231,8 +224,8 @@ extension on _RestaurantsPageState {
                     Icons.storefront_outlined,
                     _custStatus(r),
                     color: r['customer_open'] == true
-                        ? Colors.green.shade800
-                        : Colors.red.shade800,
+                        ? kSuccessDeep
+                        : kDangerDeep,
                   ),
                 ]),
                 card(kStoreData, [
@@ -249,7 +242,7 @@ extension on _RestaurantsPageState {
                       ? _info(
                           Icons.location_off_outlined,
                           kNoMapPinHidden,
-                          color: Colors.orange.shade800,
+                          color: kAmberInk,
                         )
                       : _info(
                           Icons.place_outlined,
@@ -265,7 +258,7 @@ extension on _RestaurantsPageState {
                     color:
                         (r['delivery_fee_resolved'] == null ||
                             r['gov_unresolved'] == true)
-                        ? Colors.red.shade800
+                        ? kDangerDeep
                         : null,
                   ),
                   _info(
@@ -294,7 +287,7 @@ extension on _RestaurantsPageState {
                       ? _info(
                           Icons.fastfood_outlined,
                           kNoCategoryPick,
-                          color: Colors.orange.shade800,
+                          color: kAmberInk,
                         )
                       : _info(
                           Icons.fastfood_outlined,
@@ -306,23 +299,23 @@ extension on _RestaurantsPageState {
                   sw(kPayCard, 'accepts_card', dflt: true),
                   sw(kPayWallet, 'accepts_wallet', dflt: true),
                   const Padding(
-                    padding: EdgeInsets.only(top: 4),
+                    padding: EdgeInsets.only(top: AppSpacing.xs),
                     child: Text(
                       kPaymentMethodsTip,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppText.sizeXs,
                         height: 1.5,
-                        color: Colors.black54,
+                        color: kInkSoft,
                       ),
                     ),
                   ),
                 ]),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
                 const Text(
                   kActions,
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sizeLg),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.md),
                 row2(
                   btn(Icons.edit, kEdit, () => then(() => _edit(r))),
                   btn(
@@ -361,9 +354,9 @@ extension on _RestaurantsPageState {
                       : null,
                 ),
                 if (!archived) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.md),
                   const Divider(),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.md),
                   row2(
                     btn(
                       Icons.archive_outlined,
@@ -374,7 +367,7 @@ extension on _RestaurantsPageState {
                       Icons.delete_outline,
                       kDeletePermanently,
                       () => then(() => _hardDelete(r)),
-                      color: Colors.red.shade700,
+                      color: kDanger,
                     ),
                   ),
                 ],

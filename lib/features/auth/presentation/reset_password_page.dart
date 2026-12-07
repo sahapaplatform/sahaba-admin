@@ -72,29 +72,29 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
         builder: (context, s) => Scaffold(
           body: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 380),
                 child: Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(28),
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
                     child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Icon(Icons.lock_reset, size: 44, color: kBrand),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.sm),
                           const Text(kResetPasswordTitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 8),
+                              style: TextStyle(fontSize: AppText.size2xl, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: AppSpacing.sm),
                           if (s.needsCode) ...[
                             const Text(kVerifyStep,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
+                                style: TextStyle(fontSize: AppText.sizeXl, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: AppSpacing.sm),
                             const Text(kResetMfaWhy, textAlign: TextAlign.center),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: AppSpacing.lg),
                             TextField(
                               controller: _code,
                               keyboardType: TextInputType.number,
@@ -103,32 +103,31 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
                               autofocus: true,
                               maxLength: 6,
                               style: const TextStyle(
-                                  fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.bold),
+                                  fontSize: AppText.size3xl, letterSpacing: 8, fontWeight: FontWeight.bold),
                               decoration: const InputDecoration(
                                 hintText: '000000',
                                 counterText: '',
-                                contentPadding: EdgeInsets.symmetric(vertical: 14),
+                                contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                                 border: OutlineInputBorder(),
                               ),
                               onSubmitted: (_) => _verify(),
                             ),
                             if (s.err != null) ...[
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpacing.xs),
                               Text(s.err!,
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.red.shade700)),
+                                  style: TextStyle(color: kDanger)),
                             ],
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpacing.lg),
                             FilledButton(
                               onPressed: s.busy ? null : _verify,
                               child: s.busy
-                                  ? const SizedBox(
-                                      height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  ? const AppSpinner(size: AppSizes.spinnerMd)
                                   : const Text(kConfirm),
                             ),
                           ] else ...[
                             const Text(kNewPasswordHint, textAlign: TextAlign.center),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: AppSpacing.xl),
                             TextField(
                               controller: _p1,
                               obscureText: true,
@@ -136,7 +135,7 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
                               decoration: const InputDecoration(
                                   labelText: kNewPassword, border: OutlineInputBorder()),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpacing.md),
                             TextField(
                               controller: _p2,
                               obscureText: true,
@@ -146,16 +145,15 @@ class _ResetPasswordBodyState extends State<_ResetPasswordBody> {
                                   labelText: kConfirmPassword, border: OutlineInputBorder()),
                             ),
                             if (s.err != null) ...[
-                              const SizedBox(height: 12),
-                              Text(s.err!, style: TextStyle(color: Colors.red.shade700)),
-                              if (s.linkDead) const Text(kResetLinkInvalidHint, style: TextStyle(fontSize: 12)),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(s.err!, style: TextStyle(color: kDanger)),
+                              if (s.linkDead) const Text(kResetLinkInvalidHint, style: TextStyle(fontSize: AppText.sizeXs)),
                             ],
-                            const SizedBox(height: 20),
+                            const SizedBox(height: AppSpacing.xl),
                             FilledButton(
                               onPressed: s.busy ? null : _go,
                               child: s.busy
-                                  ? const SizedBox(
-                                      height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  ? const AppSpinner(size: AppSizes.spinnerMd)
                                   : const Text(kSavePassword),
                             ),
                           ],

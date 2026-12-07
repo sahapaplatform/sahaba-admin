@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// عدّاد صغير جنب بند فى القايمة الجانبية. صفر = مفيش حاجة تتعرض.
 class NavBadge extends StatelessWidget {
@@ -10,17 +13,17 @@ class NavBadge extends StatelessWidget {
     if (count <= 0) return const SizedBox.shrink();
     return Container(
       constraints: const BoxConstraints(minWidth: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: Colors.red.shade600,
-        borderRadius: BorderRadius.circular(20),
+        color: kDanger,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
         textAlign: TextAlign.center,
         style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11,
+          color: kWhite,
+          fontSize: AppText.sizeXxs,
           fontWeight: FontWeight.w800,
           height: 1.3,
         ),

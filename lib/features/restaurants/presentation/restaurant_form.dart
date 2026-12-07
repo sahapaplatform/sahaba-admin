@@ -2,7 +2,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
-import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/map_pin_picker.dart';
 import '../domain/restaurants_data.dart';
 import '../state/restaurant_form_cubit.dart';
@@ -116,7 +115,7 @@ class _FormBodyState extends State<_FormBody> {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
         valueListenable: _tick,
-        builder: (context, _, __) => BlocBuilder<RestaurantFormCubit, RestaurantFormState>(
+        builder: (context, _, _) => BlocBuilder<RestaurantFormCubit, RestaurantFormState>(
           builder: (context, s) => _dialog(context, s),
         ),
       );
@@ -125,18 +124,18 @@ class _FormBodyState extends State<_FormBody> {
     final c = context.read<RestaurantFormCubit>();
     final isNew = widget.r == null;
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xl),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.sm, AppSpacing.md),
             child: Row(children: [
               Expanded(
                   child: Text(isNew ? kStoreNew : kStoreEdit,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                      style: const TextStyle(fontSize: AppText.size2xl, fontWeight: FontWeight.w800))),
               IconButton(
                   onPressed: s.busy ? null : () => Navigator.pop(context, false),
                   icon: const Icon(Icons.close),
@@ -144,17 +143,17 @@ class _FormBodyState extends State<_FormBody> {
             ]),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.md),
             child: Align(
               alignment: Alignment.centerRight,
               child: Text(kRequiredFieldsTip,
-                  style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                  style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
             ),
           ),
           const Divider(height: 1),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Section(kBasicsSection, Icons.storefront_outlined, [
                   _f(kStoreNameLabel, _name, kStoreNameTip),
@@ -175,21 +174,21 @@ class _FormBodyState extends State<_FormBody> {
                     onChanged: s.busy ? null : (v) => c.setStoreType(v),
                   ),
                   _h(kStoreTypeTip),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                   _sub(kCategories),
                   if (s.cats.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Text(kStoreNoSubCategories, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
+                      child: Text(kStoreNoSubCategories, style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                     )
                   else if (s.visCats.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Text(kNoSubCategoriesForType, style: TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black54)),
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
+                      child: Text(kNoSubCategoriesForType, style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                     )
                   else
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -209,18 +208,18 @@ class _FormBodyState extends State<_FormBody> {
                   _f(kArea, _area, kStoreAreaTip, hint: kExampleSmouha, maxLength: 80),
                   _f(kAddressDetails, _addr, kStoreAddressTip),
                   const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
+                    padding: EdgeInsets.only(bottom: AppSpacing.md),
                     child: Text(kStoreAddressNote,
-                        style: TextStyle(fontSize: 12.5, height: 1.5, color: kAmberInk, fontWeight: FontWeight.w600)),
+                        style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kAmberInk, fontWeight: FontWeight.w600)),
                   ),
                 ], step: 4, hint: kStoreAddressLabel, open: s.isOpen(kStoreLocation, collapsed: !isNew), onToggle: () => c.toggleSection(kStoreLocation, collapsed: !isNew)),
                 _Section(kImages, Icons.image_outlined, [
                   _label(kLogoLabel, kLogoImageTip),
                   ImageField(controller: _logo, restaurantId: widget.r?['id'] as String?, kind: 'logo', pending: _logoPend, label: kLogo),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpacing.lg),
                   _label(kCoverImage, kCoverImageTip),
                   ImageField(controller: _cover, restaurantId: widget.r?['id'] as String?, kind: 'cover', pending: _coverPend, label: kCover),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.md),
                 ], step: 5, hint: kStoreImagesTip, open: s.isOpen(kImages, collapsed: !isNew), onToggle: () => c.toggleSection(kImages, collapsed: !isNew)),
                 _Section(kOnStoreCard, Icons.local_offer_outlined, [
                   _sub(kBadge),
@@ -240,7 +239,7 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   _dt(kPlanBadgeStart, s.planStart, kPlanBadgeStartsTip, c.setPlanStart),
                   _dt(kPlanBadgeEnd, s.planEnd, kPlanBadgeEndsTip, c.setPlanEnd),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _badgePreview(s),
                   _dt(kBadgeStart, s.badgeStart, kBadgeStartsTip, c.setBadgeStart),
                   _dt(kBadgeEnd, s.badgeEnd, kBadgeEndsTip, c.setBadgeEnd),
@@ -288,14 +287,14 @@ class _FormBodyState extends State<_FormBody> {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
             child: Row(children: [
               Expanded(
                   child: FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                       onPressed: s.busy ? null : _save,
                       child: Text(s.busy ? kSavingNow : kSave))),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
                   onPressed: s.busy ? null : () => Navigator.pop(context, false),

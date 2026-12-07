@@ -3,7 +3,7 @@ import '../../../core/core.dart';
 /// طلبات الإعلانات اللى المتاجر بعتتها ومستنية قرار من الأدمن.
 /// المصدر: GET admin/ads/campaigns?status=pending ({campaigns:[...]}).
 /// الموافقة بتمشى على مسار التحصيل الموجود (POST admin/ads/fund)، والرفض
-/// على POST admin/ads/campaigns/<id>/reject — لو الـroute لسه مش منشور
+/// على `POST admin/ads/campaigns/<id>/reject` — لو الـroute لسه مش منشور
 /// السيرفر بيرجّع خطأ والشاشة بتعرضه زى ما هو، من غير ما تفترض إن الطلب اترفض.
 abstract class AdsRequestsRepo {
   Future<List<Map<String, dynamic>>> pending();

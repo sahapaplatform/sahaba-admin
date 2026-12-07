@@ -14,6 +14,22 @@ const kInk = Color(0xFF323232);
 const kWhite = Color(0xFFFFFFFF);
 const kOverlay = Color(0xF0333333);
 
+// سلّم الرمادى (النصوص الثانوية والحدود والأسطح) — بديل Colors.grey وshades بتاعتها
+const kInkSoft = Color(0xFF6B6B6B);
+const kInkMuted = Color(0xFF8A8A8A);
+const kInkFaint = Color(0xFFAEAEAE);
+const kLine = Color(0xFFE0E0E0);
+const kFill = Color(0xFFF5F5F5);
+const kSuccessText = Color(0xFF2B8A3E);
+const kOrangeDeep = Color(0xFFC2410C);
+const kSlate = Color(0xFF546E7A);
+const kVioletDeep = Color(0xFF6D28D9);
+const kAmberLine = Color(0xFFFCD34D);
+// أسود بشفافية (ظلال وحدود خفيفة) — بديل Colors.black12/26/38
+const kScrim12 = Color(0x1F000000);
+const kScrim26 = Color(0x42000000);
+const kScrim38 = Color(0x61000000);
+
 // ألوان الحالات (المصدر الوحيد: خريطة statusColor تحت بتقرأ من هنا)
 const kInfoBlue = Color(0xFF1971C2);
 const kPurple = Color(0xFF7048E8);

@@ -80,8 +80,8 @@ class HelpText extends StatelessWidget {
   const HelpText(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 6),
-        child: Text(text, style: const TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
+        padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
+        child: Text(text, style: const TextStyle(color: kInkSoft, fontSize: AppText.sizeXs, height: 1.5)),
       );
 }
 
@@ -92,9 +92,9 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, this.help, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.only(top: AppSpacing.lg),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: kBrand, fontSize: 15)),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: kBrand, fontSize: AppText.sizeLg)),
           HelpText(help),
           const Divider(height: 8),
         ]),

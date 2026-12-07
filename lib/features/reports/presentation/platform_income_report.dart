@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../billing/presentation/billing_page.dart' show kMonthsAr;
 
 /// تقرير «دخل المنصة»: كروت الشهر الحالى واللى قبله، وتحته كل شهر بسطوره
@@ -23,7 +22,7 @@ class PlatformIncomeReport extends StatelessWidget {
 
   Widget _row(String title, String value, {Color? color, bool bold = false}) =>
       Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.xs),
         child: Row(
           children: [
             Expanded(
@@ -35,8 +34,7 @@ class PlatformIncomeReport extends StatelessWidget {
               ),
             ),
             Text(
-              value,
-              style: TextStyle(
+              value,              style: TextStyle(
                 fontWeight: bold ? FontWeight.w800 : FontWeight.bold,
                 color: color,
               ),
@@ -62,10 +60,7 @@ class PlatformIncomeReport extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (cur != null)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+          ResponsiveGrid(minItemWidth: 240, maxColumns: 4, children: [
               StatCard(
                 label:
                     'دخل ${kMonthsAr[DateTime.parse('${cur['month']}').month - 1]}',
@@ -88,8 +83,7 @@ class PlatformIncomeReport extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 tip: kReportDeliveredOrdersDesc,
               ),
-            ],
-          ),
+            ],          ),
         const SizedBox(height: 8),
         for (final m in ms)
           // على الديسكتوب الكارت كان بيفرد الليبل يمين والرقم شمال وبينهم مسافة كبيرة
@@ -182,8 +176,7 @@ class PlatformIncomeReport extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
+            ),          ),
       ],
     );
   }

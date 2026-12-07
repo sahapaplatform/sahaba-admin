@@ -153,8 +153,9 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
   /// الفلترة اللى كانت فى build الشاشة: نفس الترتيب ونفس شروط الاشتراك.
   RestaurantsView view() {
     final d = state.data;
-    if (d == null)
+    if (d == null) {
       return const RestaurantsView(rows: [], total: 0, archivedCount: 0);
+    }
     var rows = d.restaurants
         .where(
           (r) => state.showArchived
@@ -167,8 +168,9 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
           .where((r) => '${r['store_type_id'] ?? ''}' == state.typeFilter)
           .toList();
     }
-    if (state.q.trim().isNotEmpty)
+    if (state.q.trim().isNotEmpty) {
       rows = rows.where((r) => storeMatches(r, state.q)).toList();
+    }
     if (state.status != 'all') {
       rows = rows.where((r) {
         final sub = d.subOf(r['id'] as String);

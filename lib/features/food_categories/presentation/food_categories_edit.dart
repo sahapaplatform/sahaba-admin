@@ -52,6 +52,7 @@ extension on _FoodCategoriesPageState {
       final r = await FilePicker.pickFiles(type: FileType.image);
       if (r.isEmpty) return;
       final bytes = await r.first.readAsBytes();
+      if (!mounted) return;
       if (bytes.length > 20 * 1024 * 1024) {
         toast(context, kImageTooLarge, error: true);
         return;
@@ -60,16 +61,18 @@ extension on _FoodCategoriesPageState {
       try {
         // ضغط في المتصفح قبل الرفع: أقصى مقاس 512px وجودة ~85% زي ما المستخدم طلب
         final prepared = await prepareImage(bytes, maxDim: 512);
+        if (!mounted) return;
         if (prepared == null) {
           toast(context, kNotAnImage, error: true);
           return;
         }
         imageUrl = await _cubit.uploadImage(prepared.ext, prepared.bytes);
+        if (!mounted) return;
         toast(context, 'اترفعت: ${prepared.summary}');
       } catch (e) {
-        toast(context, errText(e), error: true);
+        if (mounted) toast(context, errText(e), error: true);
       } finally {
-        set(() => uploading = false);
+        if (mounted) set(() => uploading = false);
       }
     }
 
@@ -97,25 +100,27 @@ extension on _FoodCategoriesPageState {
                 if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
               ]);
           final hasImg = imageUrl.startsWith('http');
-          return AlertDialog(
-            title: Text(isNew ? kCategoryNew : kCategoryEdit),
-            content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          return FormDialog(
+title: isNew ? kCategoryNew : kCategoryEdit,
+width: AppSizes.dialog,
+scroll: true,
+cancelLabel: kAuditActionCancel,
+confirmLabel: kSave,
+onConfirm: uploading ? null : () => Navigator.pop(ctx, true),
+child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Center(
                     child: Column(children: [
                       uploading
-                          ? const SizedBox(width: 72, height: 72, child: Center(child: CircularProgressIndicator()))
+                          ? const SizedBox(width: 72, height: 72, child: AppSpinner.page())
                           : hasImg
                               ? ClipOval(
                                   child: Image.network(imageUrl, width: 72, height: 72, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 40)),
+                                      errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 40)),
                                 )
                               : _avatar(
                                   {'name_ar': nameAr.text, 'name_en': nameEn.text, 'label': label.text, 'color': color.text},
                                   r: 36),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       Wrap(spacing: 8, children: [
                         OutlinedButton.icon(
                           onPressed: uploading ? null : () => pick(set),
@@ -175,7 +180,7 @@ extension on _FoodCategoriesPageState {
                   _FoodCategoriesPageState._h(kCategoryColorTip),
                   numField(sort, kSortOrder),
                   _FoodCategoriesPageState._h(kCategoriesSortTip),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   when(kStarts, starts, (v) => starts = v),
                   when(kEnds, ends, (v) => ends = v),
                   _FoodCategoriesPageState._h(kCategoryScheduleTip),
@@ -185,14 +190,7 @@ extension on _FoodCategoriesPageState {
                       value: active,
                       onChanged: (v) => set(() => active = v)),
                   _FoodCategoriesPageState._h(kCategoryEnabledTip),
-                ]),
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-              FilledButton(onPressed: uploading ? null : () => Navigator.pop(ctx, true), child: const Text(kSave)),
-            ],
-          );
+                ]));
         },
       ),
     );

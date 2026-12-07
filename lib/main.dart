@@ -1,5 +1,4 @@
-// ignore: deprecated_member_use
-import 'dart:html' as html;
+import 'core/platform/browser.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'core/config/config.dart';
@@ -19,10 +18,8 @@ bool _handOffRecoveryToken() {
       '&type=recovery&redirect_to=${Uri.encodeComponent('https://sahaba-admin-app.web.app/')}';
   // Strip the token from the address bar and from this history entry before
   // leaving, so it is not left behind in a back-button entry.
-  // ignore: deprecated_member_use
-  html.window.history.replaceState(null, '', '/');
-  // ignore: deprecated_member_use
-  html.window.location.replace(verify);
+  Browser.replacePath('/');
+  Browser.replaceLocation(verify);
   return true;
 }
 
@@ -34,8 +31,7 @@ Map<String, String>? _recoveryFromUrl() {
     if (frag.isEmpty) return null;
     final q = Uri.splitQueryString(frag);
     if (q['type'] == 'recovery' && (q['access_token'] ?? '').isNotEmpty) {
-      // ignore: deprecated_member_use
-      html.window.history.replaceState(null, '', '/');
+      Browser.replacePath('/');
       return q;
     }
   } catch (_) {}
@@ -51,8 +47,7 @@ String? _linkErrorFromUrl() {
     if (frag.isEmpty) return null;
     final q = Uri.splitQueryString(frag);
     if ((q['error_code'] ?? '').isNotEmpty || (q['error_description'] ?? '').isNotEmpty) {
-      // ignore: deprecated_member_use
-      html.window.history.replaceState(null, '', '/');
+      Browser.replacePath('/');
       return kExpiredLinkHint;
     }
   } catch (_) {}
@@ -64,14 +59,12 @@ String? _linkErrorFromUrl() {
 /// startup code above would never see the token. Reload on such a change and
 /// let the normal startup path handle it.
 void _reloadOnIncomingRecoveryFragment() {
-  // ignore: deprecated_member_use
-  html.window.onHashChange.listen((_) {
+  Browser.onHashChange(() {
     final q = Uri.splitQueryString(Uri.base.fragment);
     final isToken = (q['t'] ?? '').isNotEmpty;
     final isSession = q['type'] == 'recovery' && (q['access_token'] ?? '').isNotEmpty;
     if (!isToken && !isSession) return;
-    // ignore: deprecated_member_use
-    html.window.location.reload();
+    Browser.reload();
   });
 }
 
@@ -80,16 +73,12 @@ Future<void> main() async {
   // The refresh token is mirrored into localStorage so a second tab sees the
   // token the first one rotated in, and the refresh lock is shared the same
   // way. Without this a reload in one tab can end the session in the other.
-  // ignore: deprecated_member_use
-  Api.crossTabRead = (key) => html.window.localStorage[key];
+  Api.crossTabRead = Browser.readLocal;
   Api.crossTabWrite = (key, value) async {
-    // ignore: deprecated_member_use
     if (value == null) {
-      // ignore: deprecated_member_use
-      html.window.localStorage.remove(key);
+      Browser.removeLocal(key);
     } else {
-      // ignore: deprecated_member_use
-      html.window.localStorage[key] = value;
+      Browser.writeLocal(key, value);
     }
   };
   if (_handOffRecoveryToken()) return;
