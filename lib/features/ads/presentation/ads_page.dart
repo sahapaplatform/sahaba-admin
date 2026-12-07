@@ -122,6 +122,11 @@ class _AdsViewState extends State<_AdsView>
                 ),
               ),
               const SizedBox(width: 8),
+              SearchBox(
+                hint: kAdsCampaignSearchHint,
+                onChanged: cubit.setQuery,
+              ),
+              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => _newCampaign(),
                 icon: const Icon(Icons.add),
@@ -148,11 +153,16 @@ class _AdsViewState extends State<_AdsView>
                   ),
                 );
               }
+              // البحث بيطابق اسم المتجر ورقمه وتليفون صاحبه
+              final shown = filterRowsByStore(l, s.query, s.stores);
+              if (shown.isEmpty) {
+                return Center(child: Text(kAdsCampaignNoMatch));
+              }
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                itemCount: l.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, i) => _campaignCard(l[i]),
+                itemCount: shown.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) => _campaignCard(shown[i]),
               );
             },
           ),
