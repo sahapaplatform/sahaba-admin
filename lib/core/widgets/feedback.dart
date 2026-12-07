@@ -82,7 +82,7 @@ class FormDialog extends StatelessWidget {
     required this.child,
     this.width,
     this.height,
-    this.scroll = true,
+    this.scroll = false, // الافتراضي: المحتوى زى ما هو. اللف بيطلب صريح.
     this.cancelLabel = kAuditActionCancel,
     this.onCancel,
     this.confirmLabel,
