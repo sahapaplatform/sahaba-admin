@@ -14,6 +14,7 @@ class AdsState extends Equatable {
     this.categories = const [],
     this.busy = false,
     this.statusFilter,
+    this.query = '',
   });
 
   final Future<List<Map<String, dynamic>>>? campaigns;
@@ -28,6 +29,9 @@ class AdsState extends Equatable {
   /// فلتر حالة الحملات فى التبويب: null = الكل.
   final String? statusFilter;
 
+  /// نص البحث فوق قايمة الحملات: اسم المتجر أو رقمه أو تليفون صاحبه.
+  final String query;
+
   AdsState copyWith({
     Future<List<Map<String, dynamic>>>? campaigns,
     Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger,
@@ -36,6 +40,7 @@ class AdsState extends Equatable {
     List<Map<String, dynamic>>? categories,
     bool? busy,
     String? statusFilter,
+    String? query,
     bool clearFilter = false,
   }) => AdsState(
     campaigns: campaigns ?? this.campaigns,
@@ -45,6 +50,7 @@ class AdsState extends Equatable {
     categories: categories ?? this.categories,
     busy: busy ?? this.busy,
     statusFilter: clearFilter ? null : (statusFilter ?? this.statusFilter),
+    query: query ?? this.query,
   );
 
   @override
@@ -56,6 +62,7 @@ class AdsState extends Equatable {
     categories,
     busy,
     statusFilter,
+    query,
   ];
 }
 
@@ -89,6 +96,10 @@ class AdsCubit extends Cubit<AdsState> {
       campaigns: _repo.campaigns(status: status),
     ),
   );
+
+  /// نص البحث فوق قايمة الحملات. الفلترة بتحصل فى الشاشة على القايمة
+  /// اللى محمّلة، فمفيش نداء جديد للسيرفر مع كل حرف.
+  void setQuery(String v) => emit(state.copyWith(query: v));
 
   /// بيعيد تحميل التلات تابات (الحملات/الدفتر/الإعدادات) — بعد أى كتابة.
   void reload() => emit(
