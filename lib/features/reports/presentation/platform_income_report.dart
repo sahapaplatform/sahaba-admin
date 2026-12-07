@@ -10,8 +10,8 @@ import '../../billing/presentation/billing_page.dart' show kMonthsAr;
 /// معنى الحقول من نسخة الدالة الحالية:
 /// - total_income = العمولة + رسوم الاشتراكات + رسوم العملاء (دخل المنصة الصافي،
 ///   وبيتقري من السيرفر زى ما هو — الواجهة مابتحسبهوش).
-/// - رسوم التوصيل فلوس محصّلة بتتقال للمندوب، مش دخل: بتتعرض في كارت لوحدها تحت
-///   كارت الشهر، وأجر المندوبين في كارت تاني منفصل. ممنوع أي «فرق» أو «صافي» بينهم
+/// - رسوم التوصيل وأجر المندوبين **مش على الشاشة خالص** (قرار ٧ ديسمبر): التوصيل مش دخل
+///   منصة ومش تكلفة عليها هنا، وأي رقمين توصيل جنب بعض العين بتحسب بينهم فرق لوحدها.
 ///   (قرار أحمد 2026-12-06): التوصيل تلات تسعيرات مستقلة ومفيش مقارنة بينهم في أي شاشة.
 ///
 /// اتفصل من reports_page.dart عشان يبقى قابل للعرض لوحده فى تست السكرين شوت.
@@ -191,26 +191,6 @@ class PlatformIncomeReport extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // رقمين التوصيل في كارتين منفصلين (قرار ٧ ديسمبر): رقمين في كارت
-                  // واحد العين بتقراهم كهامش، والاتنين تسعيرين مستقلين مفيش بينهم
-                  // أي فرق أو مقارنة.
-                  const SizedBox(height: AppSpacing.sm),
-                  ResponsiveGrid(minItemWidth: 240, maxColumns: 2, children: [
-                    StatCard(
-                      label: 'رسوم التوصيل (المحصّل)',
-                      value: money(m['delivery_fees']),
-                      icon: Icons.local_shipping_outlined,
-                      color: Colors.black54,
-                      tip: kDeliveryFeesCollectedTip,
-                    ),
-                    StatCard(
-                      label: 'أجر المندوبين (تكلفة)',
-                      value: money(numOf(m['courier_payout'])),
-                      icon: Icons.payments_outlined,
-                      color: Colors.red.shade700,
-                      tip: kCourierPayCostTip,
-                    ),
-                  ]),
                 ],
               ),
             ),
