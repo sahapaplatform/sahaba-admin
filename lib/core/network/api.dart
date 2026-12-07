@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +45,16 @@ void throwIfPasswordResetFailed(int statusCode, String body) {
   if (statusCode >= 500) {
     throw ApiException('SEND_FAILED', statusCode);
   }
+}
+
+/// مهل الشبكة في مكان واحد: الافتراضى لكل القراءات، ومسار حرج (شاشة أولى
+/// المستخدم واقف قدامها) بمهلة قصيرة ومحاولة واحدة عشان تفشل بسرعة وتقول السبب.
+class NetworkLimits {
+  const NetworkLimits._();
+  static const Duration get = Duration(seconds: 45);
+  static const int getAttempts = 2;
+  static const Duration critical = Duration(seconds: 15);
+  static const int criticalAttempts = 1;
 }
 
 class Api {
@@ -713,9 +724,10 @@ class Api {
     // محاولتين بس عشان الحالة السيئة تفضل محدودة (45 + 45).
     // المسار الحرج (شاشة بتقف قدام المستخدم) بيبعت مهلته القصيرة من عنده:
     // timeout + attempts. الافتراضى لسه 45 ثانية × 2 عشان البدء البارد.
-    final tries = attempts ?? (method == 'GET' ? 2 : 1);
-    final getTimeout = timeout ?? const Duration(seconds: 45);
+    final tries = attempts ?? (method == 'GET' ? NetworkLimits.getAttempts : 1);
+    final getTimeout = timeout ?? NetworkLimits.get;
     http.Response? r;
+    var timedOut = false;
     for (var a = 0; a < tries; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
@@ -728,10 +740,18 @@ class Api {
         r = resp;
         break;
       } catch (e) {
+        if (e is TimeoutException) timedOut = true;
         if (e is ApiException && e.code != 'network') rethrow;
       }
     }
-    if (r == null) throw ApiException('network', 0);
+    // «مفيش اتصال» و«السيرفر ماردّش» مشكلة واحدة: التانية ليها رقم المهلة عشان
+    // الرسالة تقول السبب الحقيقى بدل انتظار صامت.
+    if (r == null) {
+      if (timedOut) {
+        throw ApiException('timeout', 0, waitSeconds: getTimeout.inSeconds);
+      }
+      throw ApiException('network', 0);
+    }
     dynamic j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes));

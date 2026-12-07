@@ -5,12 +5,18 @@ import '../domain/overview_repo.dart';
 
 /// حالة شاشة «نظرة عامة»: البيانات المجمّعة (Future للـLoader).
 class OverviewState extends Equatable {
-  const OverviewState({this.data});
+  const OverviewState({this.data, this.failed = const []});
 
   final Future<Map<String, List<Map<String, dynamic>>>>? data;
 
+  /// الأقسام اللى طلبها فشل — الشاشة بتعرض الباقى وبتقول اللى ناقص.
+  final List<String> failed;
+
+  OverviewState copyWith({Future<Map<String, List<Map<String, dynamic>>>>? data, List<String>? failed}) =>
+      OverviewState(data: data ?? this.data, failed: failed ?? this.failed);
+
   @override
-  List<Object?> get props => [data];
+  List<Object?> get props => [data, failed];
 }
 
 /// منطق الشاشة: تحميل المتاجر والطلبات والاشتراكات والعدّادات مرة واحدة.
@@ -23,20 +29,48 @@ class OverviewCubit extends Cubit<OverviewState> {
     load();
   }
 
-  void load() => emit(OverviewState(data: _build()));
+  void load() {
+    final failed = <String>[];
+    final f = _build(failed);
+    emit(OverviewState(data: f));
+    // لما التحميل يخلص نعلن الأقسام اللى فشلت، والشاشة بتعرض الباقى.
+    f.then((_) {
+      if (!isClosed) emit(state.copyWith(failed: List.unmodifiable(failed)));
+    }).catchError((_) {});
+  }
 
-  Future<Map<String, List<Map<String, dynamic>>>> _build() async {
-    final r = await Future.wait([
-      _repo.restaurants(),
-      _repo.latestOrders(),
-      _repo.subscriptions(),
-      _repo.counts(),
+  /// كل قسم بيتحمّل لوحده: طلب فاشل مبيرميش الطلبات الناجحة معاه.
+  Future<Map<String, List<Map<String, dynamic>>>> _build(List<String> failed) async {
+    Future<List<Map<String, dynamic>>> safe(
+      Future<List<Map<String, dynamic>>> Function() f,
+      String label,
+    ) async {
+      try {
+        return await f();
+      } catch (_) {
+        failed.add(label);
+        return const <Map<String, dynamic>>[];
+      }
+    }
+
+    final results = await Future.wait([
+      safe(_repo.restaurants, 'المتاجر'),
+      safe(_repo.latestOrders, 'الطلبات'),
+      safe(_repo.subscriptions, 'الاشتراكات'),
+      () async {
+        try {
+          return [await _repo.counts()];
+        } catch (_) {
+          failed.add('العدّادات');
+          return <Map<String, dynamic>>[<String, dynamic>{}];
+        }
+      }(),
     ]);
     return <String, List<Map<String, dynamic>>>{
-      'restaurants': r[0] as List<Map<String, dynamic>>,
-      'orders': r[1] as List<Map<String, dynamic>>,
-      'subs': r[2] as List<Map<String, dynamic>>,
-      'counts': [r[3] as Map<String, dynamic>],
+      'restaurants': results[0],
+      'orders': results[1],
+      'subs': results[2],
+      'counts': results[3],
     };
   }
 

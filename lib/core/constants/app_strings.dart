@@ -1292,3 +1292,6 @@ const kSettingsDebtCapLabel = 'سقف مديونية المتجر (ج.م)';
 const kSettingsDebtCapInvalid = 'سقف المديونية لازم يكون رقم 0 أو أكتر';
 const kSettingsKeysRejected = 'السيرفر محفظش المفاتيح دي (مش مسموحة في admin/settings): ';
 const kSettingsEmptyNotSaved = 'الحقل الفاضى مش بيتحفظ — بيفضل زي ما هو على السيرفر.';
+
+// ===== features/overview =====
+const kOverviewPartial = 'مش جاي من السيرفر: ';

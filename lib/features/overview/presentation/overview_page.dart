@@ -126,6 +126,18 @@ class _OverviewView extends StatelessWidget {
                   return ListView(
                     padding: pagePad(context, top: AppSpacing.lg),
                     children: [
+                      if (st.failed.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: Row(children: [
+                            const Icon(Icons.warning_amber_rounded, color: kDanger, size: 18),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text('$kOverviewPartial${st.failed.join('، ')} — جرّب تاني',
+                                  style: const TextStyle(color: kDanger)),
+                            ),
+                          ]),
+                        ),
                       ResponsiveGrid(
                         minItemWidth: 240,
                         maxColumns: 4,
