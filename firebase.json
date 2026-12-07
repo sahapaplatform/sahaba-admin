@@ -1,7 +1,7 @@
 {
   "hosting": [
     {
-      "site": "menue-admin",
+      "site": "sahaba-admin",
       "public": "dist",
       "ignore": [
         "firebase.json",
