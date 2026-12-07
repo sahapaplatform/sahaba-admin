@@ -1445,4 +1445,5 @@ const kDeliveryNumbersCommission = 'عمولة';
 const kDeliveryNumbersPlatformDiscount = 'خصم المنصة';
 const kDeliveryNumbersKmMissing = 'كيلومترات ناقصة — الأجر اتحسب بمسافة بديلة';
 const kDeliveryNumbersGovMissing = 'المحافظة ناقصة — الأجر وقع على التسعير الافتراضي';
+const kDeliveryNumbersBeforeFix = 'محسوب قبل تصحيح البيانات — رقمه محفوظ زي ما اتحسب وقت الأوردر';
 const kReload = 'تحديث';

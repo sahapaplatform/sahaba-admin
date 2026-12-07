@@ -8,6 +8,7 @@ class DeliveryNumbersData {
     required this.total,
     required this.hasMore,
     this.govNames = const {},
+    this.dataFixAt,
   });
   final List<Map<String, dynamic>> rows;
   final int total;
@@ -15,6 +16,11 @@ class DeliveryNumbersData {
 
   /// id المحافظة → اسمها، عشان الشاشة تعرض «الإسكندرية» بدل «2».
   final Map<String, String> govNames;
+
+  /// وقت ما تصحيح بيانات التسعير نزل. أي أوردر أقدم من كده اتحسب وقتها ببيانات
+  /// ناقصة (محافظة فاضية / مسافة صفر)، ورقمه محفوظ في الأوردر — فبيتعلم في الشاشة
+  /// بدل ما يبان كأنه الحقيقة الحالية.
+  final DateTime? dataFixAt;
 }
 
 /// الداتا من `GET admin/delivery-pnl`. الشاشة قراءة بس — مفيش أي PUT من هنا.
@@ -48,6 +54,7 @@ class ApiDeliveryNumbersRepo implements DeliveryNumbersRepo {
       total: numOf(j['total']).toInt(),
       hasMore: j['has_more'] == true,
       govNames: names,
+      dataFixAt: DateTime.tryParse('${j['data_fix_at'] ?? ''}'),
     );
   }
 }

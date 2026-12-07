@@ -8,11 +8,12 @@ import 'package:sahaba_admin/features/delivery_numbers/domain/delivery_numbers_r
 import 'package:sahaba_admin/features/delivery_numbers/presentation/delivery_numbers_page.dart';
 
 class _FakeRepo implements DeliveryNumbersRepo {
-  _FakeRepo(this.rows);
+  _FakeRepo(this.rows, {this.dataFixAt});
   final List<Map<String, dynamic>> rows;
+  final DateTime? dataFixAt;
   @override
   Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0}) async =>
-      DeliveryNumbersData(rows: rows, total: rows.length, hasMore: false);
+      DeliveryNumbersData(rows: rows, total: rows.length, hasMore: false, dataFixAt: dataFixAt);
 }
 
 Map<String, dynamic> _row({bool kmMissing = false}) => {
@@ -53,6 +54,24 @@ void main() {
 
     expect(find.textContaining('صافي'), findsNothing);
     expect(find.textContaining('فرق'), findsNothing);
+  });
+
+  testWidgets('الأوردر الأقدم من تصحيح البيانات بيتعلم', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: DeliveryNumbersPage(
+                repo: _FakeRepo([_row()], dataFixAt: DateTime.utc(2026, 12, 8))))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(kDeliveryNumbersBeforeFix), findsOneWidget);
+  });
+
+  testWidgets('الأوردر الجديد من غير علامة', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: DeliveryNumbersPage(
+                repo: _FakeRepo([_row()], dataFixAt: DateTime.utc(2026, 12, 1))))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(kDeliveryNumbersBeforeFix), findsNothing);
   });
 
   testWidgets('كيلومترات ناقصة بتتعلم بسببها', (tester) async {

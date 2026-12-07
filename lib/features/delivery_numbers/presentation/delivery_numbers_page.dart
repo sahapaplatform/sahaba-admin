@@ -98,6 +98,12 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
             ]),
             const SizedBox(height: AppSpacing.sm),
             _threeBlocks(r),
+            if (_beforeFix(page, r))
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(kDeliveryNumbersBeforeFix,
+                    style: const TextStyle(color: kWarn, fontSize: AppText.sizeXs)),
+              ),
             if (r['km_missing'] == true || r['gov_missing'] == true)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -114,6 +120,16 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
       );
 
   // ===== بالمحافظة =====
+  /// الأوردر اتحسب قبل تصحيح البيانات؟ السيرفر ممكن يقولها صريح لكل صف
+  /// (`pricing_before_fix`)، وإلا بنقارن وقت الأوردر بوقت التصحيح.
+  bool _beforeFix(DeliveryNumbersData page, Map<String, dynamic> r) {
+    if (r['pricing_before_fix'] is bool) return r['pricing_before_fix'] as bool;
+    final fix = page.dataFixAt;
+    final at = DateTime.tryParse('${r['created_at'] ?? ''}');
+    if (fix == null || at == null) return false;
+    return at.isBefore(fix);
+  }
+
   String _govName(Map<String, String> names, dynamic id) =>
       id == null ? kDeliveryNumbersNoGov : (names['$id'] ?? '$id');
 
