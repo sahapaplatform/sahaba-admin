@@ -1254,3 +1254,9 @@ const kCustomerDeliverySaved = 'أسعار توصيل العميل اتحفظت'
 // فمفيش كلمة «سحابة» على رقم توصيل مجمّع مش معروف مين وصّله.
 const kDeliveryFeesCollected = 'رسوم التوصيل المحصّلة';
 const kDeliveryFeesCollectedTip = 'كل رسوم التوصيل المحصّلة على الطلبات المُسلَّمة في الشهر، سواء المتجر وصّل بنفسه أو سحابة وصّلت. فلوس المتجر اللي بيوصّل بنفسه مش دخل سحابة.';
+// ---- وضوح أرقام الفلوس (قرار 2026-12-07) ----
+const kRefundWillReturn = 'هيترجع للعميل';
+const kReviewScopeAllStores = 'على كل المتاجر';
+const kRefundsTotal = 'إجمالي المستردات';
+const kLedgerBalancesScope = 'الصناديق دي من غير الطلب المفتوح (لو فيه)';
+const kLedgerEntriesLimit = 'الحركات تحت: آخر ١٠٠ حركة';

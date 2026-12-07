@@ -108,7 +108,7 @@ void main() {
     final repo = FakePaymentsRepo(reviewCount: 7);
     await _open(tester, repo);
 
-    expect(find.text('$kPayUnderReview (7)'), findsOneWidget);
+    expect(find.text('$kPayUnderReview (7) $kReviewScopeAllStores'), findsOneWidget);
     await _end(tester);
   });
 

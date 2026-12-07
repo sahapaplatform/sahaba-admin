@@ -40,7 +40,7 @@ class _RefundsView extends StatelessWidget {
     final failed = st == 'failed';
     return Card(
       child: ListTile(
-        title: Text('طلب #${r['order_number']}  •  ${r['amount']} ج.م'),
+        title: Text('طلب #${r['order_number']}  •  ${money(r['amount'])}'),
         subtitle: Text(
           '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}',
         ),
@@ -76,6 +76,13 @@ class _RefundsView extends StatelessWidget {
                   : ListView(
                       padding: pagePad(context, top: 8),
                       children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Text(
+                            '$kRefundsTotal: ${money(rows.fold<num>(0, (a, r) => a + numOf(r['amount'])))}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
                         for (final r in rows) _card(context, r, s.busy),
                       ],
                     ),

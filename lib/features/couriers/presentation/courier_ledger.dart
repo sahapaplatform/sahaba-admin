@@ -126,6 +126,16 @@ child: Loader<dynamic>(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BalanceBoxes(bal),
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    '$kLedgerBalancesScope  •  $kLedgerEntriesLimit',
+                    style: TextStyle(
+                      fontSize: AppText.sizeXs,
+                      color: kInkSoft,
+                    ),
+                  ),
+                ),
                 if (bal['open_order'] != null)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
