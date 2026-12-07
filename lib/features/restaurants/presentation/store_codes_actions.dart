@@ -5,9 +5,8 @@ import '../../../core/constants/app_strings.dart';
 /// أكواد المتجر اللي صاحب المتجر بيحتاجها فعلًا في شاشة المتجر:
 /// كود لوحة التاجر (الويب) وكود الاستقبال (تابلت/موبايل المطعم).
 ///
-/// «كود التطبيق» اتشال من هنا (2026-12-07): مبقاش فيه تطبيق بيستهلكه، فمبقاش
-/// منطقي الزرار يفضل يولّد كود مالوش مستهلك. عمود `order_app_code_hash` والـAPI
-/// زي ما هما على السيرفر، عشان أي جهاز قديم لسه شغال بكود تطبيق مايبوظش.
+/// المكان ده كان فيه «كود التطبيق»، واتبدل بكود لوحة التاجر (2026-12-07):
+/// مبقاش فيه تطبيق بيستهلك كود التطبيق، وأحمد اختار إن المتجر يبقى بكودين بس.
 class StoreCodesActions extends StatelessWidget {
   const StoreCodesActions({
     super.key,
@@ -29,16 +28,13 @@ class StoreCodesActions extends StatelessWidget {
             onPressed: f,
             icon: Icon(i, size: 18),
             label: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis)));
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
         Expanded(child: btn(Icons.dashboard_customize_outlined, kMerchantCode, onMerchantCode)),
         const SizedBox(width: 10),
         Expanded(child: btn(Icons.vpn_key, kReceptionCode, onReceptionCode)),
       ]),
-      const SizedBox(height: 8),
-      const Text(kAppCodeRemovedNote,
-          style: TextStyle(fontSize: 12, height: 1.5, color: Colors.black54)),
-      const SizedBox(height: 10),
-    ]);
+    );
   }
 }
