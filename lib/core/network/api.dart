@@ -31,6 +31,31 @@ int? waitSecondsFrom(String body) {
   return null;
 }
 
+/// Decides what a password-reset response means, without touching the network.
+///
+/// 4xx stays silent on purpose: telling the caller "that email isn't
+/// registered" would let anyone probe for admin addresses. 5xx means the
+/// server itself failed to send (SMTP down, auth misconfigured), which the
+/// admin has to see or they sit waiting for a mail that never comes.
+void throwIfPasswordResetFailed(int statusCode, String body) {
+  if (statusCode == 429) {
+    throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(body));
+  }
+  if (statusCode >= 400 && statusCode < 500) {
+    try {
+      final j = jsonDecode(body) as Map<String, dynamic>;
+      if ((j['error_code'] ?? j['error'] ?? '').toString().contains('rate_limit')) {
+        throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(body));
+      }
+    } on ApiException {
+      rethrow;
+    } catch (_) {}
+  }
+  if (statusCode >= 500) {
+    throw ApiException('SEND_FAILED', statusCode);
+  }
+}
+
 class Api {
   Api._();
   static final Api i = Api._();
@@ -116,8 +141,10 @@ class Api {
   }
 
   /// Sends a password-reset email through Supabase Auth (goes out over the
-  /// project's Brevo SMTP). Never reveals whether the email exists: only
-  /// network failures and the server rate limit surface as errors.
+  /// project's Brevo SMTP). Never reveals whether the email exists: a 4xx
+  /// (unknown address, bad body) still reaches the screen as success. Only a
+  /// server-side failure (5xx, so SMTP really did not send) or no response at
+  /// all is reported, and both say the same thing so nothing leaks.
   Future<void> requestPasswordReset(String mail) async {
     http.Response r;
     try {
@@ -128,23 +155,10 @@ class Api {
         body: jsonEncode({'email': mail.trim()}),
       );
     } catch (_) {
-      throw ApiException('network', 0);
+      // No response at all: the mail definitely did not go out.
+      throw ApiException('SEND_FAILED', 0);
     }
-    if (r.statusCode == 429) {
-      throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(r.body));
-    }
-    if (r.statusCode >= 400) {
-      try {
-        final j = jsonDecode(r.body) as Map<String, dynamic>;
-        if ((j['error_code'] ?? j['error'] ?? '').toString().contains('rate_limit')) {
-          throw ApiException('RATE_LIMITED', 429, waitSeconds: waitSecondsFrom(r.body));
-        }
-      } on ApiException {
-        rethrow;
-      } catch (_) {}
-    }
-    // Every other outcome reaches the screen as success, so the response
-    // can't reveal whether the email is registered.
+    throwIfPasswordResetFailed(r.statusCode, r.body);
   }
 
   /// Sets a new password with the recovery session that arrived in the URL
