@@ -19,6 +19,24 @@ jobs:
       - run: flutter test
 
 
+  goldens:
+    # مؤقت: توليد الجولدن على بيئة الـrunner نفسها. بيتشغّل يدوى بس.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --update-goldens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens
+          retention-days: 7
+
   db-tests:
     # قفل على مشروع الـstaging: الاختبارات والسيناريوهات بيكتبوا على نفس المتجر، فأكتر من
     # run (أو PR) بيشتغلوا فى نفس الوقت بيدوسوا على بعض. الـgroup ده بيخلى الـruns تصطف
