@@ -80,6 +80,17 @@ class Api {
     // The admin's email address is not needed to restore a session, so it is
     // not kept on disk; purge any copy older builds left in plaintext storage.
     await p.remove('em');
+    // التوكن المخزّن بيتعاد استخدامه طول ما هو صالح. قبل كده كان كل تحميل
+    // صفحة بيستنى refresh_token قبل ما يبعت أول طلب (قِيس 2.2 ثانية على
+    // الشبكة الحقيقية) والصفحة بتفضل فاضية. لو التوكن بايظ أو منتهي، أول
+    // 401 في _reqRaw بيعمل refresh ويعيد الطلب، فمفيش خطر من إعادة الاستخدام.
+    final savedToken = p.getString('at');
+    final savedExp = p.getInt('ex') ?? 0;
+    if (_refresh != null && savedToken != null && savedToken.isNotEmpty && savedExp > DateTime.now().millisecondsSinceEpoch) {
+      _token = savedToken;
+      _exp = DateTime.fromMillisecondsSinceEpoch(savedExp);
+      return;
+    }
     if (_refresh != null) {
       try {
         await _doRefresh();
@@ -95,8 +106,17 @@ class Api {
     final p = await SharedPreferences.getInstance();
     if (_refresh == null) {
       await p.remove('rt');
+      await p.remove('at');
+      await p.remove('ex');
     } else {
       await p.setString('rt', _refresh!);
+      if (_token == null) {
+        await p.remove('at');
+        await p.remove('ex');
+      } else {
+        await p.setString('at', _token!);
+        await p.setInt('ex', _exp.millisecondsSinceEpoch);
+      }
     }
     // The prefs cache in this tab never sees a write made by another tab, so
     // the token is mirrored into shared browser storage where both tabs read
