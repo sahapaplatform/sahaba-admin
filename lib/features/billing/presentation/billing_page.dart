@@ -62,7 +62,7 @@ String _storeSubtitle(Map<String, dynamic> r) {
     '${r['delivered_orders'] ?? 0} طلب الشهر ده',
   ];
   if (numOf(r['month_commission']) > 0) parts.add('عمولة ${money(r['month_commission'])}');
-  if (numOf(r['month_delivery_fees']) > 0) parts.add('توصيل سحابة ${money(r['month_delivery_fees'])}');
+  if (numOf(r['month_delivery_fees']) > 0) parts.add('رسوم التوصيل ${money(r['month_delivery_fees'])}');
   if (numOf(r['month_food_credit']) > 0) parts.add('أكل مجمع للمتجر ${money(r['month_food_credit'])}');
   return parts.join(' • ');
 }
@@ -131,10 +131,10 @@ class _BillingView extends StatelessWidget {
                             color: kDanger,
                             tip: kCommissionTip),
                         StatCard(
-                            label: kSahabaDelivery,
+                            label: kDeliveryFeesCollected,
                             value: money(t['delivery_fees']),
                             icon: Icons.delivery_dining_outlined,
-                            tip: kDeliveryFeesTip),
+                            tip: kDeliveryFeesCollectedTip),
                         StatCard(
                             label: kGatewayFeesLabel,
                             value: money(t['payment_fees']),
