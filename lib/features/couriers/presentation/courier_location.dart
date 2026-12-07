@@ -1,9 +1,12 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
 import '../../../core/theme/app_colors.dart';
+import '../domain/courier_location_repo.dart';
+import '../state/courier_location_cubit.dart';
 import 'location_dialog.dart';
 
 /// نافذة "مكان المندوب" (للأدمن بس): آخر موقع معروف على الخريطة + المسافة من المتجر ومن العميل
@@ -24,25 +27,22 @@ String _dist(dynamic m) {
 
 /// نفس محتوى «مكان المندوب» لكن من غير نافذة: بيتحط جوه شاشة الطلب نفسها،
 /// عشان مايبقاش فيه نافذة فوق نافذة.
-class CourierLocationPanel extends StatefulWidget {
+class CourierLocationPanel extends StatelessWidget {
   final String orderId;
-  const CourierLocationPanel(this.orderId, {super.key});
+
+  /// بيتبدّل بـfake فى الاختبارات.
+  final CourierLocationRepo? repo;
+  const CourierLocationPanel(this.orderId, {super.key, this.repo});
+
   @override
-  State<CourierLocationPanel> createState() => _CourierLocationPanelState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => CourierLocationCubit(orderId, repo: repo),
+    child: const _CourierLocationView(),
+  );
 }
 
-class _CourierLocationPanelState extends State<CourierLocationPanel> {
-  Future<dynamic>? _f;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  void _load() => setState(
-    () => _f = Api.i.get('orders/${widget.orderId}/courier-location'),
-  );
+class _CourierLocationView extends StatelessWidget {
+  const _CourierLocationView();
 
   LatLng? _pt(dynamic m) {
     if (m is! Map || m['lat'] == null || m['lng'] == null) return null;
@@ -237,6 +237,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<CourierLocationCubit>();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,13 +249,15 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const Spacer(),
-            TextButton(onPressed: _load, child: const Text(kRefresh)),
+            TextButton(onPressed: cubit.load, child: const Text(kRefresh)),
           ],
         ),
-        Loader<dynamic>(
-          future: _f,
-          onRetry: _load,
-          builder: (j) => _body(j as Map),
+        BlocBuilder<CourierLocationCubit, CourierLocationState>(
+          builder: (context, st) => Loader<dynamic>(
+            future: st.data,
+            onRetry: cubit.load,
+            builder: (j) => _body(j as Map),
+          ),
         ),
       ],
     );
