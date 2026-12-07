@@ -75,6 +75,7 @@ class FormDialog extends StatelessWidget {
   final String? confirmLabel; // null = مفيش زرار تأكيد
   final VoidCallback? onConfirm; // الافتراضي: إغلاق بـtrue
   final bool busy;
+  final String? busyLabel; // نص جانب السبينر وقت الشغل. الافتراضي: نفس نص التأكيد
   const FormDialog({
     super.key,
     this.title = '',
@@ -88,6 +89,7 @@ class FormDialog extends StatelessWidget {
     this.confirmLabel,
     this.onConfirm,
     this.busy = false,
+    this.busyLabel,
   });
 
   @override
@@ -105,7 +107,13 @@ class FormDialog extends StatelessWidget {
         if (confirmLabel != null)
           FilledButton(
             onPressed: busy ? null : (onConfirm ?? () => Navigator.pop(context, true)),
-            child: busy ? const AppSpinner(size: AppSizes.spinnerMd) : Text(confirmLabel!),
+            child: busy
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    const AppSpinner(size: AppSizes.spinnerMd),
+                    AppSpacing.hGapSm,
+                    Text(busyLabel ?? confirmLabel!),
+                  ])
+                : Text(confirmLabel!),
           ),
       ],
     );
