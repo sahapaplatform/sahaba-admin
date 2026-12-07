@@ -1033,6 +1033,7 @@ const kCloudDashboardTitle = 'لوحة تحكم سحابة';
 
 // ===== features/auth =====
 const kMfaCodeRequired = 'لازم كود التحقق عشان تكمّل';
+const kMfaEnrollRequired = 'الحساب ده محتاج تفعيل التحقق بخطوتين قبل ما تدخل اللوحة';
 const kResetLinkSentHint = 'لو الإيميل ده مسجل عندنا، هيوصلك لينك تعيّن بيه كلمة سر جديدة خلال دقيقة. لو مش لاقيه: تاب التحديثات أو البريد العشوائى.';
 const kEmail = 'الإيميل';
 const kPassword = 'كلمة السر';

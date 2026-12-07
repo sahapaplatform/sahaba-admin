@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api.dart';
 import '../../../core/core.dart';
 import 'mfa_code_page.dart';
+import 'mfa_enroll_page.dart';
 import 'forgot_password_dialog.dart';
 
 class LoginPage extends StatefulWidget {
@@ -40,7 +41,15 @@ class _LoginPageState extends State<LoginPage> {
       _err = null;
     });
     try {
-      await Api.i.login(_e.text, _p.text);
+      var needsMfa = false;
+      try {
+        await Api.i.login(_e.text, _p.text);
+      } on ApiException catch (e) {
+        // 401 MFA_REQUIRED بعد كلمة السر مش فشل دخول: الحساب محتاج خطوة تحقق
+        // تانية — كود لو فيه عامل مفعّل، أو تفعيل لو مفيهوش.
+        if (e.code != 'MFA_REQUIRED') rethrow;
+        needsMfa = true;
+      }
       // The password must not outlive the sign-in: clear the field so the
       // value is not left in the page (and its accessibility tree) afterwards.
       _p.clear();
@@ -57,10 +66,22 @@ class _LoginPageState extends State<LoginPage> {
           if (mounted) setState(() => _err = kMfaCodeRequired);
           return;
         }
-        // login() skipped the admin check for the aal1 session; the code just
-        // upgraded it, so the rights check runs now against the aal2 token.
-        await Api.i.verifyAdmin();
+      } else if (needsMfa) {
+        // الحساب مفيهوش عامل مفعّل: منعرضش «فشل دخول»، بنفتح شاشة التفعيل،
+        // وبعد ما يتأكد الكود الجلسة بتبقى aal2 والدخول بيكمّل عادي.
+        if (!mounted) return;
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const MfaEnrollPage()),
+        );
+        if (ok != true) {
+          await Api.i.logout();
+          if (mounted) setState(() => _err = kMfaEnrollRequired);
+          return;
+        }
       }
+      // login() skipped the admin check for the aal1 session; the code just
+      // upgraded it, so the rights check runs now against the aal2 token.
+      await Api.i.verifyAdmin();
       if (mounted) widget.onDone();
     } catch (e) {
       setState(() => _err = errText(e));

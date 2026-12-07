@@ -52,6 +52,10 @@ class Api {
 
   static void Function()? onSessionExpired;
 
+  /// بيتنادى لما أى نداء أدمن يرد 401 MFA_REQUIRED (الجلسة سليمة بس محتاجة
+  /// خطوة تحقق تانية). التطبيق بيربطه مرة واحدة عشان يفتح شاشة الكود/التفعيل.
+  static void Function()? onMfaRequired;
+
   String? _token;
   String? _refresh;
   DateTime _exp = DateTime.fromMillisecondsSinceEpoch(0);
@@ -124,7 +128,9 @@ class Api {
   Future<void> verifyAdmin() async {
     try {
       await get('restaurants');
-    } on ApiException {
+    } on ApiException catch (e) {
+      // MFA_REQUIRED مش جلسة بايظة: الحساب محتاج خطوة تحقق تانية، فمنطردوش الأدمن.
+      if (e.code == 'MFA_REQUIRED') rethrow;
       await logout();
       rethrow;
     }
@@ -190,6 +196,17 @@ class Api {
     // Fresh login: picks up valid tokens even if the password change revoked
     // the recovery session, and re-checks admin rights like any login.
     await login(mail, newPassword);
+  }
+
+  /// هل الرد معناه «محتاج تحقق بخطوتين» مش «الجلسة بايظة»؟
+  /// بنقرا الكود من أى مكان بيرجّعه السيرفر (error/code/error_code/message).
+  static bool _needsMfa(dynamic j) {
+    if (j is! Map) return false;
+    for (final k in const ['error', 'code', 'error_code', 'message']) {
+      final v = j[k];
+      if (v is String && v.toUpperCase().contains('MFA')) return true;
+    }
+    return false;
   }
 
   Future<void> _expire() async {
@@ -479,6 +496,13 @@ class Api {
       j = null;
     }
     if (r.statusCode == 401) {
+      // سيرفر الأدمن بيرد 401 MFA_REQUIRED لما الحساب مفعّل عليه التحقق بخطوتين
+      // والجلسة لسه aal1، أو لما الحساب مفيهوش عامل مفعّل أصلاً. دى مش جلسة
+      // ميتة: ممنوع sign-out، واللى مطلوب خطوة تحقق تانية بس.
+      if (_needsMfa(j)) {
+        onMfaRequired?.call();
+        throw ApiException('MFA_REQUIRED', 401);
+      }
       // The token was rejected even after a refresh: the session is dead, so go back to the login screen.
       await _expire();
       throw ApiException('UNAUTHENTICATED', 401);
