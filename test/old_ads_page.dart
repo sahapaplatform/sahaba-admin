@@ -24,21 +24,54 @@ class _BeforeApi {
   }
 
   Future<List<Map<String, dynamic>>> campaigns() async => [
-        {'id': 'cp1', 'restaurant_name': 'برجر هاوس', 'category_name': 'مطاعم', 'status': 'active', 'days_used': 1, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 300},
-        {'id': 'cp2', 'restaurant_name': 'كشري التحرير', 'category_name': 'مطاعم', 'status': 'pending', 'days_used': 3, 'days_purchased': 3, 'total_amount': 450, 'campaign_balance': 0},
-      ];
+    {
+      'id': 'cp1',
+      'restaurant_name': 'برجر هاوس',
+      'category_name': 'مطاعم',
+      'status': 'active',
+      'days_used': 1,
+      'days_purchased': 3,
+      'total_amount': 450,
+      'campaign_balance': 300,
+    },
+    {
+      'id': 'cp2',
+      'restaurant_name': 'كشري التحرير',
+      'category_name': 'مطاعم',
+      'status': 'pending',
+      'days_used': 3,
+      'days_purchased': 3,
+      'total_amount': 450,
+      'campaign_balance': 0,
+    },
+  ];
 
-  Future<({List<Map<String, dynamic>> entries, num? balance})> ledger() async => (
+  Future<({List<Map<String, dynamic>> entries, num? balance})> ledger() async =>
+      (
         entries: [
-          {'kind': 'fund', 'amount': 450, 'ref': 'TRX-1', 'created_at': '2026-12-06T10:00:00Z'},
-          {'kind': 'refund', 'amount': 150, 'ref': 'TRX-2', 'reason': 'إيقاف مبكر', 'created_at': '2026-12-07T09:00:00Z'},
+          {
+            'kind': 'fund',
+            'amount': 450,
+            'ref': 'TRX-1',
+            'created_at': '2026-12-06T10:00:00Z',
+          },
+          {
+            'kind': 'refund',
+            'amount': 150,
+            'ref': 'TRX-2',
+            'reason': 'إيقاف مبكر',
+            'created_at': '2026-12-07T09:00:00Z',
+          },
         ],
         balance: 300,
       );
 
-  Future<Map<String, dynamic>> config() async => {'daily_price': 150, 'min_days': 3, 'stores_with_own_price': 2};
+  Future<Map<String, dynamic>> config() async => {
+    'daily_price': 150,
+    'min_days': 3,
+    'stores_with_own_price': 2,
+  };
 }
-
 
 /// الإعلانات: المتاجر المميزة. البلوك هو المنتج الوحيد — مفيش مستويات ومفيش سعر تانى.
 /// كل الأرقام من السيرفر: إجمالى الحملة، المتبقى، رصيد المتجر. الشاشة مش بتحسب فلوس بنفسها.
@@ -49,7 +82,8 @@ class OldAdsPage extends StatefulWidget {
   State<OldAdsPage> createState() => _OldAdsPageState();
 }
 
-class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateMixin {
+class _OldAdsPageState extends State<OldAdsPage>
+    with SingleTickerProviderStateMixin {
   late final TabController _t = TabController(length: 3, vsync: this);
   List<Map<String, dynamic>> _stores = [];
   List<Map<String, dynamic>> _cats = [];
@@ -57,12 +91,24 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    beforeApi.list('restaurants').then((r) {
-      if (mounted) setState(() { _stores = r; });
-    }).catchError((_) {});
-    beforeApi.list('food-categories').then((r) {
-      if (mounted) setState(() { _cats = r; });
-    }).catchError((_) {});
+    beforeApi
+        .list('restaurants')
+        .then((r) {
+          if (mounted)
+            setState(() {
+              _stores = r;
+            });
+        })
+        .catchError((_) {});
+    beforeApi
+        .list('food-categories')
+        .then((r) {
+          if (mounted)
+            setState(() {
+              _cats = r;
+            });
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -100,7 +146,11 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
       children: [
         TabBar(
           controller: _t,
-          tabs: const [Tab(text: kCampaigns), Tab(text: kLedger), Tab(text: kNavGroupSettings)],
+          tabs: const [
+            Tab(text: kCampaigns),
+            Tab(text: kLedger),
+            Tab(text: kNavGroupSettings),
+          ],
         ),
         Expanded(
           child: TabBarView(
@@ -158,7 +208,9 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
 
   Widget _campaignCard(Map<String, dynamic> c) {
     final name = '${c['restaurant_name'] ?? '-'}';
-    final cat = '${c['category_name'] ?? '-'}';
+    final cat = c['category_id'] == null
+        ? kAllCategories
+        : '${c['category_name'] ?? '-'}';
     final status = '${c['status'] ?? ''}';
     final remaining = c['campaign_balance'];
     final total = c['total_amount'];
@@ -171,7 +223,15 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
           children: [
             Row(
               children: [
-                Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
                 Chip(label: Text(_status(status))),
               ],
             ),
@@ -182,11 +242,20 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
             const SizedBox(height: 8),
             Row(
               children: [
-                OutlinedButton(onPressed: () => _fund(c), child: const Text(kCollect)),
+                OutlinedButton(
+                  onPressed: () => _fund(c),
+                  child: const Text(kCollect),
+                ),
                 const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => _refund(c), child: const Text(kRefund)),
+                OutlinedButton(
+                  onPressed: () => _refund(c),
+                  child: const Text(kRefund),
+                ),
                 const SizedBox(width: 8),
-                TextButton(onPressed: () => _ledgerSheet(c), child: const Text(kLedger)),
+                TextButton(
+                  onPressed: () => _ledgerSheet(c),
+                  child: const Text(kLedger),
+                ),
               ],
             ),
           ],
@@ -199,7 +268,11 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
   Future<void> _fund(Map<String, dynamic> c) async {
     final total = numOf(c['total_amount']);
     final remaining = numOf(c['campaign_balance']);
-    final amount = TextEditingController(text: remaining > 0 ? remaining.toStringAsFixed(0) : total.toStringAsFixed(0));
+    final amount = TextEditingController(
+      text: remaining > 0
+          ? remaining.toStringAsFixed(0)
+          : total.toStringAsFixed(0),
+    );
     final ref = TextEditingController();
     final paidOn = TextEditingController();
     String? err;
@@ -211,8 +284,14 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Align(alignment: Alignment.centerRight, child: Text('إجمالى الحملة: ${_money(total)}')),
-              Align(alignment: Alignment.centerRight, child: Text('المتبقى قبل القيد: ${_money(remaining)}')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('إجمالى الحملة: ${_money(total)}'),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('المتبقى قبل القيد: ${_money(remaining)}'),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: amount,
@@ -221,20 +300,28 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: kReferenceRequired),
+                decoration: const InputDecoration(
+                  labelText: kReferenceRequired,
+                ),
               ),
               TextField(
                 controller: paidOn,
-                decoration: const InputDecoration(labelText: kCollectionDateHint),
+                decoration: const InputDecoration(
+                  labelText: kCollectionDateHint,
+                ),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 if (ref.text.trim().isEmpty) {
@@ -284,7 +371,10 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Align(alignment: Alignment.centerRight, child: Text('المتبقى فى الحملة: ${_money(remaining)}')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('المتبقى فى الحملة: ${_money(remaining)}'),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: amount,
@@ -293,20 +383,28 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
               ),
               TextField(
                 controller: ref,
-                decoration: const InputDecoration(labelText: kReferenceRequiredShort),
+                decoration: const InputDecoration(
+                  labelText: kReferenceRequiredShort,
+                ),
               ),
               TextField(
                 controller: reason,
-                decoration: const InputDecoration(labelText: kReasonRequiredDash),
+                decoration: const InputDecoration(
+                  labelText: kReasonRequiredDash,
+                ),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 final v = num.tryParse(amount.text.trim());
@@ -315,7 +413,9 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
                   return;
                 }
                 if (v > remaining) {
-                  setLocal(() => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})');
+                  setLocal(
+                    () => err = 'المبلغ أكبر من المتبقى (${_money(remaining)})',
+                  );
                   return;
                 }
                 if (ref.text.trim().isEmpty || reason.text.trim().isEmpty) {
@@ -353,7 +453,8 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
       return;
     }
     String? rid;
-    String? cid;
+    const allKey = '__all__';
+    String? cid = allKey;
     final days = TextEditingController(text: '3');
     String? err;
     final ok = await showDialog<bool>(
@@ -368,19 +469,30 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
                 value: rid,
                 decoration: const InputDecoration(labelText: kStore),
                 items: _stores
-                    .map((s) => DropdownMenuItem<String>(value: '${s['id']}', child: Text('${s['name'] ?? '-'}')))
+                    .map(
+                      (s) => DropdownMenuItem<String>(
+                        value: '${s['id']}',
+                        child: Text('${s['name'] ?? '-'}'),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => setLocal(() => rid = v),
               ),
               DropdownButtonFormField<String>(
                 value: cid,
                 decoration: const InputDecoration(labelText: kTaxonomySection),
-                items: _cats
-                    .map((s) => DropdownMenuItem<String>(
-                          value: '${s['id']}',
-                          child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
-                        ))
-                    .toList(),
+                items: [
+                  const DropdownMenuItem<String>(
+                    value: allKey,
+                    child: Text(kAllCategories),
+                  ),
+                  ..._cats.map(
+                    (s) => DropdownMenuItem<String>(
+                      value: '${s['id']}',
+                      child: Text('${s['name_ar'] ?? s['name'] ?? '-'}'),
+                    ),
+                  ),
+                ],
                 onChanged: (v) => setLocal(() => cid = v),
               ),
               TextField(
@@ -388,14 +500,18 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: kDaysCount),
               ),
-              if (err != null) Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(err!, style: const TextStyle(color: Colors.red)),
-              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(kAuditActionCancel),
+            ),
             FilledButton(
               onPressed: () {
                 if (rid == null || cid == null) {
@@ -416,7 +532,11 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
     );
     if (ok != true) return;
     try {
-      await AdsApi.i.createCampaign(restaurantId: rid!, categoryId: cid!, days: num.parse(days.text.trim()).toInt());
+      await AdsApi.i.createCampaign(
+        restaurantId: rid!,
+        categoryId: cid == allKey ? null : cid,
+        days: num.parse(days.text.trim()).toInt(),
+      );
       if (!mounted) return;
       toast(context, kCampaignCreated);
       setState(() {});
@@ -433,7 +553,8 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
+        if (snap.hasError)
+          return Center(child: Text(errText(snap.error ?? '')));
         final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
         return ListView.separated(
@@ -475,7 +596,10 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('دفتر الحملة — ${c['restaurant_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'دفتر الحملة — ${c['restaurant_name'] ?? ''}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
             if (balance != null) Text('رصيد المتجر: ${_money(balance)}'),
             const SizedBox(height: 8),
@@ -490,8 +614,12 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
                         final e = entries[i];
                         return ListTile(
                           dense: true,
-                          title: Text('${e['kind'] ?? ''}  ${_money(e['amount'])}'),
-                          subtitle: Text('${e['ref'] ?? ''}  ${e['reason'] ?? ''}'),
+                          title: Text(
+                            '${e['kind'] ?? ''}  ${_money(e['amount'])}',
+                          ),
+                          subtitle: Text(
+                            '${e['ref'] ?? ''}  ${e['reason'] ?? ''}',
+                          ),
                           trailing: Text(dOnly(e['created_at'])),
                         );
                       },
@@ -511,7 +639,8 @@ class _OldAdsPageState extends State<OldAdsPage> with SingleTickerProviderStateM
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (snap.hasError) return Center(child: Text(errText(snap.error ?? '')));
+        if (snap.hasError)
+          return Center(child: Text(errText(snap.error ?? '')));
         final c = snap.data ?? const <String, dynamic>{};
         return ListView(
           padding: const EdgeInsets.all(16),
