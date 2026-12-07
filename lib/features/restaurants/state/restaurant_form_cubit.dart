@@ -67,6 +67,11 @@ class RestaurantFormState extends Equatable {
   final bool isPartner;
   final bool hideAccounts;
 
+  /// حقول التوصيل (الرسم الثابت/سعر الكيلو/أقصى مسافة) ظاهرة للتاجر في تطبيقه
+  /// (show_delivery_to_merchant). مقفول = التاجر مش بيشوفهم ومش بيقدر يعدّلهم،
+  /// والتعديل من لوحة الأدمن بس. الافتراضي في الداتابيز false.
+  final bool showDeliveryToMerchant;
+
   /// المتجر بيوصّل للعميل (accepts_delivery). مقفول = استلام من الفرع بس،
   /// وموقع العميل مش بيعرض اختيار التوصيل ولا سعره.
   final bool acceptsDelivery;
@@ -98,6 +103,7 @@ class RestaurantFormState extends Equatable {
     this.isPartner = false,
     this.hideAccounts = false,
     this.acceptsDelivery = true,
+    this.showDeliveryToMerchant = false,
     this.hideSubscription = false,
     this.badgeStart,
     this.badgeEnd,
@@ -134,6 +140,7 @@ class RestaurantFormState extends Equatable {
     bool? isPartner,
     bool? hideAccounts,
     bool? acceptsDelivery,
+    bool? showDeliveryToMerchant,
     bool? hideSubscription,
     Object? badgeStart = _unset,
     Object? badgeEnd = _unset,
@@ -162,6 +169,7 @@ class RestaurantFormState extends Equatable {
         isPartner: isPartner ?? this.isPartner,
         hideAccounts: hideAccounts ?? this.hideAccounts,
         acceptsDelivery: acceptsDelivery ?? this.acceptsDelivery,
+        showDeliveryToMerchant: showDeliveryToMerchant ?? this.showDeliveryToMerchant,
         hideSubscription: hideSubscription ?? this.hideSubscription,
         badgeStart: identical(badgeStart, _unset) ? this.badgeStart : badgeStart as DateTime?,
         badgeEnd: identical(badgeEnd, _unset) ? this.badgeEnd : badgeEnd as DateTime?,
@@ -192,6 +200,7 @@ class RestaurantFormState extends Equatable {
         isPartner,
         hideAccounts,
         acceptsDelivery,
+        showDeliveryToMerchant,
         hideSubscription,
         badgeStart,
         badgeEnd,
@@ -225,6 +234,9 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       hideAccounts: r['accounts_card_hidden'] == true,
       // العمود في الداتابيز افتراضيه true؛ أي قيمة غير false معناها بيوصّل.
       acceptsDelivery: r['accepts_delivery'] != false,
+      // مفيش افتراضي من عندنا: العمود في الداتابيز not null default false،
+      // وأي قيمة غير true معناها مقفول (ولو الحقل رجع ناقص تفضل false).
+      showDeliveryToMerchant: r['show_delivery_to_merchant'] == true,
       hideSubscription: r['subscription_card_hidden'] == true,
       badgeStart: at('badge_starts_at'),
       badgeEnd: at('badge_ends_at'),
@@ -298,6 +310,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   void setHideAccounts(bool v) => emit(state.copyWith(hideAccounts: v));
 
   void setAcceptsDelivery(bool v) => emit(state.copyWith(acceptsDelivery: v));
+
+  void setShowDeliveryToMerchant(bool v) => emit(state.copyWith(showDeliveryToMerchant: v));
   void setHideSubscription(bool v) => emit(state.copyWith(hideSubscription: v));
   void setBadgeStart(DateTime? v) => emit(state.copyWith(badgeStart: v));
   void setBadgeEnd(DateTime? v) => emit(state.copyWith(badgeEnd: v));
@@ -408,6 +422,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'delivery_by': state.isPartner ? 'sahaba' : state.deliveryBy,
       'is_partner': state.isPartner,
       'accepts_delivery': state.acceptsDelivery,
+      'show_delivery_to_merchant': state.showDeliveryToMerchant,
       'accounts_card_hidden': state.hideAccounts,
       'subscription_card_hidden': state.hideSubscription,
       'gateway_fee_pct': num.tryParse(d.gwFeePct.trim()),
