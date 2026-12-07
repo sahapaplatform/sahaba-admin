@@ -213,7 +213,8 @@ extension on _RestaurantsPageState {
                 btn(Icons.schedule, kWorkingHours, () => then(() => _hours(r)))),
             row2(btn(Icons.workspace_premium, kSubscription, () => then(() => _sub(d, r))),
                 btn(Icons.key, kAppCode, () => then(() => _rotate(r)))),
-            row2(btn(Icons.vpn_key, kReceptionCode, () => then(() => _rotateReception(r))), null),
+            row2(btn(Icons.vpn_key, kReceptionCode, () => then(() => _rotateReception(r))),
+                btn(Icons.dashboard_customize_outlined, kMerchantCode, () => then(() => _rotateMerchant(r)))),
             row2(btn(Icons.campaign_outlined, kAdPriceCustom, () => adPrice()), null),
             row2(
                 btn(Icons.link, kCopyStoreLink,

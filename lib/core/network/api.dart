@@ -561,6 +561,44 @@ class Api {
     return (j as Map)['code'] as String;
   }
 
+  /// كود لوحة التاجر — منفصل عن كود التطبيق وعن كود الاستقبال.
+  ///
+  /// النداء بيروح على دالة `merchant` (مش دالة الأدمن) لأن الكود بيتولد ويتخزن
+  /// هناك؛ الصلاحية بتتأكد بنفس توكن الأدمن، وبترجع الكود مرة واحدة بس.
+  Future<String> rotateMerchantCode(String restaurantId) async {
+    if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
+    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    final uri = Uri.parse('$merchantBase/admin/rotate-code')
+        .replace(queryParameters: {'forceFunctionRegion': 'eu-west-1'});
+    Future<http.Response> send() => http
+        .post(uri,
+            headers: {
+              'authorization': 'Bearer $_token',
+              'apikey': anonKey,
+              'content-type': 'application/json',
+            },
+            body: jsonEncode({'restaurant_id': restaurantId}))
+        .timeout(const Duration(seconds: 45));
+    var r = await send();
+    if (r.statusCode == 401) {
+      await _doRefresh();
+      r = await send();
+    }
+    dynamic j;
+    try {
+      j = jsonDecode(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      j = null;
+    }
+    if (r.statusCode >= 400) {
+      final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
+      throw ApiException(c, r.statusCode);
+    }
+    final code = j is Map ? j['code']?.toString() : null;
+    if (code == null || code.isEmpty) throw ApiException('BAD_RESPONSE', r.statusCode);
+    return code;
+  }
+
   Future<List<Map<String, dynamic>>> getHours(String rid) async =>
       (((await _req('GET', 'restaurants/$rid/hours')) as Map)['hours'] as List).cast<Map<String, dynamic>>();
   Future<void> putHours(String rid, List<Map<String, dynamic>> hours) =>
