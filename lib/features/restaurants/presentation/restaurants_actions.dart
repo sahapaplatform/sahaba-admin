@@ -103,7 +103,7 @@ extension on _RestaurantsPageState {
   Future<void> _rotateReception(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
-        'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. '
+        'هيتولد كود استقبال جديد لمتجر "${r['name']}" والكود القديم هيبطل. ' +
         kStoreDeactivateConfirm);
     if (!yes) return;
     try {
