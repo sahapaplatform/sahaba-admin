@@ -70,36 +70,6 @@ extension on _RestaurantsPageState {
     if (ok == true) _load();
   }
 
-  Future<void> _rotate(Map<String, dynamic> r) async {
-    final yes = await confirmDialog(
-        context, 'هيتولد كود جديد لتطبيق "${r['name']}" والكود القديم هيبطل ويتفصل التطبيق المربوط. تكمل؟');
-    if (!yes) return;
-    try {
-      final code = await Api.i.rotateCode(r['id'] as String);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text('كود تفعيل ${r['name']}'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            SelectableText(code,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
-            const SizedBox(height: 12),
-            const Text(kStoreCodeOnceTip,
-                style: TextStyle(color: Colors.grey)),
-          ]),
-          actions: [
-            TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text(kDone)),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    }
-  }
-
   Future<void> _rotateReception(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
         context,
@@ -120,6 +90,40 @@ extension on _RestaurantsPageState {
             const SizedBox(height: 12),
             const Text(kReceptionCodeOnceTip,
                 style: TextStyle(color: Colors.grey)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text(kDone)),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  /// كود لوحة التاجر: بيظهر مرة واحدة بس، والقديم بيبطل (والجلسة المفتوحة
+  /// على اللوحة بتتقفل).
+  Future<void> _rotateMerchant(Map<String, dynamic> r) async {
+    final yes = await confirmDialog(
+        context,
+        'هيتولد كود لوحة تاجر جديد لمتجر "${r['name']}" والكود القديم هيبطل ' +
+            'والجلسة المفتوحة على اللوحة هتتقفل. تكمل؟',
+        ok: kNewCode);
+    if (!yes) return;
+    try {
+      final code = await Api.i.rotateMerchantCode(r['id'] as String);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('كود لوحة تاجر ${r['name']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SelectableText(code,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1)),
+            const SizedBox(height: 12),
+            const Text(kMerchantCodeOnceTip, style: TextStyle(color: Colors.grey)),
           ]),
           actions: [
             TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),

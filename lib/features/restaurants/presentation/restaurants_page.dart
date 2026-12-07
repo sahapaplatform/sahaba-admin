@@ -5,6 +5,7 @@ import '../domain/restaurants_data.dart';
 import 'restaurant_form.dart';
 import 'subscription_form.dart';
 import 'hours_form.dart';
+import 'store_codes_actions.dart';
 
 part 'restaurants_actions.dart';
 part 'restaurants_card.dart';
