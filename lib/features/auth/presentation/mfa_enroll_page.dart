@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/core.dart';
+import '../domain/mfa_repo.dart';
 import '../state/mfa_enroll_cubit.dart';
 
 /// Turns the second factor on for the signed-in admin: shows the shared
@@ -11,11 +12,13 @@ import '../state/mfa_enroll_cubit.dart';
 /// password + code.
 /// الصفحة بترسم MfaEnrollState بس، والنداءات كلها فى MfaEnrollCubit.
 class MfaEnrollPage extends StatelessWidget {
-  const MfaEnrollPage({super.key});
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final MfaRepo? repo;
+  const MfaEnrollPage({this.repo, super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => MfaEnrollCubit()..init(),
+        create: (_) => MfaEnrollCubit(repo: repo)..init(),
         child: const _MfaEnrollBody(),
       );
 }

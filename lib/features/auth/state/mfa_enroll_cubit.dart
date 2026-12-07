@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
+import '../domain/mfa_repo.dart';
 
 /// حالة صفحة تفعيل التحقق بخطوتين.
 class MfaEnrollState extends Equatable {
@@ -53,12 +54,14 @@ class MfaEnrollState extends Equatable {
 
 /// منطق تفعيل/تعطيل التحقق بخطوتين للادمن المسجّل.
 class MfaEnrollCubit extends Cubit<MfaEnrollState> {
-  MfaEnrollCubit() : super(const MfaEnrollState());
+  final MfaRepo _repo;
+
+  MfaEnrollCubit({MfaRepo? repo}) : _repo = repo ?? const ApiMfaRepo(), super(const MfaEnrollState());
 
   /// لو الحساب مفعّل بالفعل بنعرض الحالة دى بدل ما نطلب عامل تانى السيرفر هيرفضه.
   Future<void> init() async {
     try {
-      final on = await Api.i.verifiedFactor();
+      final on = await _repo.verifiedFactor();
       if (on != null) {
         emit(state.copyWith(onId: on.id, onName: on.name, busy: false));
         return;
@@ -70,7 +73,7 @@ class MfaEnrollCubit extends Cubit<MfaEnrollState> {
   Future<void> start() async {
     emit(state.copyWith(busy: true, clearErr: true));
     try {
-      final r = await Api.i.enrollTotp();
+      final r = await _repo.enrollTotp();
       emit(state.copyWith(factorId: r.id, secret: r.secret, uri: r.uri));
     } catch (e) {
       emit(state.copyWith(err: errText(e)));
@@ -84,7 +87,7 @@ class MfaEnrollCubit extends Cubit<MfaEnrollState> {
     if (id == null) return;
     emit(state.copyWith(busy: true, clearErr: true));
     try {
-      await Api.i.unenrollFactor(id);
+      await _repo.unenrollFactor(id);
       emit(state.copyWith(clearOn: true));
       await start();
     } catch (e) {
@@ -104,7 +107,7 @@ class MfaEnrollCubit extends Cubit<MfaEnrollState> {
     }
     emit(state.copyWith(busy: true, clearErr: true));
     try {
-      await Api.i.mfaVerify(id, code);
+      await _repo.mfaVerify(id, code);
       emit(state.copyWith(done: true));
       return (true, false);
     } catch (e) {
@@ -120,7 +123,7 @@ class MfaEnrollCubit extends Cubit<MfaEnrollState> {
     final id = state.factorId;
     if (id != null && !state.done) {
       try {
-        await Api.i.unenrollFactor(id);
+        await _repo.unenrollFactor(id);
       } catch (_) {}
     }
     return state.done;
