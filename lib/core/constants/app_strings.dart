@@ -1302,7 +1302,7 @@ const kSettingsEmptyNotSaved = 'الحقل الفاضى مش بيتحفظ — ب
 const kOverviewPartial = 'مش جاي من السيرفر: ';
 
 // ===== restaurants: accepts_delivery =====
-const kStoreAcceptsDelivery = 'المتجر بيوصّل للعميل';
+const kStoreAcceptsDelivery = 'العميل يقدر يطلب توصيل';
 const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس: موقع العميل مش بيعرض اختيار التوصيل ولا سعر التوصيل، والطلب بيتبني على الاستلام.';
 
 // ===== restaurants: show_delivery_to_merchant =====
