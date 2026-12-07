@@ -66,6 +66,13 @@ extension on _FormBodyState {
         title: Text(kStoreAcceptsDelivery),
         subtitle: Text(kStoreAcceptsDeliveryTip),
       ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(kShowDeliveryToMerchant),
+        subtitle: Text(kShowDeliveryToMerchantTip),
+        value: s.showDeliveryToMerchant,
+        onChanged: s.busy ? null : c.setShowDeliveryToMerchant,
+      ),
       _h(s.isPartner
           ? kPartnerTip
           : s.deliveryBy == 'sahaba'
@@ -92,25 +99,31 @@ extension on _FormBodyState {
                   height: 1.5,
                   fontWeight: FontWeight.w600,
                   color: pin == null ? kAmberInk : kInkSoft))),
-      _sub(kDeliveryPriceAndRange),
-      const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.md),
-          child: Text(kDeliveryPriceByGovernorate,
-              style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, fontWeight: FontWeight.w600, color: kInkSoft))),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-            child: _f(kStoreFixedFeeLabel, _feeBase, kStoreFixedFeeTip,
-                kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-            child: _f(kStorePerKmLabel, _feePerKm, kStorePerKmTip,
-                kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
-      ]),
-      _f(kStoreMaxKmLabel, _maxKm, kStoreMaxKmTip, kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
-      Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: Text('${_feePreview()}. العميل بيشوف سعر واحد نهائي عند الطلب.',
-              style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft))),
+      // الحقول التلاتة دي بتظهر للتاجر في تطبيقه لما show_delivery_to_merchant
+      // مفتوح. لما يكون مقفول، تطبيق التاجر مش بيشوفهم ولا بيقدر يعدّلهم (الـAPI
+      // بيرد 403 ADMIN_ONLY_FIELD)، فبنخفيهم هنا كمان بدل ما اللوحة تعرض حقول
+      // مش موجودة في التطبيق.
+      if (s.showDeliveryToMerchant) ...[
+        _sub(kDeliveryPriceAndRange),
+        const Padding(
+            padding: EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(kDeliveryPriceByGovernorate,
+                style: TextStyle(fontSize: AppText.sizeXs, height: 1.5, fontWeight: FontWeight.w600, color: kInkSoft))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: _f(kStoreFixedFeeLabel, _feeBase, kStoreFixedFeeTip,
+                  kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+              child: _f(kStorePerKmLabel, _feePerKm, kStorePerKmTip,
+                  kb: const TextInputType.numberWithOptions(decimal: true), ltr: true)),
+        ]),
+        _f(kStoreMaxKmLabel, _maxKm, kStoreMaxKmTip, kb: const TextInputType.numberWithOptions(decimal: true), ltr: true),
+        Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text('${_feePreview()}. العميل بيشوف سعر واحد نهائي عند الطلب.',
+                style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft))),
+      ],
       _sub(kDeliveryTimeAndMin),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _f(kFromMinutes, _dtMin, kStoreDeliveryMinTip, kb: TextInputType.number, ltr: true)),

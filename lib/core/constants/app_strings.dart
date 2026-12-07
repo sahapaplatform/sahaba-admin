@@ -1304,3 +1304,7 @@ const kOverviewPartial = 'مش جاي من السيرفر: ';
 // ===== restaurants: accepts_delivery =====
 const kStoreAcceptsDelivery = 'المتجر بيوصّل للعميل';
 const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس: موقع العميل مش بيعرض اختيار التوصيل ولا سعر التوصيل، والطلب بيتبني على الاستلام.';
+
+// ===== restaurants: show_delivery_to_merchant =====
+const kShowDeliveryToMerchant = 'حقول التوصيل ظاهرة للتاجر';
+const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيعرض الرسم الثابت وسعر الكيلو وأقصى مسافة ويقدر يعدّلهم. مقفول = مش بيشوفهم ولا بيقدر يعدّلهم (بيرد 403)، والتعديل من اللوحة هنا بس.';
