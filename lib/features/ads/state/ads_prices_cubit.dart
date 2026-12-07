@@ -60,7 +60,7 @@ class AdsPricesCubit extends Cubit<AdsPricesState> {
     if (state.savingId != null) return ('', false);
     final (price, err) = _parse(raw);
     if (err != null) return (err, true);
-    final id = '${cat['id']}';
+    final id = '${cat['category_id'] ?? cat['id']}';
     emit(state.copyWith(savingId: id));
     try {
       await _repo.setCategoryPrice(id, price);

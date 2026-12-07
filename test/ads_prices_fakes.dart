@@ -37,8 +37,8 @@ final Map<String, dynamic> kAdsPricesSample = {
   'all_daily_price': 40,
   'min_days': 3,
   'categories': [
-    {'id': 'c1', 'name_ar': 'مطاعم', 'daily_price': 20, 'effective_price': 20},
-    {'id': 'c2', 'name_ar': 'حلويات', 'daily_price': null, 'effective_price': 15},
-    {'id': 'c3', 'name_ar': 'ماركت', 'daily_price': 12.5, 'effective_price': 12.5},
+    {'category_id': 'c1', 'name_ar': 'مطاعم', 'daily_price': 20, 'has_own_price': true},
+    {'category_id': 'c2', 'name_ar': 'حلويات', 'daily_price': 15, 'has_own_price': false},
+    {'category_id': 'c3', 'name_ar': 'ماركت', 'daily_price': 12.5, 'has_own_price': true},
   ],
 };

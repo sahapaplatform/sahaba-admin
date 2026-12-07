@@ -132,6 +132,7 @@ const kAdsAllPriceHint = 'سعر حملة «كل التصنيفات» بيغلب
 const kAdsGeneralPrice = 'السعر العام';
 const kAdsEffective = 'السعر الفعّال';
 const kAdsFallsBack = 'افتراضى';
+const kAdsOwnPrice = 'سعر خاص للتصنيف';
 const kAdsPriceEmptyHint = 'السعر العام';
 const kAdsPerDay = 'ج.م/يوم';
 const kAdsPricePerDay = 'سعر اليوم';

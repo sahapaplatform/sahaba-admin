@@ -45,13 +45,27 @@ class _AdsPricesView extends StatelessWidget {
             builder: (cfg) {
               final cats = ((cfg['categories'] as List?) ?? const []).cast<Map<String, dynamic>>();
               final all = cfg['all_daily_price'];
+              // الشكل الجديد من v244: daily_price هو السعر الفعّال (سعر التصنيف لو
+              // موجود وإلا السعر العام)، وhas_own_price بيقول هل ليه سعر خاص.
+              // بنقرا الاتنين الشكلين عشان الشاشة تفضل شغالة لو الـAPI رجّع القديم.
+              String catId(Map<String, dynamic> c) => '${c['category_id'] ?? c['id'] ?? ''}';
+              bool own(Map<String, dynamic> c) =>
+                  c['has_own_price'] == true ||
+                  (c['has_own_price'] == null && c['daily_price'] != null && c['effective_price'] == null);
+              num? effective(Map<String, dynamic> c) =>
+                  (c['effective_price'] ?? c['daily_price']) is num
+                      ? (c['effective_price'] ?? c['daily_price']) as num
+                      : null;
               return ListView(padding: pagePad(context, top: 16), children: [
                 DSection(kAdsPricesTitle, Icons.sell_outlined, [
                   _PriceRow(
                     key: const ValueKey('all'),
                     title: kAdsAllCategories,
-                    subtitle: '$kAdsAllPriceHint  •  $kAdsGeneralPrice: ${money(cfg['daily_price'])}'
-                        '  •  $kAdsMinDays: ${cfg['min_days']}',
+                    subtitle: [
+                      kAdsAllPriceHint,
+                      if (cfg['daily_price'] != null) '$kAdsGeneralPrice: ${money(cfg['daily_price'])}',
+                      if (cfg['min_days'] != null) '$kAdsMinDays: ${cfg['min_days']}',
+                    ].join('  •  '),
                     initial: all == null ? '' : numText(all as num),
                     hint: kAdsPriceEmptyHint,
                     busy: cubit.state.savingId == 'all',
@@ -62,12 +76,13 @@ class _AdsPricesView extends StatelessWidget {
                   else
                     for (final c in cats)
                       _PriceRow(
-                        key: ValueKey('${c['id']}:${c['daily_price']}'),
+                        key: ValueKey('${catId(c)}:${effective(c)}:${own(c)}'),
                         title: '${c['name_ar'] ?? ''}',
-                        subtitle: '$kAdsEffective: ${money(c['effective_price'])}',
-                        initial: c['daily_price'] == null ? '' : numText(c['daily_price'] as num),
+                        subtitle: '${own(c) ? kAdsOwnPrice : kAdsFallsBack}  •  '
+                            '$kAdsEffective: ${effective(c) == null ? kAdsFallsBack : money(effective(c))}',
+                        initial: own(c) && effective(c) != null ? numText(effective(c)!) : '',
                         hint: kAdsFallsBack,
-                        busy: cubit.state.savingId == '${c['id']}',
+                        busy: cubit.state.savingId == catId(c),
                         onSave: (raw) => _run(context, () => cubit.saveCategory(c, raw)),
                       ),
                 ], hint: kAdsPricesTip),
