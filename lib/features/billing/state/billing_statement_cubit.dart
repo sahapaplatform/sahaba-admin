@@ -33,6 +33,22 @@ class BillingStatementCubit extends Cubit<BillingStatementState> {
     emit(BillingStatementState(data: _repo.statement(restaurantId)));
   }
 
+  /// سداد صف تسوية موجود. بترمى لو الـAPI رفضت، عشان الحوار يعرض الخطأ على الحقل.
+  Future<void> settle({
+    required String entryId,
+    required String method,
+    required String reference,
+    String? paidAt,
+  }) async {
+    await _repo.settle(
+      entryId: entryId,
+      method: method,
+      reference: reference,
+      paidAt: paidAt,
+    );
+    if (!isClosed) load();
+  }
+
   Future<(String, bool)> record({
     required bool settle,
     required num amount,
