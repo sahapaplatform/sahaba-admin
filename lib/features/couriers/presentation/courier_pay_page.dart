@@ -87,11 +87,11 @@ class _CourierPayPageState extends State<CourierPayPage> {
   Future<void> _save(_PayRow r) async {
     if (_busy) return;
     if (![r.pk, r.pf, r.dk, r.df].every((c) => _ok(c.text))) {
-      toast(context, 'راجع الأرقام الأربعة: لازم 0 أو أكتر', error: true);
+      toast(context, kCourierPayNumbersInvalid, error: true);
       return;
     }
     if (r.govId == null && !identical(r, _def)) {
-      toast(context, 'اختار المحافظة الأول', error: true);
+      toast(context, kPickGovernorateFirst, error: true);
       return;
     }
     setState(() => _busy = true);
@@ -106,7 +106,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
         },
       });
       r.saved = true;
-      if (mounted) toast(context, 'اتحفظ');
+      if (mounted) toast(context, kSaved);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -116,7 +116,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
 
   Future<void> _remove(_PayRow r) async {
     if (r.saved && r.govId != null) {
-      if (!await confirmDialog(context, 'مسح أجر المحافظة دي؟ هتاخد الأجر الافتراضي من النهارده. الطلبات اللي اتحسبت قبل كده مبتتغيرش.', ok: 'مسح')) return;
+      if (!await confirmDialog(context, kGovernoratePayDeleteConfirm, ok: kClear)) return;
       try {
         await Api.i.del('courier-pay', {'governorate': '${r.govId}'});
       } catch (e) {
@@ -131,10 +131,10 @@ class _CourierPayPageState extends State<CourierPayPage> {
   }
 
   Widget _fields(_PayRow r) => Wrap(spacing: 10, runSpacing: 6, children: [
-        SizedBox(width: 190, child: numField(r.pk, 'كيلو: المندوب ← المتجر', tip: 'سعر الكيلو عن المسافة من مكان المندوب لحد المتجر (بتتحسب مرة واحدة وقت الإسناد).')),
-        SizedBox(width: 150, child: numField(r.pf, 'رسم الاستلام', tip: 'مبلغ ثابت عن الاستلام من المتجر.')),
-        SizedBox(width: 190, child: numField(r.dk, 'كيلو: المتجر ← العميل', tip: 'سعر الكيلو عن مسافة التوصيل للعميل.')),
-        SizedBox(width: 150, child: numField(r.df, 'رسم التوصيل', tip: 'مبلغ ثابت عن التوصيل للعميل. مبيتدفعش في الطلب الفاشل بعد الاستلام.')),
+        SizedBox(width: 190, child: numField(r.pk, kCourierToStoreKm, tip: kCourierToStoreKmTip)),
+        SizedBox(width: 150, child: numField(r.pf, kPickupFee, tip: kPickupFeeTip)),
+        SizedBox(width: 190, child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip)),
+        SizedBox(width: 150, child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip)),
       ]);
 
   Widget _card(String title, Widget head, _PayRow r, {String? help, bool canRemove = false}) => Card(
@@ -155,7 +155,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.icon(
-                  onPressed: _busy ? null : () => _save(r), icon: const Icon(Icons.save_outlined, size: 18), label: const Text('حفظ')),
+                  onPressed: _busy ? null : () => _save(r), icon: const Icon(Icons.save_outlined, size: 18), label: const Text(kSave)),
             ),
           ]),
         ),
@@ -165,13 +165,13 @@ class _CourierPayPageState extends State<CourierPayPage> {
     final taken = _rows.where((x) => x != r && x.govId != null).map((x) => x.govId).toSet();
     final items = _govs.where((g) => g['id'] == r.govId || !taken.contains(g['id'])).toList();
     return _card(
-      'أجر محافظة',
+      kCourierGovernoratePay,
       Padding(
         padding: const EdgeInsets.only(top: 8),
         child: DropdownButtonFormField<int>(
           initialValue: r.govId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'المحافظة'),
+          decoration: const InputDecoration(labelText: kGovernorate),
           items: [for (final g in items) DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}'))],
           onChanged: r.saved ? null : (v) => setState(() => r.govId = v),
         ),
@@ -184,18 +184,18 @@ class _CourierPayPageState extends State<CourierPayPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('أجر المندوب', actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      PageHeader(kNavCourierPay, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       Expanded(
         child: Loader<void>(
           future: _f,
           onRetry: _load,
           builder: (_) => ListView(padding: pagePad(context, top: 8), children: [
             _card(
-              'الأجر الافتراضي',
+              kDefaultPay,
               const SizedBox.shrink(),
               _def,
               help:
-                  'أجر الطلب المسلّم = (كيلو المندوب ← المتجر × السعر) + رسم الاستلام + (كيلو المتجر ← العميل × السعر) + رسم التوصيل. بيتحسب بالمحافظة اللي فيها المتجر وقت إسناد الطلب. أي محافظة ملهاش أجر خاص تحت بتاخد الافتراضي ده. التغيير بيسري على الطلبات الجديدة بس.',
+                  kCourierPayIntroTip,
             ),
             for (final r in _rows) _govCard(r),
             Padding(
@@ -205,7 +205,7 @@ class _CourierPayPageState extends State<CourierPayPage> {
                 child: TextButton.icon(
                   onPressed: () => setState(() => _rows.add(_PayRow())),
                   icon: const Icon(Icons.add),
-                  label: const Text('أجر مختلف لمحافظة'),
+                  label: const Text(kCourierCustomGovernoratePay),
                 ),
               ),
             ),

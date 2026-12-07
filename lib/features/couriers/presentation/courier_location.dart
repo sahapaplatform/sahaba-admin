@@ -11,7 +11,7 @@ Future<void> showCourierLocation(BuildContext context, String orderId) {
   return showDialog<void>(context: context, builder: (_) => _LocationDialog(orderId));
 }
 String _dist(dynamic m) {
-  if (m == null) return 'مش معروفة';
+  if (m == null) return kUnknown;
   final v = numOf(m).toInt();
   return v >= 1000 ? '${(v / 1000).toStringAsFixed(1)} كم' : '$v م';
 }
@@ -27,12 +27,12 @@ class _LocationDialogState extends State<_LocationDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('مكان المندوب'),
+      title: const Text(kCourierLocation),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(child: CourierLocationPanel(widget.orderId)),
       ),
-      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
     );
   }
 }
@@ -97,10 +97,10 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
     final deliv = _pt(j['delivery']);
     final state = '${j['state']}';
     final (label, color) = switch (state) {
-      'at_store' => ('واقف عند المتجر', Colors.green),
-      'at_customer' => ('واقف عند العميل', Colors.green),
-      'on_the_way' => ('في الطريق', Colors.blue),
-      _ => ('مفيش موقع للمندوب لسه', Colors.grey),
+      'at_store' => (kWaitingAtStore, Colors.green),
+      'at_customer' => (kWaitingAtCustomer, Colors.green),
+      'on_the_way' => (kOutForDelivery, Colors.blue),
+      _ => (kNoCourierLocationYet, Colors.grey),
     };
     final age = courier['age_seconds'] == null ? null : numOf(courier['age_seconds']).toInt();
     final every = numOf(j['interval_seconds']).toInt();
@@ -126,7 +126,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
       Text('المسافة من المتجر: ${_dist(j['distance_store_m'])}   •   من العميل: ${_dist(j['distance_customer_m'])}'),
       Text(
         courier['at'] == null
-            ? 'مفيش موقع متسجل'
+            ? kNoLocationRecorded
             : 'آخر تحديث: ${dt(courier['at'])}${stale ? '  (قديم، ممكن التطبيق مقفول أو الـGPS واقف)' : ''}',
         style: TextStyle(fontSize: 12.5, color: stale ? kAmberInk : Colors.grey.shade700),
       ),
@@ -134,7 +134,7 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
       if (deliv != null) Text('مكانه لحظة التسليم: ${dt(j['delivery']['at'])}', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
       const SizedBox(height: 10),
       if (pts.isEmpty)
-        const SizedBox(height: 120, child: Center(child: Text('مفيش إحداثيات نعرضها')))
+        const SizedBox(height: 120, child: Center(child: Text(kNoCoordinates)))
       else
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -166,11 +166,11 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
         ),
       const SizedBox(height: 8),
       Wrap(spacing: 12, runSpacing: 4, children: [
-        _legend(Icons.two_wheeler_outlined, kBlueDeep, 'المندوب'),
-        _legend(Icons.storefront, kBrand, 'المتجر'),
-        _legend(Icons.location_on, kDangerDeep, 'العميل'),
-        _legendDot(kAmber, 'لحظة الاستلام'),
-        _legendDot(kViolet, 'لحظة التسليم'),
+        _legend(Icons.two_wheeler_outlined, kBlueDeep, kCourier),
+        _legend(Icons.storefront, kBrand, kStore),
+        _legend(Icons.location_on, kDangerDeep, kAuditActorCustomer),
+        _legendDot(kAmber, kPickupMoment),
+        _legendDot(kViolet, kDeliveryMoment),
       ]),
     ]);
   }
@@ -179,9 +179,9 @@ class _CourierLocationPanelState extends State<CourierLocationPanel> {
   Widget build(BuildContext context) {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Text('مكان المندوب', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text(kCourierLocation, style: TextStyle(fontWeight: FontWeight.w800)),
         const Spacer(),
-        TextButton(onPressed: _load, child: const Text('تحديث')),
+        TextButton(onPressed: _load, child: const Text(kRefresh)),
       ]),
       Loader<dynamic>(future: _f, onRetry: _load, builder: (j) => _body(j as Map)),
     ]);

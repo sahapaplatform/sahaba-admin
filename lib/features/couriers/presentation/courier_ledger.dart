@@ -35,8 +35,8 @@ class _LedgerDialogState extends State<_LedgerDialog> {
     final ok = await showDialogChecked(
       () {
         final v = num.tryParse(amt.text.trim());
-        if (v == null || v <= 0) return 'اكتب مبلغ صحيح';
-        if (needNote && note.text.trim().length < 3) return 'اكتب سبب التصحيح';
+        if (v == null || v <= 0) return kAmountInvalid;
+        if (needNote && note.text.trim().length < 3) return kCorrectionReasonEmpty;
         return null;
       },
       context: context,
@@ -47,19 +47,19 @@ class _LedgerDialogState extends State<_LedgerDialog> {
             width: 380,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(hint, style: TextStyle(color: Colors.grey.shade700, height: 1.5)),
-              numField(amt, 'المبلغ (ج.م)'),
-              TextField(controller: note, decoration: InputDecoration(labelText: needNote ? 'السبب (لازم)' : 'ملاحظة (اختياري)')),
+              numField(amt, kAmountEgp),
+              TextField(controller: note, decoration: InputDecoration(labelText: needNote ? kReasonRequired : kNoteOptional)),
               if (type == 'adjustment')
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: neg,
                     onChanged: (v) => set(() => neg = v),
-                    title: const Text('خصم من اللي معاه (سحابة مدينة له أكتر)')),
+                    title: const Text(kDeductFromHim)),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تسجيل')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kLog)),
           ],
         ),
       ),
@@ -73,7 +73,7 @@ class _LedgerDialogState extends State<_LedgerDialog> {
         'amount': type == 'adjustment' && neg ? -v : v,
         'note': note.text.trim(),
       });
-      if (mounted) toast(context, 'اتسجلت');
+      if (mounted) toast(context, kLogged);
       _load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -101,32 +101,32 @@ class _LedgerDialogState extends State<_LedgerDialog> {
               if (bal['open_order'] != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('معاه طلب مفتوح دلوقتي: حركاته مش داخلة في الرصيد لحد ما الطلب يتقفل.',
+                  child: Text(kHasOpenOrderTip,
                       style: TextStyle(fontSize: 12.5, color: Colors.orange.shade800)),
                 ),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 OutlinedButton(
-                    onPressed: _busy ? null : () => _entry('float', 'عهدة بداية', 'فلوس صرفتها له كاش عشان يدفع للمتاجر. بترجع في التسوية.'),
-                    child: const Text('عهدة بداية')),
+                    onPressed: _busy ? null : () => _entry('float', kOpeningCustody, kFoodCashBoxTip),
+                    child: const Text(kOpeningCustody)),
                 FilledButton(
                     onPressed: _busy || net <= 0
                         ? null
-                        : () => _entry('settlement_received', 'استلمت منه', 'المبلغ اللي استلمته كاش منه. بيتخصم من اللي معاه.', suggest: net),
-                    child: const Text('استلمت منه')),
+                        : () => _entry('settlement_received', kReceivedFromHim, kCashReceivedTip, suggest: net),
+                    child: const Text(kReceivedFromHim)),
                 FilledButton(
                     onPressed: _busy || net >= 0
                         ? null
-                        : () => _entry('settlement_paid', 'صرفت له', 'المبلغ اللي صرفته له من اللي سحابة مدينة بيه.', suggest: net),
-                    child: const Text('صرفت له')),
+                        : () => _entry('settlement_paid', kPaidToHim, kCashPaidTip, suggest: net),
+                    child: const Text(kPaidToHim)),
                 TextButton(
-                    onPressed: _busy ? null : () => _entry('adjustment', 'تصحيح', 'حركة تصحيح بسبب مكتوب. مفيش تعديل أو مسح لحركة قديمة.', needNote: true),
-                    child: const Text('تصحيح')),
+                    onPressed: _busy ? null : () => _entry('adjustment', kCorrection, kCorrectionTip, needNote: true),
+                    child: const Text(kCorrection)),
               ]),
               const Divider(height: 24),
               Expanded(
                 child: rows.isEmpty
-                    ? emptyState('مفيش حركات لسه')
+                    ? emptyState(kNoEntriesYet)
                     : ListView.separated(
                         itemCount: rows.length,
                         separatorBuilder: (_, _) => const Divider(height: 1),
@@ -148,7 +148,7 @@ class _LedgerDialogState extends State<_LedgerDialog> {
           },
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text(kClose))],
     );
   }
 }

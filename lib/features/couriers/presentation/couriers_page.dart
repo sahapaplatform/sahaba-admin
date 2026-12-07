@@ -42,12 +42,12 @@ class _CouriersPageState extends State<CouriersPage> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           SelectableText(code, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4)),
           const SizedBox(height: 10),
-          const Text('الكود بيظهر مرة واحدة بس. ابعته للمندوب، هيدخل بيه مع رقم تليفونه. لو ضاع اعمل كود جديد.',
+          const Text(kCourierCodeOnceTip,
               textAlign: TextAlign.center),
         ]),
         actions: [
-          TextButton(onPressed: () => copyText(c, code), child: const Text('نسخ')),
-          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تمام')),
+          TextButton(onPressed: () => copyText(c, code), child: const Text(kCopy)),
+          FilledButton(onPressed: () => Navigator.pop(c), child: const Text(kOk)),
         ],
       ),
     );
@@ -59,32 +59,32 @@ class _CouriersPageState extends State<CouriersPage> {
     final notes = TextEditingController(text: '${k?['notes'] ?? ''}');
     final email = TextEditingController(text: '${k?['email'] ?? ''}');
     final ok = await showDialogChecked(
-      () => name.text.trim().isEmpty || phone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 8 ? 'راجع الاسم ورقم التليفون' : null,
+      () => name.text.trim().isEmpty || phone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 8 ? kCourierNamePhoneInvalid : null,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(k == null ? 'مندوب جديد' : 'تعديل المندوب'),
+          title: Text(k == null ? kCourierNew : kCourierEdit),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+                TextField(controller: name, decoration: const InputDecoration(labelText: kName)),
                 TextField(
                     controller: phone,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'رقم التليفون (بيدخل بيه)')),
+                    decoration: const InputDecoration(labelText: kCourierPhoneLabel)),
                 TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'إيميل المندوب (اختياري، لإرسال كود الدخول لو نسيه)')),
+                    decoration: const InputDecoration(labelText: kCourierEmailLabel)),
                 const SizedBox(height: 8),
-                TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
+                TextField(controller: notes, decoration: const InputDecoration(labelText: kNotesOptional)),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
           ],
         ),
       ),
@@ -103,11 +103,11 @@ class _CouriersPageState extends State<CouriersPage> {
       } else {
         await Api.i.patch('couriers/${k['id']}', body);
       }
-    }, done: k == null ? null : 'اتحفظ');
+    }, done: k == null ? null : kSaved);
   }
 
   Future<void> _newCode(Map<String, dynamic> k) async {
-    if (!await confirmDialog(context, 'كود جديد لـ ${k['name']}؟ الكود القديم والجلسة الحالية هيتقفلوا ومحتاج يدخل بالكود الجديد.', ok: 'كود جديد')) return;
+    if (!await confirmDialog(context, 'كود جديد لـ ${k['name']}؟ الكود القديم والجلسة الحالية هيتقفلوا ومحتاج يدخل بالكود الجديد.', ok: kNewCode)) return;
     await _guard(() async {
       final j = await Api.i.post('couriers/${k['id']}/code', {}) as Map;
       if (mounted) await _showCode('${k['name']}', '${j['activation_code']}');
@@ -117,12 +117,12 @@ class _CouriersPageState extends State<CouriersPage> {
   Future<void> _toggleActive(Map<String, dynamic> k) async {
     final on = k['is_active'] == true;
     if (on && !await confirmDialog(context, 'إيقاف ${k['name']}؟ مش هيستقبل طلبات جديدة. عهدته وتسويته تفضل زي ما هي.', ok: 'إيقاف')) return;
-    await _guard(() => Api.i.patch('couriers/${k['id']}', {'is_active': !on}), done: on ? 'اتوقف' : 'اتفعّل');
+    await _guard(() => Api.i.patch('couriers/${k['id']}', {'is_active': !on}), done: on ? kStoppedDone : kActivated);
   }
 
   Future<void> _setEnabled(bool v) async {
-    if (v && !await confirmDialog(context, 'تشغيل نظام المناديب؟ أي طلب يتأكد من متجر توصيله سحابة هيتوزع على المناديب المتاحين تلقائي.', ok: 'تشغيل')) return;
-    await _guard(() async => Api.i.post('courier-toggle', {'enabled': v}), done: v ? 'النظام اشتغل' : 'النظام اتقفل');
+    if (v && !await confirmDialog(context, kCourierSystemEnableConfirm, ok: kRun)) return;
+    await _guard(() async => Api.i.post('courier-toggle', {'enabled': v}), done: v ? kCourierSystemOn : kCourierSystemOff);
   }
 
   Widget _card(Map<String, dynamic> k) {
@@ -136,12 +136,12 @@ class _CouriersPageState extends State<CouriersPage> {
             Text('#${k['courier_number']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.grey.shade600)),
             Text('${k['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             Text('${k['phone']}', style: TextStyle(color: Colors.grey.shade700)),
-            _chip(active ? 'مفعّل' : 'موقوف', active ? Colors.green : Colors.red),
-            if (active) _chip(k['is_available'] == true ? 'متاح' : 'مش متاح', k['is_available'] == true ? Colors.green : Colors.grey),
-            if (k['current_order_id'] != null) _chip('معاه طلب', Colors.orange),
+            _chip(active ? kEnabled : kSuspended, active ? Colors.green : Colors.red),
+            if (active) _chip(k['is_available'] == true ? kAvailable : kUnavailable, k['is_available'] == true ? Colors.green : Colors.grey),
+            if (k['current_order_id'] != null) _chip(kHasOrder, Colors.orange),
           ]),
           const SizedBox(height: 4),
-          Text('طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${k['last_location_at'] == null ? 'مفيش' : dt(k['last_location_at'])}',
+          Text('طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${k['last_location_at'] == null ? kNone : dt(k['last_location_at'])}',
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           if (bal.isNotEmpty) ...[const SizedBox(height: 10), BalanceBoxes(bal)],
           const SizedBox(height: 8),
@@ -153,27 +153,27 @@ class _CouriersPageState extends State<CouriersPage> {
                   _load();
                 },
                 icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                label: const Text('العهدة والتسوية')),
+                label: const Text(kCashCustody)),
             if (k['current_order_id'] != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8),
                 child: OutlinedButton.icon(
                     onPressed: () => showCourierLocation(context, '${k['current_order_id']}'),
                     icon: const Icon(Icons.place_outlined, size: 18),
-                    label: const Text('مكانه')),
+                    label: const Text(kHisLocation)),
               ),
             const Spacer(),
             PopupMenuButton<String>(
-              tooltip: 'المزيد',
+              tooltip: kMore,
               onSelected: (v) {
                 if (v == 'edit') _edit(k);
                 if (v == 'code') _newCode(k);
                 if (v == 'toggle') _toggleActive(k);
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
-                const PopupMenuItem(value: 'code', child: Text('كود تفعيل جديد')),
-                PopupMenuItem(value: 'toggle', child: Text(active ? 'إيقاف المندوب' : 'تفعيل المندوب')),
+                const PopupMenuItem(value: 'edit', child: Text(kEditData)),
+                const PopupMenuItem(value: 'code', child: Text(kNewActivationCode)),
+                PopupMenuItem(value: 'toggle', child: Text(active ? kCourierStop : kCourierActivate)),
               ],
             ),
           ]),
@@ -191,10 +191,10 @@ class _CouriersPageState extends State<CouriersPage> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader('المناديب', actions: [
-        SearchBox(hint: 'بحث بالاسم أو التليفون أو رقم المندوب', onChanged: (v) => setState(() => _q = v.trim())),
+      PageHeader(kNavCouriers, actions: [
+        SearchBox(hint: kCourierSearchHint, onChanged: (v) => setState(() => _q = v.trim())),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-        FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('مندوب جديد')),
+        FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text(kCourierNew)),
       ]),
       Expanded(
         child: Loader<dynamic>(
@@ -210,13 +210,13 @@ class _CouriersPageState extends State<CouriersPage> {
                   value: enabled,
                   onChanged: _setEnabled,
                   title: Row(children: [
-                    const Text('تشغيل نظام المناديب', style: TextStyle(fontWeight: FontWeight.w800)),
-                    infoTip('وهو مقفول: مفيش أي طلب بيتوزع على مناديب وكل حاجة شغالة زي ما كانت. وهو شغال: أي طلب يتأكد من متجر توصيله سحابة بيتعرض على أقرب مندوب متاح، ولو مرد خلال دقيقة بيروح للي بعده.'),
+                    const Text(kCourierSystemEnable, style: TextStyle(fontWeight: FontWeight.w800)),
+                    infoTip(kCourierSystemTip),
                   ]),
-                  subtitle: Text(enabled ? 'شغال' : 'مقفول'),
+                  subtitle: Text(enabled ? kOn : kDisabled),
                 ),
               ),
-              if (rows.isEmpty) emptyState(all.isEmpty ? 'مفيش مناديب لسه. دوس «مندوب جديد».' : 'مفيش نتيجة'),
+              if (rows.isEmpty) emptyState(all.isEmpty ? kCouriersEmptyAdd : kNoResults),
               for (final k in rows) _card(k),
             ]);
           },
