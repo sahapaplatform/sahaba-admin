@@ -58,6 +58,8 @@ class _AdsViewState extends State<_AdsView>
         return kPayRefunded;
       case 'cancelled':
         return kCancelledF;
+      case 'rejected':
+        return kAdsRejected;
       default:
         return s;
     }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahaba_admin/core/constants/app_strings.dart';
 import 'package:sahaba_admin/core/network/api.dart';
 import 'package:sahaba_admin/features/ads/state/ads_requests_cubit.dart';
 
@@ -61,6 +62,18 @@ void main() {
     final r = await cubit.approve(kAdsRequestsSample.first, amount: 75, ref: 'X');
     expect(r!.$2, isTrue);
     expect(repo.calls.where((c) => c == 'pending').length, 1);
+  });
+
+  test('409 CAMPAIGN_NOT_PENDING و404 CAMPAIGN_NOT_FOUND ليهم نص عربى', () async {
+    final repo = FakeAdsRequestsRepo()
+      ..failWith = ApiException('CAMPAIGN_NOT_PENDING', 409);
+    final cubit = AdsRequestsCubit(repo: repo);
+    await cubit.state.requests;
+    final a = await cubit.reject(kAdsRequestsSample.first);
+    expect(a!.$1, kAdsRequestNotPending);
+    repo.failWith = ApiException('CAMPAIGN_NOT_FOUND', 404);
+    final b = await cubit.reject(kAdsRequestsSample.first);
+    expect(b!.$1, kAdsRequestGone);
   });
 
   test('مفيش إجراءين فى نفس الوقت', () async {

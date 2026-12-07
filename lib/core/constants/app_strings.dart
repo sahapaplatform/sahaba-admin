@@ -1182,3 +1182,6 @@ const kAdsRequestApproved = 'الحملة اتفعّلت والتحصيل اتس
 const kAdsRequestRejected = 'الطلب اترفض';
 const kAdsRequestRejectConfirm = 'رفض طلب الإعلان؟ الطلب هيقف ومش هيتفعّل، والمتجر مش هيتعرض.';
 const kNoStoreName = 'متجر';
+const kAdsRejected = 'مرفوض';
+const kAdsRequestNotPending = 'الطلب مش مستنى موافقة خلاص — حد تعامل معاه.';
+const kAdsRequestGone = 'الطلب مش موجود.';

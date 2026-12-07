@@ -51,10 +51,19 @@ class AdsRequestsCubit extends Cubit<AdsRequestsState> {
     } catch (e) {
       // مفيش أى تحديث محلى للحالة عند الفشل: الرسالة بتيجى من السيرفر
       // والقايمة بتترجع زى ما هى لحد ما الطلب يتنفّذ فعلاً.
-      return (errText(e), true);
+      return (_errAr(e), true);
     } finally {
       if (!isClosed) emit(state.copyWith(clearBusy: true));
     }
+  }
+
+  /// أخطاء الرفض المعروفة من السيرفر: 409 CAMPAIGN_NOT_PENDING و404 CAMPAIGN_NOT_FOUND.
+  String _errAr(Object e) {
+    if (e is ApiException) {
+      if (e.code == 'CAMPAIGN_NOT_PENDING') return kAdsRequestNotPending;
+      if (e.code == 'CAMPAIGN_NOT_FOUND') return kAdsRequestGone;
+    }
+    return errText(e);
   }
 
   /// الموافقة = تأكيد التحصيل: المبلغ والمرجع إجبارى على السيرفر.

@@ -25,7 +25,7 @@ const kAdsRequestsSample = <Map<String, dynamic>>[
     'days_used': 0,
     'total_amount': '45.00',
     'status': 'pending',
-    'note': 'عايزين نبدأ الجمعة',
+    'request_note': 'عايزين نبدأ الجمعة',
     'created_at': '2026-12-07T08:00:00Z',
   },
 ];
