@@ -1,12 +1,23 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/core.dart';
 
-/// شاشة "الاستردادات": فلوس الطلبات المدفوعة أونلاين اللي بترجع للعميل أوتوماتيك لما الطلب يتلغي (غير فشل العميل بعد الاستلام).
+import '../../../core/core.dart';
+import '../domain/refunds_repo.dart';
+import '../state/refunds_cubit.dart';
+
+/// شاشة "الاستردادات": فلوس الطلبات المدفوعة أونلاين اللي بترجع للعميل أوتوماتيك لما الطلب يتلغى (غير فشل العميل بعد الاستلام).
 /// الداتا: GET admin/refunds، POST admin/refunds/:id/retry (للي فشل بس).
-class RefundsPage extends StatefulWidget {
-  const RefundsPage({super.key});
+/// الشاشة بترسم RefundsState بس، والنداءات كلها فى RefundsCubit.
+class RefundsPage extends StatelessWidget {
+  /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
+  final RefundsRepo? repo;
+  const RefundsPage({super.key, this.repo});
+
   @override
-  State<RefundsPage> createState() => _RefundsPageState();
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => RefundsCubit(repo: repo),
+        child: const _RefundsView(),
+      );
 }
 
 const _statusAr = {
@@ -16,59 +27,45 @@ const _statusAr = {
   'failed': kFailed,
 };
 
-class _RefundsPageState extends State<RefundsPage> {
-  Future<dynamic>? _f;
-  bool _busy = false;
+class _RefundsView extends StatelessWidget {
+  const _RefundsView();
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  Future<void> _retry(BuildContext context, Map<String, dynamic> r) async {
+    final res = await context.read<RefundsCubit>().retry(r['id'] as String);
+    if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
   }
 
-  void _load() => setState(() => _f = Api.i.get('refunds'));
-
-  Future<void> _retry(Map<String, dynamic> r) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await Api.i.post('refunds/${r['id']}/retry', {});
-      if (mounted) toast(context, kRefundResent);
-      _load();
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Widget _card(Map<String, dynamic> r) {
+  Widget _card(BuildContext context, Map<String, dynamic> r, bool busy) {
     final st = '${r['status']}';
     final failed = st == 'failed';
     return Card(
       child: ListTile(
         title: Text('طلب #${r['order_number']}  •  ${r['amount']} ج.م'),
-        subtitle: Text('${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}'),
-        trailing: failed ? TextButton(onPressed: _busy ? null : () => _retry(r), child: const Text(kRetry)) : null,
+        subtitle: Text(
+            '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}'),
+        trailing: failed ? TextButton(onPressed: busy ? null : () => _retry(context, r), child: const Text(kRetry)) : null,
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      PageHeader(kNavRefunds, actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
-      Expanded(
-        child: Loader<dynamic>(
-          future: _f,
-          onRetry: _load,
-          builder: (j) {
-            final rows = ((j as Map)['refunds'] as List).cast<Map<String, dynamic>>();
-            if (rows.isEmpty) return emptyState(kRefundsEmpty);
-            return ListView(padding: pagePad(context, top: 8), children: [for (final r in rows) _card(r)]);
-          },
-        ),
-      ),
-    ]);
-  }
+  Widget build(BuildContext context) => BlocBuilder<RefundsCubit, RefundsState>(
+        builder: (context, s) {
+          final c = context.read<RefundsCubit>();
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            PageHeader(kNavRefunds, actions: [IconButton(onPressed: c.load, icon: const Icon(Icons.refresh))]),
+            Expanded(
+              child: Loader<List<Map<String, dynamic>>>(
+                future: s.future,
+                onRetry: c.load,
+                builder: (rows) => rows.isEmpty
+                    ? emptyState(kRefundsEmpty)
+                    : ListView(padding: pagePad(context, top: 8), children: [
+                        for (final r in rows) _card(context, r, s.busy),
+                      ]),
+              ),
+            ),
+          ]);
+        },
+      );
 }
