@@ -55,6 +55,12 @@ class NetworkLimits {
   static const int getAttempts = 2;
   static const Duration critical = Duration(seconds: 15);
   static const int criticalAttempts = 1;
+
+  /// ميزانية قوايم الشاشات: قبل كده list كان بياخد الافتراضي 45 ثانية ×
+  /// محاولتين = 90 ثانية سبينر مفتوح قبل ما تظهر أي رسالة.
+  /// 20 × 2 = 40 ثانية أقصى انتظار، وبعدها خطأ واضح فيه رقم المهلة.
+  static const Duration list = Duration(seconds: 20);
+  static const int listAttempts = 2;
 }
 
 class Api {
@@ -799,7 +805,10 @@ class Api {
 
   Future<List<Map<String, dynamic>>> list(String res,
       {Map<String, String>? query, Duration? timeout, int? attempts}) async {
-    final j = await _req('GET', res, query: query, timeout: timeout, attempts: attempts);
+    final j = await _req('GET', res,
+        query: query,
+        timeout: timeout ?? NetworkLimits.list,
+        attempts: attempts ?? NetworkLimits.listAttempts);
     final k = res == 'orders'
         ? 'orders'
         : res == 'payments'
