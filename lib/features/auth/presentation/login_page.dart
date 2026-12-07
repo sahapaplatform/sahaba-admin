@@ -111,7 +111,7 @@ class _LoginBodyState extends State<_LoginBody> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Image.asset('assets/images/logo-horizontal.png', height: 96),
+                          Image.asset('assets/images/logo-horizontal.webp', height: 96),
                           const SizedBox(height: AppSpacing.md),
                           const Text(kCloudDashboardTitle,
                               textAlign: TextAlign.center,

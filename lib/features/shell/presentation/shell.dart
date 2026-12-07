@@ -218,7 +218,7 @@ class _ShellView extends StatelessWidget {
     child: Center(
       child: labels
           ? Image.asset(
-              'assets/images/logo-horizontal.png',
+              'assets/images/logo-horizontal.webp',
               height: 44,
               semanticLabel: kAppName,
             )
