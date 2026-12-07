@@ -273,27 +273,48 @@ class Api {
     }
   }
 
+  /// GET /auth/v1/user مع محاولة تانية واحدة بعد ٤٠٠ مللى.
+  ///
+  /// null معناها إن السيرفر رد فعلًا وقال مفيش جلسة (401/403) — يعنى «مفيش factor».
+  /// فشل الشبكة (استثناء أو 5xx) بعد المحاولتين بيرمى ApiException('network')
+  /// ومش بيلمس الجلسة: الأدمن مايتطردش عشان الشبكة قطعت.
+  Future<Map<String, dynamic>?> _userJson() async {
+    for (var attempt = 0;; attempt++) {
+      http.Response r;
+      try {
+        r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
+      } catch (_) {
+        if (attempt >= 1) throw ApiException('network', 0);
+        await Future.delayed(const Duration(milliseconds: 400));
+        continue;
+      }
+      if (r.statusCode == 200) {
+        try {
+          final j = jsonDecode(r.body);
+          return j is Map<String, dynamic> ? j : null;
+        } catch (_) {
+          return null;
+        }
+      }
+      if (r.statusCode == 401 || r.statusCode == 403) return null;
+      if (attempt >= 1) throw ApiException('network', r.statusCode);
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+  }
+
   /// The verified factor this account has, or null. Asked right after the
   /// password so the app knows whether to show the code screen.
   Future<String?> pendingMfaFactor() async {
     if (_token == null || assuranceLevel == 'aal2') return null;
-    http.Response r;
-    try {
-      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
-    } catch (_) {
-      return null;
-    }
-    if (r.statusCode != 200) return null;
-    try {
-      final j = jsonDecode(r.body);
-      final fs = j is Map ? j['factors'] : null;
-      if (fs is! List) return null;
-      for (final f in fs) {
-        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
-          return f['id'] as String;
-        }
+    final j = await _userJson();
+    if (j == null) return null;
+    final fs = j['factors'];
+    if (fs is! List) return null;
+    for (final f in fs) {
+      if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+        return f['id'] as String;
       }
-    } catch (_) {}
+    }
     return null;
   }
 
@@ -302,24 +323,16 @@ class Api {
   /// second enrolment the auth server would refuse.
   Future<({String id, String? name})?> verifiedFactor() async {
     if (_token == null) return null;
-    http.Response r;
-    try {
-      r = await http.get(Uri.parse('$supaUrl/auth/v1/user'), headers: _authHeaders);
-    } catch (_) {
-      return null;
-    }
-    if (r.statusCode != 200) return null;
-    try {
-      final j = jsonDecode(r.body);
-      final fs = j is Map ? j['factors'] : null;
-      if (fs is! List) return null;
-      for (final f in fs) {
-        if (f is Map && f['status'] == 'verified' && f['id'] is String) {
-          final n = f['friendly_name'];
-          return (id: f['id'] as String, name: n is String ? n : null);
-        }
+    final j = await _userJson();
+    if (j == null) return null;
+    final fs = j['factors'];
+    if (fs is! List) return null;
+    for (final f in fs) {
+      if (f is Map && f['status'] == 'verified' && f['id'] is String) {
+        final n = f['friendly_name'];
+        return (id: f['id'] as String, name: n is String ? n : null);
       }
-    } catch (_) {}
+    }
     return null;
   }
 
