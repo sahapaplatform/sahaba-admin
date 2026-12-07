@@ -187,6 +187,19 @@ child: Column(
                     ),
                   ),
                 ),
+              if (o['delivery_by'] != 'sahaba' &&
+                  status != 'delivered' &&
+                  status != 'cancelled')
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    kAssignSahabaOnlyTip,
+                    style: const TextStyle(
+                      color: kInkMuted,
+                      fontSize: AppText.sizeXs,
+                    ),
+                  ),
+                ),
               CourierBox('${o['id']}', status,
                   repo: courierBoxRepo, showDeliveryBySwitch: true),
               const SizedBox(height: AppSpacing.lg),

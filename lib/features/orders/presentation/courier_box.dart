@@ -72,19 +72,16 @@ class _CourierBoxView extends StatelessWidget {
               final d = snap.data;
               if (d is! Map) return const SizedBox.shrink();
               final open = status != 'delivered' && status != 'cancelled';
-              // مش توصيل سحابة: مفيش مندوب يتعيّن، وبنقول ليه بدل ما نختفي.
+              // مش توصيل سحابة: مفيش مندوب يتعيّن. السطر اللي بيقول ليه بيتكتب فى تفاصيل الطلب
+              // فوق الصندوق ده (kAssignSahabaOnlyTip)، وهنا بنسيب زرار التبديل بس.
               if (d['by_sahaba'] != true) {
+                if (!(open && showDeliveryBySwitch)) return const SizedBox.shrink();
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Divider(height: 24),
-                  const Text(kAssignSahabaOnlyTip,
-                      style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
-                  if (open && showDeliveryBySwitch) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    OutlinedButton(
-                      onPressed: s.busy ? null : () => _switch(context, c, 'sahaba'),
-                      child: const Text(kDeliveryBySwitchToSahaba),
-                    ),
-                  ],
+                  OutlinedButton(
+                    onPressed: s.busy ? null : () => _switch(context, c, 'sahaba'),
+                    child: const Text(kDeliveryBySwitchToSahaba),
+                  ),
                 ]);
               }
               final k = d['courier'] as Map?;
