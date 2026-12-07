@@ -53,6 +53,9 @@ class DiscountsCubit extends Cubit<DiscountsState> {
 
   final DiscountsRepo _repo;
 
+  /// حوار الخصم بياخد نفس المستودع (وبالتالى نفس الـfake فى الاختبارات).
+  DiscountsRepo get repo => _repo;
+
   // القائمة بتحمّل الكل دايمًا (خصم لكل المتاجر مالوش متجر)، والفلترة هنا.
   void load() => emit(state.copyWith(future: _repo.list()));
 

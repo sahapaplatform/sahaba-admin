@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
 import '../../../core/widgets/forms.dart';
 import '../domain/discounts_repo.dart';
+import '../state/discount_form_cubit.dart';
 import '../state/discounts_cubit.dart';
 
 /// Discounts: a percentage or fixed amount off the item price, for all restaurants or one restaurant
@@ -34,11 +35,11 @@ String _when(Map<String, dynamic> d) {
 class _DiscountsView extends StatelessWidget {
   const _DiscountsView();
 
-  Future<void> _edit(BuildContext context, DiscountsState s, [Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
+  Future<void> _edit(BuildContext context, DiscountsState s,
+      [Map<String, dynamic>? c, Map<String, dynamic>? draft]) async {
     final cubit = context.read<DiscountsCubit>();
     final rs = s.restaurants;
     final src = draft ?? c;
-    String? rid = src == null ? s.rid : src['restaurant_id'] as String?;
     final isNew = c == null;
     final title = TextEditingController(text: '${src?['title'] ?? ''}');
     final value = TextEditingController(text: src == null ? '' : '${numOf(src['discount_value'])}');
@@ -47,261 +48,226 @@ class _DiscountsView extends StatelessWidget {
     // badge background is kept as #RRGGBB plus an opacity slider (saved as #RRGGBBAA); the text color is never transparent
     final rawBg = '${src?['badge_color'] ?? ''}';
     final bgHex = TextEditingController(text: rawBg.length >= 7 ? rawBg.substring(0, 7) : '');
-    var bgOpacity = rawBg.length == 9 ? ((int.tryParse(rawBg.substring(7, 9), radix: 16) ?? 255) / 255 * 100).roundToDouble() : 100.0;
     final fgHex = TextEditingController(text: '${src?['badge_text_color'] ?? ''}');
-    var type = '${src?['discount_type'] ?? 'percentage'}';
-    var active = src?['is_active'] != false;
-    final minOrder = TextEditingController(text: src?['min_order_amount'] == null ? '' : '${numOf(src?['min_order_amount'])}');
-    final maxDisc = TextEditingController(text: src?['max_discount_amount'] == null ? '' : '${numOf(src?['max_discount_amount'])}');
-    var fundedBy = '${src?['funded_by'] ?? 'restaurant'}';
-    DateTime? starts = src?['starts_at'] == null ? null : DateTime.tryParse('${src!['starts_at']}')?.toLocal();
-    DateTime? ends = src?['ends_at'] == null ? null : DateTime.tryParse('${src!['ends_at']}')?.toLocal();
-    final chosen = <String>{
-      for (final x in '${src?['menu_item_ids'] ?? ''}'.split(',')) if (x.trim().isNotEmpty) x.trim()
-    };
-    var wholeMenu = chosen.isEmpty;
-    List<Map<String, dynamic>> items = [];
-    String? itemsFor;
-    bool loadingItems = false;
-    var itemQ = '';
+    final minOrder =
+        TextEditingController(text: src?['min_order_amount'] == null ? '' : '${numOf(src?['min_order_amount'])}');
+    final maxDisc =
+        TextEditingController(text: src?['max_discount_amount'] == null ? '' : '${numOf(src?['max_discount_amount'])}');
+    final form = DiscountFormCubit(discount: src, restaurantId: s.rid, repo: cubit.repo);
 
-    String? check() {
-      final v = num.tryParse(value.text.trim());
-      if (v == null || v <= 0) return kDiscountValueEmpty;
-      if (type == 'percentage' && v > 99) return kPercentRangeInvalid;
-      for (final c in [minOrder, maxDisc]) {
-        final t = c.text.trim();
-        if (t.isNotEmpty && ((num.tryParse(t) ?? 0) <= 0)) return kDiscountLimitsInvalid;
-      }
-      if (starts != null && ends != null && !ends!.isAfter(starts!)) return kEndAfterStart;
-      if (rid != null && !wholeMenu && chosen.isEmpty) return kDiscountProductsRequired;
-      final bgErr = BadgeStyleControls.colorError(bgHex.text, kBadgeColor);
-      if (bgErr != null) return bgErr;
-      final fgErr = BadgeStyleControls.colorError(fgHex.text, kTextColor);
-      if (fgErr != null) return fgErr;
-      return null;
-    }
+    DiscountFormInputs inputs() => DiscountFormInputs(
+          title: title.text,
+          value: value.text,
+          labelAr: labelAr.text,
+          labelEn: labelEn.text,
+          bgHex: bgHex.text,
+          fgHex: fgHex.text,
+          minOrder: minOrder.text,
+          maxDisc: maxDisc.text,
+        );
 
     final ok = await showDialogChecked(
-      check,
+      () => form.validate(inputs()),
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) {
-          if (rid != null && itemsFor != rid && !loadingItems) {
-            loadingItems = true;
-            final want = rid!;
-            cubit.items(want).then((r) {
-              items = r;
-              itemsFor = want;
-              loadingItems = false;
-              if (ctx.mounted) set(() {});
-            }).catchError((_) {
-              loadingItems = false;
-              itemsFor = want;
-              if (ctx.mounted) set(() {});
-            });
-          }
-          final shownItems = itemQ.trim().isEmpty
-              ? items
-              : items.where((it) => '${it['name'] ?? ''}'.toLowerCase().contains(itemQ.trim().toLowerCase())).toList();
-          Widget when(String label, DateTime? v, void Function(DateTime?) put) => Row(children: [
-                Expanded(child: Text(v == null ? label : '$label: ${dOnly(v.toIso8601String())}')),
-                TextButton(
-                  onPressed: () async {
-                    final d = await showDatePicker(
-                      context: ctx,
-                      initialDate: v ?? DateTime.now(),
-                      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                      lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    );
-                    if (d != null) set(() => put(DateTime(d.year, d.month, d.day, label == kEnds ? 23 : 0, label == kEnds ? 59 : 0)));
-                  },
-                  child: const Text(kPickDate),
-                ),
-                if (v != null) IconButton(onPressed: () => set(() => put(null)), icon: const Icon(Icons.close, size: 18)),
-              ]);
-          return AlertDialog(
-            title: Text(isNew ? kDiscountNew : kDiscountEdit),
-            content: SizedBox(
-              width: 460,
-              child: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  DSection(kDiscount, Icons.local_offer_outlined, [
-                    if (isNew) ...[
-                      const Text(kIncludes, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      RestaurantPicker(
-                        restaurants: rs,
-                        value: rid,
-                        onChanged: (v) => set(() {
-                          rid = v;
-                          itemQ = '';
-                          if (v == null) {
-                            wholeMenu = true;
-                            chosen.clear();
-                          }
-                        }),
+      builder: (ctx) => BlocProvider<DiscountFormCubit>.value(
+        value: form,
+        child: BlocBuilder<DiscountFormCubit, DiscountFormState>(
+          builder: (ctx, st) {
+            Widget when(String label, DateTime? v, void Function(DateTime?) put) => Row(children: [
+                  Expanded(child: Text(v == null ? label : '$label: ${dOnly(v.toIso8601String())}')),
+                  TextButton(
+                    onPressed: () async {
+                      final d = await showDatePicker(
+                        context: ctx,
+                        initialDate: v ?? DateTime.now(),
+                        firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                        lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      );
+                      if (d != null) {
+                        put(DateTime(d.year, d.month, d.day, label == kEnds ? 23 : 0, label == kEnds ? 59 : 0));
+                      }
+                    },
+                    child: const Text(kPickDate),
+                  ),
+                  if (v != null) IconButton(onPressed: () => put(null), icon: const Icon(Icons.close, size: 18)),
+                ]);
+            return AlertDialog(
+              title: Text(isNew ? kDiscountNew : kDiscountEdit),
+              content: SizedBox(
+                width: 460,
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    DSection(kDiscount, Icons.local_offer_outlined, [
+                      if (isNew) ...[
+                        const Text(kIncludes, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        RestaurantPicker(restaurants: rs, value: st.rid, onChanged: form.setRid),
+                      ] else
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('يشمل: ${_rname(rs, st.rid)}',
+                                style: const TextStyle(fontWeight: FontWeight.bold))),
+                      const SizedBox(height: 8),
+                      TextField(controller: title, decoration: const InputDecoration(labelText: kInternalNameOptional)),
+                      const SizedBox(height: 10),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(value: 'percentage', label: Text(kPercentLabel)),
+                          ButtonSegment(value: 'fixed_amount', label: Text(kFixedAmount)),
+                        ],
+                        selected: {st.type},
+                        onSelectionChanged: (v) => form.setType(v.first),
                       ),
-                    ] else
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Text('يشمل: ${_rname(rs, rid)}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                    const SizedBox(height: 8),
-                    TextField(controller: title, decoration: const InputDecoration(labelText: kInternalNameOptional)),
-                    const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'percentage', label: Text(kPercentLabel)),
-                        ButtonSegment(value: 'fixed_amount', label: Text(kFixedAmount)),
-                      ],
-                      selected: {type},
-                      onSelectionChanged: (s) => set(() => type = s.first),
-                    ),
-                    const SizedBox(height: 4),
-                    numField(value, type == 'percentage' ? kDiscountPercent : kDiscountFixedPerItem),
-                    DropdownButtonFormField<String>(
-                      initialValue: fundedBy,
-                      isExpanded: true,
-                      decoration: InputDecoration(label: fieldLabel(kDiscountFundedBy, kDiscountFundedByTip)),
-                      items: const [
-                        DropdownMenuItem<String>(value: 'restaurant', child: Text(kFundedByStore)),
-                        DropdownMenuItem<String>(value: 'platform', child: Text(kFundedBySahaba)),
-                      ],
-                      onChanged: (v) => set(() => fundedBy = v ?? 'restaurant'),
-                    ),
-                  ], step: 1),
-                  DSection(kNavGroupProducts, Icons.restaurant_menu_outlined, [
-                        if (rid == null)
-                          const Text(kDiscountAllStoresTip, style: TextStyle(fontSize: 12.5))
-                        else ...[
-                          SegmentedButton<bool>(
-                            segments: const [
-                              ButtonSegment(value: true, label: Text(kAllProducts)),
-                              ButtonSegment(value: false, label: Text(kSelectedProducts)),
-                            ],
-                            selected: {wholeMenu},
-                            onSelectionChanged: (s) => set(() => wholeMenu = s.first),
-                          ),
-                          if (!wholeMenu) ...[
-                            const SizedBox(height: 8),
-                            if (itemsFor != rid)
-                              const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
-                            else if (items.isEmpty)
-                              const Padding(padding: EdgeInsets.all(8), child: Text(kStoreNoProducts))
-                            else ...[
-                              TextField(
-                                onChanged: (v) => set(() => itemQ = v),
-                                decoration: const InputDecoration(
-                                    hintText: kSearchProducts,
-                                    prefixIcon: Icon(Icons.search, size: 20),
-                                    isDense: true,
-                                    border: OutlineInputBorder()),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(children: [
-                                Expanded(
-                                    child: Text('مختار ${chosen.length} من ${items.length}',
-                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
-                                TextButton(
-                                    onPressed: () => set(() => chosen.addAll(items.map((it) => it['id'] as String))),
-                                    child: const Text(kSelectAll)),
-                                TextButton(onPressed: () => set(() => chosen.clear()), child: const Text(kClear)),
-                              ]),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxHeight: 220),
-                                child: ListView(shrinkWrap: true, children: [
-                                  for (final it in shownItems)
-                                    CheckboxListTile(
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                      title: Text('${it['name']}'),
-                                      value: chosen.contains(it['id']),
-                                      onChanged: (v) => set(() => v == true ? chosen.add(it['id'] as String) : chosen.remove(it['id'])),
-                                    ),
-                                  if (shownItems.isEmpty)
-                                    const Padding(
-                                        padding: EdgeInsets.all(8),
-                                        child: Text(kNoProductByName, style: TextStyle(color: Colors.grey))),
+                      const SizedBox(height: 4),
+                      numField(value, st.type == 'percentage' ? kDiscountPercent : kDiscountFixedPerItem),
+                      DropdownButtonFormField<String>(
+                        initialValue: st.fundedBy,
+                        isExpanded: true,
+                        decoration: InputDecoration(label: fieldLabel(kDiscountFundedBy, kDiscountFundedByTip)),
+                        items: const [
+                          DropdownMenuItem<String>(value: 'restaurant', child: Text(kFundedByStore)),
+                          DropdownMenuItem<String>(value: 'platform', child: Text(kFundedBySahaba)),
+                        ],
+                        onChanged: (v) => form.setFundedBy(v ?? 'restaurant'),
+                      ),
+                    ], step: 1),
+                    DSection(kNavGroupProducts, Icons.restaurant_menu_outlined, [
+                          if (st.rid == null)
+                            const Text(kDiscountAllStoresTip, style: TextStyle(fontSize: 12.5))
+                          else ...[
+                            SegmentedButton<bool>(
+                              segments: const [
+                                ButtonSegment(value: true, label: Text(kAllProducts)),
+                                ButtonSegment(value: false, label: Text(kSelectedProducts)),
+                              ],
+                              selected: {st.wholeMenu},
+                              onSelectionChanged: (v) => form.setWholeMenu(v.first),
+                            ),
+                            if (!st.wholeMenu) ...[
+                              const SizedBox(height: 8),
+                              if (st.loadingItems || st.itemsFor != st.rid)
+                                const Padding(
+                                    padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
+                              else if (st.items.isEmpty)
+                                const Padding(padding: EdgeInsets.all(8), child: Text(kStoreNoProducts))
+                              else ...[
+                                TextField(
+                                  onChanged: form.setItemQuery,
+                                  decoration: const InputDecoration(
+                                      hintText: kSearchProducts,
+                                      prefixIcon: Icon(Icons.search, size: 20),
+                                      isDense: true,
+                                      border: OutlineInputBorder()),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(children: [
+                                  Expanded(
+                                      child: Text('مختار ${st.chosen.length} من ${st.items.length}',
+                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                                  TextButton(onPressed: form.selectAll, child: const Text(kSelectAll)),
+                                  TextButton(onPressed: form.clearChosen, child: const Text(kClear)),
                                 ]),
-                              ),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 220),
+                                  child: ListView(shrinkWrap: true, children: [
+                                    for (final it in st.shownItems)
+                                      CheckboxListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text('${it['name']}'),
+                                        value: st.chosen.contains(it['id']),
+                                        onChanged: (_) => form.toggleItem(it['id'] as String),
+                                      ),
+                                    if (st.shownItems.isEmpty)
+                                      const Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Text(kNoProductByName, style: TextStyle(color: Colors.grey))),
+                                  ]),
+                                ),
+                              ],
                             ],
                           ],
-                        ],
-                      ], step: 2,
-                      hint: kDiscountProductsTip),
-                  DSection(kConditions, Icons.rule_outlined, [
-                        TextField(
-                          controller: minOrder,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(label: fieldLabel(kMin, kDiscountMinTip)),
-                        ),
-                        TextField(
-                          controller: maxDisc,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(label: fieldLabel(kMax, kDiscountMaxTip)),
-                        ),
-                        const SizedBox(height: 6),
-                        when(kStarts, starts, (v) => starts = v),
-                        when(kEnds, ends, (v) => ends = v),
-                      ], collapsed: true,
-                      hint: kDiscountConditionsTip),
-                  DSection(kBadge, Icons.style_outlined, [
-                        TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextArAuto)),
-                        TextField(controller: labelEn, decoration: const InputDecoration(labelText: kBadgeTextEn)),
-                        const SizedBox(height: 10),
-                        BadgeStyleControls(
-                          previewText: labelAr.text.trim().isEmpty ? kAuditEntityDiscount : labelAr.text.trim(),
-                          bgColor: bgHex,
-                          bgOpacity: bgOpacity,
-                          onBgOpacity: (v) => set(() => bgOpacity = v),
-                          textColor: fgHex,
-                          defaultBgHex: '#CFFF04',
-                          defaultFgHex: '#16200A',
-                          bgPresets: const ['#CFFF04', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#212121'],
-                          fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
-                          onChanged: () => set(() {}),
-                        ),
-                      ], collapsed: true,
-                      hint: kBadgeTextAutoTip),
-                  SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text(kEnabled), value: active, onChanged: (v) => set(() => active = v)),
-                ]),
+                        ], step: 2,
+                        hint: kDiscountProductsTip),
+                    DSection(kConditions, Icons.rule_outlined, [
+                          TextField(
+                            controller: minOrder,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(label: fieldLabel(kMin, kDiscountMinTip)),
+                          ),
+                          TextField(
+                            controller: maxDisc,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(label: fieldLabel(kMax, kDiscountMaxTip)),
+                          ),
+                          const SizedBox(height: 6),
+                          when(kStarts, st.starts, form.setStarts),
+                          when(kEnds, st.ends, form.setEnds),
+                        ], collapsed: true,
+                        hint: kDiscountConditionsTip),
+                    DSection(kBadge, Icons.style_outlined, [
+                          TextField(controller: labelAr, decoration: const InputDecoration(labelText: kBadgeTextArAuto)),
+                          TextField(controller: labelEn, decoration: const InputDecoration(labelText: kBadgeTextEn)),
+                          const SizedBox(height: 10),
+                          BadgeStyleControls(
+                            previewText: labelAr.text.trim().isEmpty ? kAuditEntityDiscount : labelAr.text.trim(),
+                            bgColor: bgHex,
+                            bgOpacity: st.bgOpacity,
+                            onBgOpacity: form.setOpacity,
+                            textColor: fgHex,
+                            defaultBgHex: '#CFFF04',
+                            defaultFgHex: '#16200A',
+                            bgPresets: const [
+                              '#CFFF04',
+                              '#E53935',
+                              '#FB8C00',
+                              '#FDD835',
+                              '#43A047',
+                              '#1E88E5',
+                              '#8E24AA',
+                              '#212121'
+                            ],
+                            fgPresets: const ['#16200A', '#FFFFFF', '#000000', '#E53935', '#1E88E5', '#FDD835'],
+                            onChanged: () {},
+                          ),
+                        ], collapsed: true,
+                        hint: kBadgeTextAutoTip),
+                    SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(kEnabled),
+                        value: st.active,
+                        onChanged: form.setActive),
+                  ]),
+                ),
               ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
-            ],
-          );
-        },
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(kAuditActionCancel)),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(kSave)),
+              ],
+            );
+          },
+        ),
       ),
     );
-    if (ok != true) return;
-    final bad = check();
-    if (bad != null) {
-      toast(context, bad, error: true);
+    if (ok != true) {
+      await form.close();
       return;
     }
-    final body = <String, dynamic>{
-      'title': title.text.trim(),
-      'discount_type': type,
-      'discount_value': num.parse(value.text.trim()),
-      'menu_item_ids': (rid == null || wholeMenu) ? null : chosen.join(','),
-      'label_ar': labelAr.text.trim(),
-      'label_en': labelEn.text.trim(),
-      'badge_color': BadgeStyleControls.finalBg(bgHex.text, bgOpacity, '#CFFF04'),
-      'badge_text_color': BadgeStyleControls.finalFg(fgHex.text)?.toUpperCase(),
-      'starts_at': starts?.toUtc().toIso8601String(),
-      'ends_at': ends?.toUtc().toIso8601String(),
-      'is_active': active,
-      'funded_by': fundedBy,
-      'min_order_amount': minOrder.text.trim().isEmpty ? null : num.parse(minOrder.text.trim()),
-      'max_discount_amount': maxDisc.text.trim().isEmpty ? null : num.parse(maxDisc.text.trim()),
-    };
-    final res = await cubit.save(id: isNew ? null : c['id'] as String, body: isNew ? {'restaurant_id': rid, ...body} : body);
+    final bad = form.validate(inputs());
+    if (bad != null) {
+      toast(context, bad, error: true);
+      await form.close();
+      return;
+    }
+    final body = form.body(inputs());
+    await form.close();
+    final res = await cubit.save(
+      id: isNew ? null : c['id'] as String,
+      body: isNew ? {'restaurant_id': form.state.rid, ...body} : body,
+    );
     if (res != null && context.mounted) toast(context, res.$1, error: res.$2);
-    if (res != null && res.$2 && context.mounted) _edit(context, s, c, {'restaurant_id': rid, ...body});
+    if (res != null && res.$2 && context.mounted) _edit(context, s, c, body);
   }
-
 
   Future<void> _del(BuildContext context, Map<String, dynamic> c) async {
     if (!await confirmDialog(context, kDiscountDeleteConfirm, ok: kClear)) return;
