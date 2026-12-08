@@ -13,8 +13,8 @@ class _FakeRepo implements OrdersRepo {
 
   @override
   Future<List<Map<String, dynamic>>> orders({required int limit, String? restaurantId, String? status}) async => [
-        {'id': 'o1', 'order_number': 1042, 'customer_name': 'أحمد سامي', 'status': 'pending', 'restaurant_id': 'r1', 'created_at': '2026-12-07T09:15:00Z', 'order_type': 'delivery', 'payment_method': 'cash', 'total': 240},
-        {'id': 'o2', 'order_number': 1041, 'customer_name': 'منة الله', 'status': 'delivered', 'restaurant_id': 'r2', 'created_at': '2026-12-07T08:40:00Z', 'order_type': 'pickup', 'payment_method': 'card', 'total': 95},
+        {'id': 'o1', 'order_number': 1042, 'customer_name': 'أحمد سامي', 'status': 'pending', 'restaurant_id': 'r1', 'created_at': '2026-12-07T09:15:00Z', 'order_type': 'delivery', 'payment_method': 'cash', 'total': 240, 'governorate_name_snapshot': 'الإسكندرية'},
+        {'id': 'o2', 'order_number': 1041, 'customer_name': 'منة الله', 'status': 'delivered', 'restaurant_id': 'r2', 'created_at': '2026-12-07T08:40:00Z', 'order_type': 'pickup', 'payment_method': 'card', 'total': 95, 'governorate_name_snapshot': 'القاهرة'},
       ];
 
   @override

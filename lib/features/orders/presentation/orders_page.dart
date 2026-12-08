@@ -127,6 +127,8 @@ class _OrdersView extends StatelessWidget {
                         ]),
                         subtitle: Text([
                           _rname(s.restaurants, o['restaurant_id'] as String?),
+                          // المحافظة snapshot وقت الطلب (زي شاشة التفاصيل) — كانت في التفاصيل بس.
+                          o['governorate_name_snapshot'] ?? kGovernorateNotSnapshotted,
                           dt(o['created_at']),
                           o['order_type'] == 'delivery' ? kDeliveryType : kPickup,
                           payMethodAr['${o['payment_method']}'] ?? '${o['payment_method']}',
