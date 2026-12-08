@@ -208,7 +208,7 @@ child: TextField(
                   // بيفلتر عرض الإعلان، فكان بيعرض «مغلق» وفيه حملة شغالة
                   // بتتخصم. اللي بيتحكم في العرض هو حالة الحملة (active).
                   AdsStateLine(restaurantId: '${r['id']}'),
-                  _info(Icons.info_outline, kAdsEnabledSwitchRemoved),
+                  _info(Icons.info_outline, kAdsEnabledNote),
                 ]),
                 card(kNavGroupOps, [
                   _info(
