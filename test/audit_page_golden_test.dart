@@ -6,6 +6,9 @@ import 'test_fonts.dart';
 
 class _FakeRepo implements AuditRepo {
   @override
+  Future<AuditPageData> logsPage({String? before}) async => AuditPageData(await logs());
+
+  @override
   Future<List<Map<String, dynamic>>> restaurants() async => [
         {'id': 'r1', 'name': 'مطعم النخيل', 'short_no': 12},
       ];
