@@ -4,8 +4,8 @@ import '../../../core/network/api.dart';
 ///
 /// من 2026-12-09 التغطية بمفتاحين: المحافظة مفتاح كبير، وكل حي جواها مفتاح لوحده.
 ///   GET   /admin/coverage        بيرجّع المحافظات ومعاها أحياؤها وعدد المتاجر.
-///   PATCH /admin/governorates/<id>  مفتاح المحافظة (id رقمى، مش uuid).
-///   PATCH /admin/areas/<id>         مفتاح الحي + مضلعه.
+///   PATCH /admin/governorates/`<id>`  مفتاح المحافظة (id رقمى، مش uuid).
+///   PATCH /admin/areas/`<id>`         مفتاح الحي + مضلعه.
 /// القرار نفسه مش هنا: السيرفر (private.coverage_status) هو المرجع.
 abstract class ZonesRepo {
   Future<List<Map<String, dynamic>>> list();
