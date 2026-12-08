@@ -175,7 +175,7 @@ class _PaymentsView extends StatelessWidget {
                   future: s.future,
                   onRetry: c.load,
                   builder: (payload) {
-                    final ps = payload.rows;
+                    final ps = [...payload.rows, ...s.older];
                     final filtered =
                         s.statusFilter == 'all' ? ps : ps.where((p) => '${p['status']}' == s.statusFilter).toList();
                     return ListView(padding: pagePad(context, top: 16), children: [
@@ -244,6 +244,8 @@ class _PaymentsView extends StatelessWidget {
                               ]),
                             ),
                       ], hint: '$kPayStatusesTip $kPayReviewTip'),
+                      if (s.hasMore || s.moreError)
+                        _LoadOlder(s: s, onTap: c.loadOlder, shown: filtered.length),
                     ]);
                   },
                 ),
@@ -251,5 +253,26 @@ class _PaymentsView extends StatelessWidget {
             ]),
           );
         },
+      );
+}
+
+/// «حمّل الأقدم»: نفس زرار شاشة السجل والطلبات بالظبط (عدد المعروض + الزر + الفشل).
+class _LoadOlder extends StatelessWidget {
+  const _LoadOlder({required this.s, required this.onTap, required this.shown});
+  final PaymentsState s;
+  final VoidCallback onTap;
+  final int shown;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(children: [
+          if (s.moreError)
+            Text(kAuditLoadOlderFailed, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+          Text('$kAuditShownRows$shown', style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+          const SizedBox(height: AppSpacing.xs),
+          s.loadingMore
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
+        ]),
       );
 }

@@ -14,6 +14,10 @@ class PaymentsState extends Equatable {
     this.rid,
     this.statusFilter = 'all',
     this.busy = false,
+    this.older = const [],
+    this.hasMore = false,
+    this.loadingMore = false,
+    this.moreError = false,
   });
 
   final Future<PaymentsPayload> future;
@@ -28,6 +32,18 @@ class PaymentsState extends Equatable {
   /// استرداد شغال دلوقتى (بيمنع الضغط مرتين على نفس الزرار).
   final bool busy;
 
+  /// الصفحات الأقدم اللى اتجابت بـ«حمّل الأقدم»، بتترسم تحت الصفحة الأولى.
+  final List<Map<String, dynamic>> older;
+
+  /// فيه أقدم من اللى معروض؟ (من `next_cursor`).
+  final bool hasMore;
+
+  /// صفحة أقدم بتتحمّل دلوقتى.
+  final bool loadingMore;
+
+  /// آخر محاولة لتحميل الأقدم فشلت.
+  final bool moreError;
+
   PaymentsState copyWith({
     Future<PaymentsPayload>? future,
     List<Map<String, dynamic>>? restaurants,
@@ -35,6 +51,10 @@ class PaymentsState extends Equatable {
     bool clearRid = false,
     String? statusFilter,
     bool? busy,
+    List<Map<String, dynamic>>? older,
+    bool? hasMore,
+    bool? loadingMore,
+    bool? moreError,
   }) =>
       PaymentsState(
         future: future ?? this.future,
@@ -42,10 +62,14 @@ class PaymentsState extends Equatable {
         rid: clearRid ? null : (rid ?? this.rid),
         statusFilter: statusFilter ?? this.statusFilter,
         busy: busy ?? this.busy,
+        older: older ?? this.older,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+        moreError: moreError ?? this.moreError,
       );
 
   @override
-  List<Object?> get props => [future, restaurants, rid, statusFilter, busy];
+  List<Object?> get props => [future, restaurants, rid, statusFilter, busy, older, hasMore, loadingMore, moreError];
 }
 
 /// منطق سجل المدفوعات: تحميل، فلتر المتجر، فلتر الحالة، واسترداد دفعة تحت المراجعة.
@@ -63,7 +87,45 @@ class PaymentsCubit extends Cubit<PaymentsState> {
 
   final PaymentsRepo _repo;
 
-  void load() => emit(state.copyWith(future: _repo.payments(restaurantId: state.rid)));
+  /// مؤشر الصفحة اللي بعدها من `next_cursor` (`<created_at>|<id>`).
+  String? _cursor;
+
+  Future<PaymentsPayload> _fetchFirstPage() async {
+    final p = await _repo.paymentsPage(restaurantId: state.rid);
+    _cursor = p.nextCursor;
+    if (!isClosed) emit(state.copyWith(hasMore: p.nextCursor != null));
+    return (reviewCount: p.reviewCount, rows: p.rows);
+  }
+
+  void load() {
+    _cursor = null;
+    emit(state.copyWith(
+      future: _fetchFirstPage(),
+      older: const [],
+      hasMore: false,
+      loadingMore: false,
+      moreError: false,
+    ));
+  }
+
+  /// «حمّل الأقدم»: صفحة تانية بـ`before`، بتتضاف تحت اللي ظاهر.
+  Future<void> loadOlder() async {
+    final c = _cursor;
+    if (c == null || state.loadingMore) return;
+    emit(state.copyWith(loadingMore: true, moreError: false));
+    try {
+      final p = await _repo.paymentsPage(before: c, restaurantId: state.rid);
+      if (isClosed) return;
+      _cursor = p.nextCursor;
+      emit(state.copyWith(
+        older: [...state.older, ...p.rows],
+        hasMore: p.nextCursor != null,
+        loadingMore: false,
+      ));
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(loadingMore: false, moreError: true));
+    }
+  }
 
   /// Pull-to-refresh: بنفضّى الكاش عشان السحب يجيب داتا جديدة فعلًا.
   Future<void> reload() async {
