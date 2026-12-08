@@ -101,19 +101,17 @@ class _OrdersView extends StatelessWidget {
               future: s.future,
               onRetry: cubit.load,
               builder: (os) {
-                if (os.isEmpty) return emptyPage(kNoOrders);
+                final all = [...os, ...s.older];
+                if (all.isEmpty) return emptyPage(kNoOrders);
                 return ListView.separated(
                   padding: pagePad(context),
-                  itemCount: os.length + (os.length >= s.limit ? 1 : 0),
+                  itemCount: all.length + (s.hasMore || s.moreError ? 1 : 0),
                   separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (c, i) {
-                    if (i == os.length) {
-                      return Center(
-                          child: OutlinedButton(
-                              onPressed: cubit.loadMore,
-                              child: const Text(kLoadMore)));
+                    if (i == all.length) {
+                      return _LoadOlder(s: s, onTap: cubit.loadOlder, shown: all.length);
                     }
-                    final o = os[i];
+                    final o = all[i];
                     return Card(
                       child: ListTile(
                         onTap: () => _open(context, o),
@@ -147,4 +145,25 @@ class _OrdersView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «حمّل الأقدم»: نفس زرار شاشة السجل بالظبط (عدد المعروض + الزر + الفشل).
+class _LoadOlder extends StatelessWidget {
+  const _LoadOlder({required this.s, required this.onTap, required this.shown});
+  final OrdersState s;
+  final VoidCallback onTap;
+  final int shown;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(children: [
+          if (s.moreError)
+            Text(kAuditLoadOlderFailed, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+          Text('$kAuditShownRows$shown', style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+          const SizedBox(height: AppSpacing.xs),
+          s.loadingMore
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
+        ]),
+      );
 }

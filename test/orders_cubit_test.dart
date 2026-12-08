@@ -7,8 +7,10 @@ class _FakeRepo implements OrdersRepo {
   _FakeRepo({this.failCancel = false});
   final bool failCancel;
   final queries = <({int limit, String? rid, String? status})>[];
+  final befores = <String?>[];
   final cancelled = <({String id, String reason})>[];
   int cleared = 0;
+  bool failOlder = false;
 
   @override
   Future<List<Map<String, dynamic>>> restaurants() async => [
@@ -21,6 +23,36 @@ class _FakeRepo implements OrdersRepo {
     return [
       {'id': 'o1', 'order_number': 1, 'status': status ?? 'pending', 'restaurant_id': restaurantId ?? 'r1'},
     ];
+  }
+
+  @override
+  Future<OrdersPageData> ordersPage({
+    required int limit,
+    String? before,
+    String? restaurantId,
+    String? status,
+  }) async {
+    queries.add((limit: limit, rid: restaurantId, status: status));
+    befores.add(before);
+    if (before != null && failOlder) throw ApiException('HTTP_500', 500);
+    if (before == null) {
+      return OrdersPageData(
+        [
+          {'id': 'o1', 'order_number': 1, 'status': status ?? 'pending', 'restaurant_id': restaurantId ?? 'r1'},
+        ],
+        hasMore: true,
+        nextCursor: '2026-12-08T10:00:00.000Z|o1',
+        total: 2,
+      );
+    }
+    return OrdersPageData(
+      [
+        {'id': 'o2', 'order_number': 2, 'status': 'pending', 'restaurant_id': 'r1'},
+      ],
+      hasMore: false,
+      nextCursor: null,
+      total: 2,
+    );
   }
 
   @override
@@ -44,6 +76,7 @@ void main() {
     expect(repo.queries.single.rid, isNull);
     expect(repo.queries.single.status, isNull);
     expect(c.state.restaurants.length, 1);
+    expect(c.state.hasMore, isTrue);
   });
 
   test('فلتر المتجر والحالة بيتبعتوا للـAPI', () async {
@@ -62,14 +95,39 @@ void main() {
     expect(c.state.status, isNull);
   });
 
-  test('«عرض المزيد» بيزوّد ٥٠', () async {
+  test('«حمّل الأقدم»: بيبعت before من next_cursor ويضيف الصفوف ويقفل الزر لما مفيش أقدم', () async {
     final repo = _FakeRepo();
     final c = OrdersCubit(repo: repo, autoRefresh: false);
     await _settle();
-    c.loadMore();
+    expect(c.state.hasMore, isTrue);
+    await c.loadOlder();
+    expect(repo.befores, [null, '2026-12-08T10:00:00.000Z|o1']);
+    expect(repo.queries.last.limit, 50);
+    expect(c.state.older.map((e) => e['id']), ['o2']);
+    expect(c.state.hasMore, isFalse);
+  });
+
+  test('فشل «حمّل الأقدم»: اللي معروض يفضل وmoreError بيتفعّل', () async {
+    final repo = _FakeRepo()..failOlder = true;
+    final c = OrdersCubit(repo: repo, autoRefresh: false);
     await _settle();
-    expect(repo.queries.last.limit, 100);
-    expect(c.state.limit, 100);
+    await c.loadOlder();
+    expect(c.state.moreError, isTrue);
+    expect(c.state.hasMore, isTrue);
+    expect(c.state.older, isEmpty);
+    expect(c.state.loadingMore, isFalse);
+  });
+
+  test('تغيير الفلتر بيرجّع للصفحة الأولى وبيمسح الأقدم', () async {
+    final repo = _FakeRepo();
+    final c = OrdersCubit(repo: repo, autoRefresh: false);
+    await _settle();
+    await c.loadOlder();
+    expect(c.state.older, hasLength(1));
+    c.setRestaurant('r1');
+    await _settle();
+    expect(c.state.older, isEmpty);
+    expect(repo.befores.last, isNull);
   });
 
   test('التحديث الصامت بيسيب نفس الطلبات من غير لودر', () async {
