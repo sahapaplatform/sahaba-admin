@@ -7,7 +7,8 @@ class ApiException implements Exception {
   /// Seconds the server asked us to wait before another try, when it said so.
   final int? waitSeconds;
 
-  /// الرسالة العربي اللي السيرفر بيبعتها مع الخطأ (hint) — بتتقال زي ما هي لو موجودة.
+  /// الرسالة اللي السيرفر بعتها مع الخطأ نفسه (`message`، أو `hint` في بعض المسارات).
+  /// بتتقال زي ما هي لو عربية، وبعدها `kApiErrorsAr`، وبعدها نص عام.
   final String? hint;
   ApiException(this.code, this.status, {this.waitSeconds, this.hint});
   static final _arabic = RegExp(r'[\u0600-\u06FF]');

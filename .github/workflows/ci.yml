@@ -96,8 +96,3 @@ jobs:
         env:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_e2e.sh run
-
-
-
-
-

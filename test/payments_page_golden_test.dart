@@ -44,7 +44,8 @@ class _FakeRepo implements PaymentsRepo {
   );
 
   @override
-  Future<void> refund(String id) async {}
+  Future<Map<String, dynamic>> refund(String id, {required String fundedBy}) async =>
+      const {'ok': true};
 
   @override
   void clearCache() {}

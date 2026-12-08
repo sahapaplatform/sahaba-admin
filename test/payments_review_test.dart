@@ -33,14 +33,28 @@ void main() {
       await c.state.future;
       repo.calls.clear();
 
-      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+      final (msg, isError) = await c.refund(kPaymentsSample[3], fundedBy: 'store');
 
       expect(isError, isFalse);
       expect(msg, kPayRefundSent);
-      expect(repo.calls, contains('refund aa32'));
+      expect(repo.calls, contains('refund aa32 funded_by=store'));
       expect(repo.calls, contains('clear'));
       expect(repo.calls, contains('payments all'));
       expect(c.state.busy, isFalse);
+      await c.close();
+    });
+
+    test('order_untouched من السيرفر بيطمّن إن الأوردر ماتغيّرش', () async {
+      final repo = FakePaymentsRepo()
+        ..refundReply = const {'ok': true, 'order_untouched': true};
+      final c = PaymentsCubit(repo: repo);
+      await c.state.future;
+
+      final (msg, isError) = await c.refund(kPaymentsSample[3], fundedBy: 'sahaba');
+
+      expect(isError, isFalse);
+      expect(msg, '$kPayRefundSent — $kRefundOrderUntouched');
+      expect(repo.calls, contains('refund aa32 funded_by=sahaba'));
       await c.close();
     });
 
@@ -49,7 +63,7 @@ void main() {
       final c = PaymentsCubit(repo: repo);
       await c.state.future;
 
-      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+      final (msg, isError) = await c.refund(kPaymentsSample[3], fundedBy: 'store');
 
       expect(isError, isTrue);
       expect(msg.isNotEmpty, isTrue);
@@ -62,7 +76,7 @@ void main() {
       final c = PaymentsCubit(repo: repo);
       await c.state.future;
 
-      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+      final (msg, isError) = await c.refund(kPaymentsSample[3], fundedBy: 'store');
 
       expect(isError, isTrue);
       expect(msg, kPayRefundAlready);
@@ -74,7 +88,7 @@ void main() {
       final c = PaymentsCubit(repo: repo);
       await c.state.future;
 
-      final (msg, isError) = await c.refund(kPaymentsSample[3]);
+      final (msg, isError) = await c.refund(kPaymentsSample[3], fundedBy: 'store');
 
       expect(isError, isTrue);
       expect(msg, kPayRefundNotReview);
@@ -119,13 +133,17 @@ void main() {
     await tester.tap(find.text(kPayRefund));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // الحوار بيسأل مين اللي هيتحمّل المبلغ الأول — إجبارى على السيرفر.
+    expect(find.text(kRefundFundedBy), findsOneWidget);
     expect(find.text(kPayRefundBody), findsOneWidget);
+    await tester.tap(find.text(kRefundFundedByStore));
+    await tester.pump();
 
     await tester.tap(find.text(kPayRefund).last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(repo.calls, contains('refund aa32'));
+    expect(repo.calls, contains('refund aa32 funded_by=store'));
     expect(find.text(kPayRefundSent), findsOneWidget);
     await _end(tester);
   });
@@ -137,7 +155,7 @@ void main() {
     await tester.tap(find.text(kPayRefund));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text(kAuditActionCancel));
+    await tester.tap(find.text(kBack));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -152,11 +170,29 @@ void main() {
     await tester.tap(find.text(kPayRefund));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(kRefundFundedBySahaba));
+    await tester.pump();
     await tester.tap(find.text(kPayRefund).last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text(kUnexpectedError), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('من غير اختيار مين يتحمّل: مفيش نداء ورسالة إجبار', (tester) async {
+    final repo = FakePaymentsRepo();
+    await _open(tester, repo);
+
+    await tester.tap(find.text(kPayRefund));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(kPayRefund).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(kRefundFundedByRequired), findsOneWidget);
+    expect(repo.calls.where((x) => x.startsWith('refund')), isEmpty);
     await _end(tester);
   });
 

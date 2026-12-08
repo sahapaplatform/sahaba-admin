@@ -146,7 +146,8 @@ class Api {
     if (r.statusCode != 200) {
       throw ApiException(
           (j['error_code'] ?? j['error'] ?? 'invalid_credentials').toString(),
-          r.statusCode);
+          r.statusCode,
+          hint: (j['message'] ?? j['hint'])?.toString());
     }
     _apply(j);
     email = mail.trim();
@@ -235,13 +236,15 @@ class Api {
     if (r.statusCode >= 500) throw ApiException('SERVER_ERROR', r.statusCode);
     if (r.statusCode >= 400) {
       var c = 'INVALID_REQUEST';
+      String? msg;
       try {
         final j = jsonDecode(r.body) as Map<String, dynamic>;
         c = (j['error_code'] ?? j['error'] ?? c).toString();
+        msg = (j['message'] ?? j['hint'])?.toString();
       } catch (_) {}
-      if (c == 'same_password') throw ApiException('SAME_PASSWORD', r.statusCode);
-      if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode);
-      throw ApiException(c, r.statusCode);
+      if (c == 'same_password') throw ApiException('SAME_PASSWORD', r.statusCode, hint: msg);
+      if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode, hint: msg);
+      throw ApiException(c, r.statusCode, hint: msg);
     }
     final j = jsonDecode(r.body) as Map<String, dynamic>;
     final mail = (j['email'] ?? '').toString();
@@ -792,8 +795,9 @@ class Api {
     }
     if (r.statusCode >= 400) {
       final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
-      // السيرفر بيبعت hint عربي مع بعض الأخطاء (زي سبب رفض التبديل) — بنمرره زي ما هو.
-      final hint = j is Map ? j['hint']?.toString() : null;
+      // السيرفر بيبعت الرسالة العربية الجاهزة في message (وبعض المسارات في hint) —
+      // بنمرّرها زي ما هي بدل ما اللوحة تترجم الكود من جديد وتضيّع الصياغة الأصلية.
+      final hint = j is Map ? (j['message'] ?? j['hint'])?.toString() : null;
       throw ApiException(c, r.statusCode, hint: hint);
     }
     return j;

@@ -1,12 +1,24 @@
 name: Deploy admin web to Firebase Hosting
 # النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test
 # مابيوصلش للـlive. workflow_dispatch لسه بينشر يدوي لما نحتاج.
+#
+# بوابة النشر (اتصلحت ٨/١٢): قبل كده الـDeploy كان بيتفتح من غير ما يتأكد إن
+# الـCI بتاع نفس الـsha خلّص ناجح — ران CI قديم يخلص بنجاح يفتح نشر، والنشر
+# يبني رأس main في اللحظة دي اللي ممكن يكون لسه الـCI بتاعه شغال (أو فاشل بعدها).
+# دلوقتي فيه job اسمه gate بيوقف النشر إلا لو التلاتة دول كلهم صح:
+#   ١. الـsha اللي اتشيك آوت هو نفسه الـsha اللي فتح الران (workflow_run.head_sha).
+#   ٢. آخر ران CI على نفس الـsha خلّص completed/success (مش ران أقدم ولا ران لسه شغال).
+#   ٣. الـsha ده هو رأس main دلوقتي — كوميت قديم ماينشرش فوق الأحدث.
+# أي واحد فيهم يفشل: النشر مابيحصلش، والسبب و أرقام الرانات بتتطبع في اللوج.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 # نشر واحد بس في نفس الوقت لكل مستودع، ومابنلغيش نشر شغال: الكوميتات اللي ورا
 # بعض بتصطف ورا بعضها، فآخر كوميت على main بيوصل الـlive بعد ما اللي قبله يخلص
 # (قبل كده كان cancel-in-progress: true، فكل push جديد كان بيلغي النشر الشغال
@@ -15,8 +27,57 @@ concurrency:
   group: firebase-live-${{ github.repository }}
   cancel-in-progress: false
 jobs:
-  deploy:
+  gate:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - name: Gate — الـCI بتاع نفس الـsha خلّص ناجح و الـsha هو رأس main
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          echo "checked-out sha: $sha"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # نشر يدوي: صاحبه طلبه بنفسه، فبنعدّي البوابة (الفرع بيحدد القناة تحت).
+            echo "::notice::workflow_dispatch — نشر يدوي، البوابة بتتخطى"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          trig="${{ github.event.workflow_run.head_sha }}"
+          echo "triggering CI run: id=${{ github.event.workflow_run.id }} sha=$trig conclusion=${{ github.event.workflow_run.conclusion }}"
+          if [ "$trig" != "$sha" ]; then
+            echo "::error::الران اللي فتح النشر على $trig لكن اللي اتشيك آوت $sha"
+            exit 1
+          fi
+          api="${{ github.api_url }}/repos/${{ github.repository }}"
+          main=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
+          echo "main head: $main"
+          runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
+          echo "CI runs على $sha:"
+          jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
+          read -r latest_id latest_status latest_conc <<<"$(jq -r '.workflow_runs | sort_by(.run_started_at) | last | "\(.id) \(.status) \(.conclusion)"' <<<"$runs")"
+          echo "آخر CI run على $sha: id=$latest_id status=$latest_status conclusion=$latest_conc"
+          if [ -z "$latest_id" ] || [ "$latest_status" != "completed" ] || [ "$latest_conc" != "success" ]; then
+            echo "::error::الـCI على $sha لسه $latest_status/$latest_conc — مفيش نشر"
+            exit 1
+          fi
+          if [ "$sha" != "$main" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$sha مش رأس main ($main) — بنتخطى النشر؛ الـsha الأحدث هينشر لما الـCI بتاعه يخلص"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

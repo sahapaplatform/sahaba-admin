@@ -71,13 +71,83 @@ class _PaymentsView extends StatelessWidget {
   final bool embedded;
   const _PaymentsView({required this.embedded});
 
-  /// استرداد بضغطة لدفعة تحت المراجعة، بعد تأكيد واضح لأن الفلوس مش بترجع.
+  /// استرداد بضغطة لدفعة تحت المراجعة: السؤال الأول «مين اللي هيتحمّل المبلغ؟»
+  /// لأنه إجبارى على السيرفر (`funded_by`)، والتأكيد إن الفلوس مش بترجع بعده.
   Future<void> _refund(BuildContext context, Map<String, dynamic> p) async {
-    final ok = await confirmDialog(context, kPayRefundBody, ok: kPayRefund);
-    if (ok != true || !context.mounted) return;
-    final (msg, isError) = await context.read<PaymentsCubit>().refund(p);
+    final fundedBy = await _askFundedBy(context);
+    if (fundedBy == null || !context.mounted) return;
+    final (msg, isError) =
+        await context.read<PaymentsCubit>().refund(p, fundedBy: fundedBy);
     if (!context.mounted || msg.isEmpty) return;
     toast(context, msg, error: isError);
+  }
+
+  /// اختيار إجبارى: المتجر يتحمّل ولا سحابة. بيرجع `store`/`sahaba` أو null لو اتقفل.
+  Future<String?> _askFundedBy(BuildContext context) async {
+    String? who;
+    String? err;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setLocal) => FormDialog(
+          title: kRefundFundedBy,
+          cancelLabel: kBack,
+          confirmLabel: kPayRefund,
+          onConfirm: () {
+            if (who == null) {
+              setLocal(() => err = kRefundFundedByRequired);
+              return;
+            }
+            Navigator.pop(c, true);
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final e in const [
+                ('store', kRefundFundedByStore, Icons.storefront),
+                ('sahaba', kRefundFundedBySahaba, Icons.cloud),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: InkWell(
+                    onTap: () => setLocal(() {
+                      who = e.$1;
+                      err = null;
+                    }),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                            color: who == e.$1 ? kSuccessText : kInkMuted,
+                            width: who == e.$1 ? 2 : 1),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Row(children: [
+                        Icon(e.$3, size: 18),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(e.$2,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(err!,
+                      style: const TextStyle(color: kDanger, fontSize: AppText.sizeXs)),
+                ),
+              Text(kPayRefundBody,
+                  style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ok == true ? who : null;
   }
 
   @override
