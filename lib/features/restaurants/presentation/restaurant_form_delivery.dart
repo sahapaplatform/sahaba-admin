@@ -59,17 +59,17 @@ extension on _FormBodyState {
         ],
         onChanged: (s.busy || s.isPartner) ? null : c.setDeliveryBy,
       ),
-      // السويتش ده بيتكلم عن إتاحة التوصيل أصلًا، و«مين بيوصل» بيتكلم عن مين
-      // بينفّذه. لو التوصيل مش من المتجر (سحابة/شريك) السويتش بيختفي عشان
-      // مايبقاش في وش التاجر سويتشين بيقولوا نفس الكلام ويختلفوا.
-      if (!s.isPartner && s.deliveryBy == 'restaurant')
-        SwitchListTile(
-          value: s.acceptsDelivery,
-          onChanged: s.busy ? null : c.setAcceptsDelivery,
-          contentPadding: EdgeInsets.zero,
-          title: Text(kStoreAcceptsDelivery),
-          subtitle: Text(kStoreAcceptsDeliveryTip),
-        ),
+      // السويتش ده «المتجر بيقبل توصيل؟ false = استلام فقط» وده مستقل عن
+      // «مين بيوصّل» (قرار أحمد 2026-12-07، والعمود في الداتابيز معلَّم كده:
+      // `accepts_delivery` مستقل عن `delivery_by`). كان بيتخفي لما التوصيل
+      // يكون بسحابة/شراكة، فكان بيبان كأن المتجر ملوش إعداد توصيل أصلًا.
+      SwitchListTile(
+        value: s.acceptsDelivery,
+        onChanged: s.busy ? null : c.setAcceptsDelivery,
+        contentPadding: EdgeInsets.zero,
+        title: Text(kStoreAcceptsDelivery),
+        subtitle: Text(kStoreAcceptsDeliveryTip),
+      ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(kShowDeliveryToMerchant),
