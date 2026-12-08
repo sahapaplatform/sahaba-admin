@@ -7,6 +7,7 @@ import '../constants/app_strings.dart';
 import '../models/auth_session.dart';
 import 'api_exception.dart';
 export 'api_exception.dart';
+import 'concurrency_gate.dart';
 
 
 
@@ -60,6 +61,11 @@ class NetworkLimits {
 class Api {
   Api._();
   static final Api i = Api._();
+
+  /// سقف النداءات المتوازية على الـAPI (پول السيرفر ٨ اتصالات).
+  /// شاشة المتاجر كانت بتضرب ٩ نداءات مرة واحدة، واللي مايلاقيش اتصال كان بيعلّق
+  /// لحد ما الـinvocation يموت — السجل السيرفر بيوريهم `in_flight` والعميل 546.
+  static final ConcurrencyGate gate = ConcurrencyGate(4);
 
   static void Function()? onSessionExpired;
 
@@ -754,10 +760,18 @@ class Api {
     for (var a = 0; a < tries; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
-        var resp = await send().timeout(getTimeout);
-        if (resp.statusCode == 401) {
-          await _doRefresh();
+        // السقف هنا مش في الشاشة: كل نداء شبكة في التطبيق بيعدي من المكان ده،
+        // فالنداء اللي مالوش مكان يستنى دوره بدل ما يعلّق الـfunction في السيرفر.
+        await gate.acquire();
+        http.Response resp;
+        try {
           resp = await send().timeout(getTimeout);
+          if (resp.statusCode == 401) {
+            await _doRefresh();
+            resp = await send().timeout(getTimeout);
+          }
+        } finally {
+          gate.release();
         }
         if (resp.statusCode >= 500 && a + 1 < tries) continue;
         r = resp;
