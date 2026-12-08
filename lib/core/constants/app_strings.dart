@@ -216,6 +216,9 @@ const kSettingsAddGovernorate = 'إضافة محافظة';
 const kSettingsSaved = 'اتحفظت الإعدادات';
 const kSettingsSupportPhoneTip = 'الرقم اللي زر "تواصل مع الدعم" في تطبيق المندوب بيفتحه على واتساب. اكتبه بكود الدولة وأرقام بس. سيبه فاضي عشان تخفي الزر.';
 const kGovernorate = 'المحافظة';
+
+/// طلب قديم اتسجل قبل ما المحافظة تتحفظ عليه — بنقولها صريح بدل ما السطر يختفي.
+const kGovernorateNotSnapshotted = 'مش مسجّلة وقت الطلب';
 const kSettingsOfferSecondsLabel = 'المدة بالثواني (30 - 900)';
 const kSettingsOfferSecondsTip = 'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.';
 const kPercentLabelFull = 'النسبة %';
