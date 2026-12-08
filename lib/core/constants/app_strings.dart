@@ -1597,3 +1597,20 @@ const kAuditLoadOlder = 'حمّل الأقدم';
 const kAuditLoadOlderFailed = 'ماقدرناش نحمّل الأقدم، جرّب تاني';
 const kAuditShownRows = 'الصفوف المعروضة: ';
 const kAuditNoDetails = 'مفيش تفاصيل زيادة على الصف ده.';
+
+// سجل طلبات الأدمن (قراءة بس من admin_request_log).
+const kNavRequestLog = 'سجل طلبات الأدمن';
+const kReqLogFrom = 'من تاريخ';
+const kReqLogTo = 'إلى تاريخ';
+const kReqLogActor = 'الفاعل';
+const kReqLogAllActors = 'كل الفاعلين';
+const kReqLogResult = 'النتيجة (كود الرد)';
+const kReqLogAllResults = 'كل النتايج';
+const kReqLogEmpty = 'مفيش طلبات بالفلاتر دي';
+const kReqLogFailed = 'ماقدرناش نحمّل السجل، جرّب تاني';
+const kReqLogClearDate = 'مسح التاريخ';
+const kReqLogOk = 'ناجح';
+const kReqLogErr = 'فشل';
+const kReqLogInFlight = 'لسه شغال';
+const kReqLogNoActor = 'من غير فاعل';
+const kReqLogRead = 'قراءة بس: السجل بيتكتب أوتوماتيك على السيرفر ومش بيتعدّل من هنا.';
