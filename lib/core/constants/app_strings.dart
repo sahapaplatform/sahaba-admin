@@ -199,6 +199,9 @@ const kAuditEntityProduct = 'منتج';
 const kAuditActionFallback = 'عملية إدارية';
 const kAuditStatusChange = 'الحالة: ';
 const kAuditDetailsNote = 'ملاحظة: ';
+// فلتر المتجر في سجل العمليات: صفوف إعدادات المنصة مالهاش متجر، وبتظهر مع أي متجر.
+const kAuditSettingsAlwaysShown =
+    'صفوف إعدادات المنصة (اللي من غير متجر) بتظهر مع المتجر المختار كمان. القايمة محدودة بآخر ١٠٠ صف من السجل.';
 // صف تغيير إعداد: المفتاح + القيمة القديمة والجديدة (platform_settings).
 const kAuditSettingChange = 'الإعدادات: ';
 const kAuditSettingFrom = 'من ';

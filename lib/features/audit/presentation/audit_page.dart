@@ -47,6 +47,12 @@ class _AuditView extends StatelessWidget {
                 RestaurantPicker(restaurants: s.restaurants, value: s.rid, onChanged: c.setRestaurant),
                 IconButton(onPressed: c.reload, icon: const Icon(Icons.refresh)),
               ]),
+              if (s.rid != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(kAuditSettingsAlwaysShown,
+                      style: const TextStyle(fontSize: 11.5, color: kInkSoft, height: 1.5)),
+                ),
               Expanded(
                 child: Loader<List<Map<String, dynamic>>>(
                   future: s.future,
