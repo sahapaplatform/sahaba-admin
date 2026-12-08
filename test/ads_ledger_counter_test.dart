@@ -86,10 +86,16 @@ Future<void> _openLedger(WidgetTester tester, AdsRepo repo) async {
     ),
   );
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(find.text('الدفتر'));
+  await tester.tap(find.byType(Tab).at(1));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));
   _dumpTexts(tester, 'after-tap');
+  final tv = find.byType(TabBarView);
+  debugPrint(
+    'DUMP2 tv=${tv.evaluate().length} size=${tv.evaluate().isEmpty ? "-" : tester.getSize(tv.first)} '
+    'listviews=${find.byType(ListView).evaluate().length} '
+    'spinners=${find.byType(CircularProgressIndicator).evaluate().length}',
+  );
 }
 
 void main() {
