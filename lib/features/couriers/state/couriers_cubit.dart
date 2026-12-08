@@ -93,6 +93,23 @@ class CouriersCubit extends Cubit<CouriersState> {
     }
   }
 
+  /// «اقفل كل الجلسات»: السيرفر بيزوّد نسخة كود المندوب، فكل توكن قديم بيترفض (401)
+  /// والكود نفسه بيفضل شغال: المندوب يدخل بيه ويطلع توكن جديد.
+  Future<(String, bool)> revokeSessions(Map<String, dynamic> k) async {
+    emit(state.copyWith(busy: true));
+    try {
+      final j = await _repo.revokeSessions('${k['id']}');
+      _repo.clearCache();
+      reload();
+      final v = (j['courier'] as Map?)?['app_code_version'];
+      return (v == null ? kCourierRevokeDone : '$kCourierRevokeDone (نسخة الكود: $v)', false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
   Future<(String, bool)> setActive(Map<String, dynamic> k, bool active) async {
     emit(state.copyWith(busy: true));
     try {
