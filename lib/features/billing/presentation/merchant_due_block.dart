@@ -49,7 +49,8 @@ class MerchantDueBlock extends StatelessWidget {
       children: [
         const SectionTitle(kMerchantDueTitle, kMerchantDueTip),
         _line(kMerchantDueFoodOwed, d.foodOwed),
-        _line(kMerchantDueDeductions, -d.deductions),
+        _line(kMerchantDueDeductions, -d.deductions,
+            note: (-d.deductions) > 0 ? kMerchantDueDeductionsCreditNote : null),
         if (d.adsCreditDue != 0) _line(kMerchantDueAdsCredit, d.adsCreditDue, note: kMerchantDueInsideDeductions),
         if (d.cancelTripDue != 0) _line(kMerchantDueCancelTrip, -d.cancelTripDue, note: kMerchantDueInsideDeductions),
         if (d.cancelPenaltyDue != 0) _line(kMerchantDueCancelPenalty, -d.cancelPenaltyDue, note: kMerchantDueInsideDeductions),
