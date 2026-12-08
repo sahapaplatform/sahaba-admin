@@ -79,6 +79,10 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     load();
   }
 
+  /// آخر اشتراكات وصلت من السيرفر. بتتحفظ هنا عشان تتحقن في أي emit،
+  /// مش تتوه لو وصلت قبل الـbundle (اللي بقى بياخد وقت أطول منها).
+  List<Map<String, dynamic>>? _subs;
+
   /// تحميل القائمة. بيرجع الـfuture عشان السحب للتحديث يستنى البيانات الجديدة.
   Future<RestaurantsData> load({bool clearCache = false}) {
     if (clearCache) Api.i.clearCache();
@@ -91,11 +95,13 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
             timeout: NetworkLimits.critical,
             attempts: NetworkLimits.criticalAttempts)
         .then((s) {
+          _subs = (s as List).cast<Map<String, dynamic>>();
           if (isClosed) return;
           final cur = state.data;
+          // الـbundle لسه ماجاش: الاشتراكات محفوظة في الحقل وهتتحقن مع الإmit بتاعه.
           if (cur == null) return;
           emit(state.copyWith(
-            data: cur.copyWith(subs: (s as List).cast<Map<String, dynamic>>()),
+            data: cur.copyWith(subs: _subs),
           ));
         })
         .catchError((Object e) {
@@ -103,7 +109,11 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
         });
     f
         .then((d) {
-          if (!isClosed) emit(state.copyWith(data: d));
+          if (isClosed) return;
+          // الاشتراكات لو كانت وصلت قبل الـbundle بتتحقن هنا بدل ما تتمسح.
+          final subs = _subs;
+          emit(state.copyWith(
+              data: subs == null ? d : d.copyWith(subs: subs)));
         })
         // الشاشة بتستقبل نفس الـfuture، ففرع الخطأ بتاع الـLoader هو اللي بيعرض
         // «فشل التحميل» + إعادة المحاولة. السطر ده بس بيمنع الخطأ إنه يفضل
@@ -137,26 +147,33 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     const tr = Duration(seconds: 8);
     const ar = 2;
     final missingRefs = <String>{};
-    Future<dynamic> ref(String res) =>
-        Api.i.get(res, timeout: tr, attempts: ar).catchError((Object _) {
-          missingRefs.add(res);
-          return <String, dynamic>{};
-        });
-    final res = await Future.wait<dynamic>([
-      Api.i.get(
-        'bundle',
-        query: {'names': 'restaurants,items-count'},
-        timeout: t,
-        attempts: a,
-      ),
-      ref('plans'),
-      ref('governorates'),
-      ref('areas'),
-      ref('store-types'),
-      ref('food-categories'),
-      ref('restaurant-food-categories'),
-    ]);
-    final b = res[0] as Map;
+    final got = <String, dynamic>{};
+    Future<void> ref(String res) async {
+      try {
+        got[res] = await Api.i.get(res, timeout: tr, attempts: ar);
+      } catch (_) {
+        missingRefs.add(res);
+        got[res] = <String, dynamic>{};
+      }
+    }
+
+    // الـbundle مع أول ٣ قوايم = ٤ نداءات في نفس الوقت، وبعدين الدفعة التانية.
+    // السقف في api.dart هو ٤ والپول في السيرفر ٨؛ الـ٩ المتوازية كانت بتعلّق
+    // نداءات لحد ما الـinvocation يموت.
+    final bundleF = Api.i.get(
+      'bundle',
+      query: {'names': 'restaurants,items-count'},
+      timeout: t,
+      attempts: a,
+    );
+    final refsF = Future.wait(['plans', 'governorates', 'areas'].map(ref)).then(
+        (_) => Future.wait([
+              'store-types',
+              'food-categories',
+              'restaurant-food-categories'
+            ].map(ref)));
+    final b = await bundleF as Map;
+    await refsF;
     // `__errors`: السيرفر بيقول إن القسم ده فشل تحميله. بنعرضه كـ«قسم مش محمّل»
     // بدل ما نعتبر القايمة فاضية — الفاضي معناها مفيش بيانات، مش إن النداء فشل.
     final failed = <String>{
@@ -184,17 +201,18 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
           ? const <Map<String, dynamic>>[]
           : pick(b['restaurants'], 'restaurants'),
       const <Map<String, dynamic>>[],
-      pick(res[1], 'plans'),
-      pick(res[2], 'governorates'),
-      pick(res[3], 'areas'),
+      pick(got['plans'], 'plans'),
+      pick(got['governorates'], 'governorates'),
+      pick(got['areas'], 'areas'),
       itemCount: {
         for (final e in counts.entries) '${e.key}': (e.value as num).toInt(),
       },
       foodCats: RestaurantsData.buildFoodCats(
-        pick(res[5], 'food-categories', must: false),
-        pick(res[6], 'restaurant-food-categories', must: false),
+        pick(got['food-categories'], 'food-categories', must: false),
+        pick(got['restaurant-food-categories'], 'restaurant-food-categories',
+            must: false),
       ),
-      storeTypes: pick(res[4], 'store-types', must: false),
+      storeTypes: pick(got['store-types'], 'store-types', must: false),
       missing: failed.toList()..sort(),
     );
   }
