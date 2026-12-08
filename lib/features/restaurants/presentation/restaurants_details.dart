@@ -457,8 +457,9 @@ class _AdsStateLineState extends State<AdsStateLine> {
   Future<void> _load() async {
     try {
       final l = await (widget.loader ??
-          () => AdsApi.i.campaigns(
-              restaurantId: widget.restaurantId, status: 'active'))();
+          // من غير فلتر حالة: السطر بيفرّق بين حملة شغالة وحملة موقوفة،
+          // و«مفيش حملة» تبقى للناس اللي فعلاً ملهاش حملات.
+          () => AdsApi.i.campaigns(restaurantId: widget.restaurantId))();
       if (mounted) setState(() => _campaigns = l);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
