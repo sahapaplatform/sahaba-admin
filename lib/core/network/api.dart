@@ -680,7 +680,7 @@ class Api {
   // GET cache: identical reads share one request and reuse the answer briefly.
   // Reference data (places, plans) lives longer; any write clears everything.
   final Map<String, ({DateTime at, Future<dynamic> f})> _cache = {};
-  static const _stable = {'governorates', 'areas', 'plans', 'store-types'};
+  static const _stable = {'governorates', 'areas', 'plans', 'store-types', 'food-categories', 'restaurant-food-categories'};
 
   void clearCache() => _cache.clear();
 
