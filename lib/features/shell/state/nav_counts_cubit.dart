@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../ads/domain/ads_requests_repo.dart';
@@ -33,10 +34,20 @@ class NavCountsCubit extends Cubit<NavCountsState> {
   Timer? _timer;
   bool _loaded = false;
 
-  NavCountsCubit({AdsRequestsRepo? repo, this.pollEvery})
+  NavCountsCubit({AdsRequestsRepo? repo, this.pollEvery, bool deferFirstLoad = false})
     : _repo = repo ?? const ApiAdsRequestsRepo(),
       super(const NavCountsState()) {
-    load();
+    // العدّاد مابيحبسش أول رسم: نداء `ads/campaigns` ده كان بياخد ~٢.٥ ثانية
+    // جوه مسار فتح اللوحة، فبنشغّله بعد أول إطار. الـpolling بعد كده زي ما هو.
+    // الافتراضي (deferFirstLoad=false) بيفضل يحمّل فورًا عشان الاختبارات والاستخدام
+    // المباشر؛ الشِل هو اللي بيطلب التأجيل.
+    if (deferFirstLoad) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!isClosed) load();
+      });
+    } else {
+      load();
+    }
     final every = pollEvery;
     if (every != null) {
       _timer = Timer.periodic(every, (_) => load());
