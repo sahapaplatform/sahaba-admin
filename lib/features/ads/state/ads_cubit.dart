@@ -128,12 +128,8 @@ class AdsCubit extends Cubit<AdsState> {
 
   /// صفحة واحدة من الدفتر: الـAPI الحقيقي بيرجّع مؤشر الصفحة اللي بعدها،
   /// والـfakes القديمة بترجع القايمة كلها كصفحة واحدة (مفيش أقدم).
-  Future<AdsLedgerPageData> _ledgerPage({String? before}) async {
-    final r = _repo;
-    if (r is AdsLedgerPager) return r.ledgerPage(before: before);
-    final one = await _repo.ledger();
-    return AdsLedgerPageData(one.entries, balance: one.balance);
-  }
+  Future<AdsLedgerPageData> _ledgerPage({String? before}) =>
+      _repo.ledgerPage(before: before);
 
   Future<({List<Map<String, dynamic>> entries, num? balance})>
   _fetchLedgerPage() async {

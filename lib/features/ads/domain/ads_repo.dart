@@ -14,6 +14,16 @@ abstract class AdsRepo {
     String? campaignId,
   });
 
+  /// صفحة من الدفتر + مؤشرها. الافتراضي بيرجّع `ledger()` كصفحة واحدة (مفيش أقدم).
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
+
   Future<Map<String, dynamic>> config();
 
   Future<void> createCampaign({
@@ -35,17 +45,8 @@ abstract class AdsRepo {
   });
 }
 
-/// الـAPI الحقيقي بس هو اللي بيدعم تقسيم الدفتر لصفحات؛ الـfakes القديمة مش لازم تعرفه.
-abstract class AdsLedgerPager {
-  Future<AdsLedgerPageData> ledgerPage({
-    String? campaignId,
-    int limit,
-    String? before,
-  });
-}
-
 /// التنفيذ الحقيقى فوق AdsApi (اللى بيتكلم مع Api.i).
-class ApiAdsRepo implements AdsRepo, AdsLedgerPager {
+class ApiAdsRepo implements AdsRepo {
   const ApiAdsRepo();
 
   @override

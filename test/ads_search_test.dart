@@ -1,12 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/core/core.dart';
+import 'package:sahaba_admin/features/ads/data/ads_api.dart';
 import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/presentation/ads_page.dart';
 
 /// بحث تبويب الحملات فى الإعلانات: بيدوّر باسم المتجر ورقمه وتليفون صاحبه،
 /// ولو مفيش نتيجة بيقول رسالة بدل قايمة فاضية ساكتة.
 class _FakeRepo implements AdsRepo {
+
+  @override
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
   @override
   Future<List<Map<String, dynamic>>> stores() async => [
     {'id': 'r1', 'short_no': 7, 'name': 'برجر هاوس', 'phone': '01001112223'},
