@@ -41,6 +41,12 @@ class FakePaymentsRepo implements PaymentsRepo {
   }
 
   @override
+  @override
+  Future<PaymentsPageData> paymentsPage({int limit = 100, String? before, String? restaurantId}) async {
+    final p = await payments(restaurantId: restaurantId);
+    return PaymentsPageData(p.rows, reviewCount: p.reviewCount, hasMore: false);
+  }
+
   void clearCache() => calls.add('clear');
 }
 
