@@ -111,7 +111,8 @@ class ShellCubit extends Cubit<ShellState> {
 
   static int? _indexOfPath(String? path) {
     if (path == null || path.isEmpty) return null;
-    final k = appRoutes.indexWhere((r) => r.path == path);
+    final c = canonicalPath(path);
+    final k = appRoutes.indexWhere((r) => r.path == c);
     return k < 0 ? null : k;
   }
 

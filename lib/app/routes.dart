@@ -81,9 +81,16 @@ const kNewCampaignPath = 'campaigns';
 
 bool isNewCampaignPath(String? first) => first == kNewCampaignPath;
 
+/// عناوين بديلة بتفتح نفس الشاشة: `/stores` ← المتاجر (قبل كده كان بيقع على آخر
+/// شاشة مفتوحة في التاب).
+const kPathAliases = <String, String>{'stores': 'restaurants'};
+
+String? canonicalPath(String? p) => p == null ? null : (kPathAliases[p] ?? p);
+
 /// Index of the route for a URL path segment (0 when unknown).
 int routeIndexForPath(String? first) {
   if (isNewCampaignPath(first)) return routeIndex('ads');
-  final k = appRoutes.indexWhere((r) => r.path == first);
+  final c = canonicalPath(first);
+  final k = appRoutes.indexWhere((r) => r.path == c);
   return k < 0 ? 0 : k;
 }

@@ -56,6 +56,7 @@ void main() {
     expect(routeIndexForPath('restaurants'), routeIndex('restaurants'));
     expect(routeIndexForPath('campaigns-new'), 0);
     expect(routeIndexForPath(null), 0);
+    expect(routeIndexForPath('stores'), routeIndex('restaurants'));
   });
 
   testWidgets('/campaigns/new بيفتح حوار حملة جديدة', (tester) async {
