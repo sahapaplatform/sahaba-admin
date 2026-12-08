@@ -16,9 +16,11 @@ class ApiException implements Exception {
     final h = hint?.trim();
     if (h != null && h.isNotEmpty && _arabic.hasMatch(h)) return h;
     if (code == 'RATE_LIMITED' && waitSeconds != null) return rateLimitText(waitSeconds!);
-    // مهلة: الرسالة بتقول الرقم بالظبط بدل «مفيش اتصال» بعد انتظار طويل.
+    // مهلة: بنقول إن التحميل خد وقت أطول، مش إن السيرفر ما ردّش — السيرفر
+    // بيرد في نص ثانية عادةً، والتعليق على مسار الشبكة. الرقم بيفضل في النص
+    // عشان المستخدم يعرف قد إيه استنى.
     if (code == 'timeout' && waitSeconds != null) {
-      return 'السيرفر ماردّش في $waitSeconds ثانية — جرّب تاني';
+      return 'التحميل خد وقت أطول من المتوقع ($waitSeconds ثانية) — جرّب تاني';
     }
     // كود مش معروف: لازم تفضل جملة عربي مفهومة، والكود يظهر جواها عشان الدعم
     // يقدر يتتبعه — بس مش «خطأ: CODE» الإنجليزي لوحده (شكوى جولة الاختبار).

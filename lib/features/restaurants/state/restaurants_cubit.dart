@@ -82,7 +82,7 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
   /// تحميل القائمة. بيرجع الـfuture عشان السحب للتحديث يستنى البيانات الجديدة.
   Future<RestaurantsData> load({bool clearCache = false}) {
     if (clearCache) Api.i.clearCache();
-    final f = _fetch();
+    final f = _loadWithRetry();
     emit(state.copyWith(future: f));
     // الاشتراكات بقت طلب مستقل بعد ما الشاشة ترسم: عمود الاشتراك يتملى لما يوصل،
     // ومابنحبسش أول رسم القايمة على نداء تاني.
@@ -114,6 +114,16 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     return f;
   }
 
+  /// محاولة تانية تلقائية قبل ما الشاشة تعرض فشل: الفشل هنا غالبًا تعليق
+  /// شبكة لحظي (طلب واحد بيسيب الشاشة ١٥ ثانية)، والمحاولة التانية بتمشي.
+  Future<RestaurantsData> _loadWithRetry() async {
+    try {
+      return await _fetch();
+    } catch (_) {
+      return _fetch();
+    }
+  }
+
   Future<RestaurantsData> _fetch() async {
     // المرجعيات (خطط/محافظات/مناطق/أنواع متاجر/تصنيفات) بقت تطلب لوحدها وبتتخزن
     // في كاش api.dart عشر دقايق، فكل فتحة للشاشة بتطلب اللي بيتغير بس: المتاجر
@@ -121,6 +131,17 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     // والاشتراكات بقت طلب مستقل زي ما كانت.
     const t = NetworkLimits.critical;
     const a = NetworkLimits.criticalAttempts;
+    // القوايم المرجعية مش قاتلة: لو واحدة علّقت، القايمة تترسم عادي والقسم
+    // اللي مش محمّل يبان في شريط «قسم مش محمّل» بدل ما الشاشة كلها تفشل.
+    // مهلتها أقصر (٨ ثواني) ومحاولتين، والـbundle بس هو اللي عليه ١٥ ثانية.
+    const tr = Duration(seconds: 8);
+    const ar = 2;
+    final missingRefs = <String>{};
+    Future<dynamic> ref(String res) =>
+        Api.i.get(res, timeout: tr, attempts: ar).catchError((Object _) {
+          missingRefs.add(res);
+          return <String, dynamic>{};
+        });
     final res = await Future.wait<dynamic>([
       Api.i.get(
         'bundle',
@@ -128,18 +149,19 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
         timeout: t,
         attempts: a,
       ),
-      Api.i.get('plans', timeout: t, attempts: a),
-      Api.i.get('governorates', timeout: t, attempts: a),
-      Api.i.get('areas', timeout: t, attempts: a),
-      Api.i.get('store-types', timeout: t, attempts: a),
-      Api.i.get('food-categories', timeout: t, attempts: a),
-      Api.i.get('restaurant-food-categories', timeout: t, attempts: a),
+      ref('plans'),
+      ref('governorates'),
+      ref('areas'),
+      ref('store-types'),
+      ref('food-categories'),
+      ref('restaurant-food-categories'),
     ]);
     final b = res[0] as Map;
     // `__errors`: السيرفر بيقول إن القسم ده فشل تحميله. بنعرضه كـ«قسم مش محمّل»
     // بدل ما نعتبر القايمة فاضية — الفاضي معناها مفيش بيانات، مش إن النداء فشل.
     final failed = <String>{
       if (b['__errors'] is Map) ...(b['__errors'] as Map).keys.map((e) => '$e'),
+      ...missingRefs,
     };
     /// بتقبل رد الـbundle (`{items: [...]}` أو `{الاسم: [...]}`) ورد الـendpoint
     /// المستقل (`{الاسم: {items: [...]}}` أو `{الاسم: [...]}`).
