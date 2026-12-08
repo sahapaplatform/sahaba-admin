@@ -216,6 +216,9 @@ const kSettingsAddGovernorate = 'إضافة محافظة';
 const kSettingsSaved = 'اتحفظت الإعدادات';
 const kSettingsSupportPhoneTip = 'الرقم اللي زر "تواصل مع الدعم" في تطبيق المندوب بيفتحه على واتساب. اكتبه بكود الدولة وأرقام بس. سيبه فاضي عشان تخفي الزر.';
 const kGovernorate = 'المحافظة';
+
+/// طلب قديم اتسجل قبل ما المحافظة تتحفظ عليه — بنقولها صريح بدل ما السطر يختفي.
+const kGovernorateNotSnapshotted = 'مش مسجّلة وقت الطلب';
 const kSettingsOfferSecondsLabel = 'المدة بالثواني (30 - 900)';
 const kSettingsOfferSecondsTip = 'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.';
 const kPercentLabelFull = 'النسبة %';
@@ -1025,6 +1028,10 @@ const kReportCouponsCost = 'تكلفة الكوبونات';
 const kReportOrdersDistributionNote = 'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.';
 const kPlatformIncome = 'دخل المنصة';
 const kPlatformIncomeDesc = 'العمولات + رسوم الاشتراكات + رسوم العميل.';
+
+/// الأرقام كلها جاية من private.report_platform_income بالباراميتر الافتراضي
+/// (p_include_test = false)، يعنى المتاجر المعلّمة is_test مستثناة من كل السطور.
+const kExcludesTestStores = 'بدون متاجر التجربة';
 const kIncomeBreakdownDesc = 'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المُسلَّمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.';
 const kIncomeBreakdownDescShort = 'دخل سحابة شهر بشهر: عمولات واشتراكات ورسوم توصيل ورسوم عميل.';
 const kLedgerSubscriptionFeeB = 'رسوم الاشتراكات';
@@ -1482,3 +1489,9 @@ const kEntryReferenceShort = 'المرجع لازم ٣ حروف على الأق�
 
 // ===== /admin/bundle: قسم فشل تحميله =====
 const kBundleSectionFailed = 'قسم مش محمّل';
+
+
+// ===== عمولة الطلب في تفاصيل الأوردر (API v291: commission_amount / commission_base) =====
+const kOrderCommission = 'عمولة سحابة';
+const kCommissionBaseBeforeCoupon = 'الأساس: قبل الكوبون';
+const kNoCommissionPlan = 'مفيش خطة عمولة على المتجر';

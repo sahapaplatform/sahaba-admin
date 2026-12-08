@@ -62,6 +62,7 @@ class PlatformIncomeReport extends StatelessWidget {
                 icon: Icons.trending_up,
                 color: kSuccessDeep,
                 tip: kPlatformIncomeDesc,
+                note: kExcludesTestStores,
               ),
               if (prev != null)
                 StatCard(
@@ -70,6 +71,7 @@ class PlatformIncomeReport extends StatelessWidget {
                   value: money(prev['total_income']),
                   icon: Icons.trending_flat,
                   tip: kPrevMonthNote,
+                  note: kExcludesTestStores,
                 ),
               StatCard(
                 label: kReportDeliveredOrders,
