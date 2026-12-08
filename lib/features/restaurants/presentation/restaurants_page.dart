@@ -91,7 +91,11 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                 child: Loader<RestaurantsData>(
                   future: st.future,
                   onRetry: _load,
-                  builder: (d) {
+                  builder: (d0) {
+                    // الاشتراكات بتوصل في emit تاني بعد أول رسم، فقيمة الـfuture
+                    // القديمة مفيهاش اشتراكات. الكارت لازم يقرا أحدث حالة،
+                    // وإلا كل متجر عنده اشتراك يظهر «مفيش اشتراك».
+                    final d = st.data ?? d0;
                     final rows = v.rows;
                     final chip = Wrap(
                       spacing: 10,
