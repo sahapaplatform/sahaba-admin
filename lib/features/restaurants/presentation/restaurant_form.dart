@@ -291,15 +291,11 @@ class _FormBodyState extends State<_FormBody> {
                         style: const TextStyle(
                             fontSize: AppText.sizeXs, height: 1.5, color: kInkMuted, fontWeight: FontWeight.w600)),
                   ),
-                  // مؤقت: بيقول لنا الضغطة وصلت للصف ولا لأ. بيتشال بعد ما نتأكد.
-                  Listener(
-                    onPointerDown: (e) => debugPrint('DIAG ads row pointerDown ${e.localPosition}'),
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
-                      value: s.adsEnabled,
-                      onChanged: (v) => c.setAdsEnabled(v),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
+                    value: s.adsEnabled,
+                    onChanged: (v) => c.setAdsEnabled(v),
                   ),
                   BadgeStyleControls(
                     textAr: _chipAr,

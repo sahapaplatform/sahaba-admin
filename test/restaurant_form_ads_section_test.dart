@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/restaurants/domain/restaurants_data.dart';
 import 'package:sahaba_admin/features/restaurants/presentation/restaurant_form.dart';
+import 'package:sahaba_admin/features/restaurants/state/restaurant_form_cubit.dart';
 import 'package:sahaba_admin/core/constants/app_strings.dart';
 
 /// حماية انحدار لفورم المتجر — نفس فكرة حوار ساعات العمل: الويدجت بيتبمب
@@ -145,5 +146,16 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  // انحدار: `adsEnabled` كان ناقص من `props` بتاعة الحالة، فـ`copyWith` كان بيرجّع
+  // حالة مساوية و`emit` بيرجع بدري — السويتش ما كانش بيتقلب والحفظ بيبعت القيمة القديمة.
+  test('setAdsEnabled بيغيّر حالة الكوبيت فعلًا', () {
+    final c = RestaurantFormCubit({'id': 'r1', 'ads_enabled': false});
+    expect(c.state.adsEnabled, isFalse);
+    c.setAdsEnabled(true);
+    expect(c.state.adsEnabled, isTrue, reason: 'التبديل لازم يوصل للحالة مش يتبلع في props');
+    c.setAdsEnabled(false);
+    expect(c.state.adsEnabled, isFalse);
   });
 }

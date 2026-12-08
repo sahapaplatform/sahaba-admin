@@ -218,6 +218,10 @@ class RestaurantFormState extends Equatable {
         deliveryBy,
         isPartner,
         hideAccounts,
+        // `adsEnabled` كان ناقص من هنا، فـ`copyWith(adsEnabled:)` كان بيرجّع حالة
+        // مساوية للحالة القديمة و`Cubit.emit` بيرجع بدري من غير ما يبعت حاجة —
+        // فسويتش الإعلانات ما كانش بيتقلب على الشاشة، والحفظ كان بيبعت القيمة القديمة.
+        adsEnabled,
         acceptsDelivery,
         showDeliveryToMerchant,
         hideSubscription,
