@@ -31,6 +31,19 @@ class RestaurantsData {
     this.missing = const [],
   });
 
+  /// نسخة بأعمدة اتغيّرت بعد التحميل الأول (الاشتراكات بتيجي بعد ما الشاشة ترسم).
+  RestaurantsData copyWith({List<Map<String, dynamic>>? subs}) => RestaurantsData(
+    restaurants,
+    subs ?? this.subs,
+    plans,
+    governorates,
+    areas,
+    itemCount: itemCount,
+    foodCats: foodCats,
+    storeTypes: storeTypes,
+    missing: missing,
+  );
+
   /// أسماء التصنيفات المربوطة بالمتجر (فاضية لو لسه مختارش).
   List<String> catsOf(Map<String, dynamic> r) =>
       foodCats['${r['id']}'] ?? const [];
