@@ -1549,6 +1549,8 @@ const kMerchantDuePayments = 'مدفوعات متسجلة';
 const kMerchantDueCarried = 'مرحّل من شهور سابقة';
 const kMerchantDueNetAfterPayments = 'الصافي بعد المدفوعات';
 const kMerchantDueOrders = 'طلب محسوب';
+/// عدد الطلبات في سطر حالة الدفع — رقم مش مبلغ، وبيتكتب بلافته.
+const kMerchantDueOrdersCount = 'عدد الطلبات';
 const kMerchantDueCases = 'توزيع على حالات الدفع';
 const kMerchantDueCasesNote = 'ده تقسيم تاني لنفس الشهر (حسب حالة الدفع) — مش بيجمع للصافي اللي فوق.';
 const kMerchantDueOther = 'تفاصيل تانية';

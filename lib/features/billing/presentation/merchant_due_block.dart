@@ -78,11 +78,12 @@ class MerchantDueBlock extends StatelessWidget {
             _line(
               _caseLabels[c.key] ?? c.key,
               c.value['net_to_merchant'] ?? 0,
-              note: '${(c.value['orders'] ?? 0).toInt()} $kMerchantDueOrders'
-                  ' • $kMerchantDueCaseFood ${money(c.value['food'] ?? 0)}'
+              // العدد في آخر السطر بلافته: الرقم لوحده وسط بنود مبالغ بيتلخبط.
+              note: '$kMerchantDueCaseFood ${money(c.value['food'] ?? 0)}'
                   ' • $kMerchantDueCaseCommission ${money(c.value['commission'] ?? 0)}'
                   ' • $kMerchantDueCaseGateway ${money(c.value['gateway'] ?? 0)}'
-                  ' • $kMerchantDueCaseAdjustment ${money(c.value['adjustment'] ?? 0)}',
+                  ' • $kMerchantDueCaseAdjustment ${money(c.value['adjustment'] ?? 0)}'
+                  ' • $kMerchantDueOrdersCount ${(c.value['orders'] ?? 0).toInt()}',
             ),
         ],
         if (d.otherChargesTotal != 0) _line(kMerchantDueOther, d.otherChargesTotal, note: kMerchantDueOtherNote),
