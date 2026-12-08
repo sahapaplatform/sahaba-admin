@@ -18,7 +18,7 @@ class Shell extends StatelessWidget {
       BlocProvider(create: (_) => ShellCubit()),
       // عدّاد طلبات الإعلانات المستنية جنب بند «طلبات محتاجة تدخل».
       // كل دقيقة: طلب إعلان جديد يبان من غير ما الأدمن يفتح التبويب.
-      BlocProvider(create: (_) => NavCountsCubit(pollEvery: const Duration(minutes: 1))),
+      BlocProvider(create: (_) => NavCountsCubit(pollEvery: const Duration(minutes: 1), deferFirstLoad: true)),
     ],
     child: BlocListener<NavCountsCubit, NavCountsState>(
       listenWhen: (a, b) => b.newOnes > 0 && b.newOnes != a.newOnes,
