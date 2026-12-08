@@ -203,7 +203,7 @@ String auditDetailsText(Map<String, dynamic> l) {
     final kf = '${d['from'] ?? ''}'.trim();
     final kt = '${d['to'] ?? ''}'.trim();
     parts.add('$kAuditSettingChange${auditSettingName(key)}  •  '
-        '$kAuditSettingFrom${kf.isEmpty ? '—' : kf}'
+        '$kAuditSettingFrom${kf.isEmpty ? '—' : kf} '
         '$kAuditSettingTo${kt.isEmpty ? '—' : kt}');
   }
   final fields = d['fields'];
@@ -295,4 +295,41 @@ const _fieldNames = <String, String>{
   'monthly_price': 'السعر الشهري',
   'is_partner': 'متجر شريك',
   'archived_at': 'الأرشفة',
+  'description': 'الوصف',
+  'image_url': 'الصورة',
+  'image_alt': 'وصف الصورة',
+  'pricing_mode': 'نوع التسعير',
+  'base_price': 'السعر الأساسي',
+  'price': 'السعر',
+  'is_available': 'التوفر',
+  'sort_order': 'الترتيب',
+  'category_id': 'القسم',
+  'restaurant_id': 'المتجر',
+  'parent_id': 'القسم الأب',
+  'store_type_id': 'التصنيف الرئيسي',
+  'variant_name': 'اسم النوع',
+  'menu_item_id': 'الصنف',
+  'modifier_group_id': 'مجموعة الإضافات',
+  'label_ar': 'الاسم بالعربي',
+  'label_en': 'الاسم بالإنجليزي',
+  'title': 'العنوان',
+  'color': 'اللون',
+  'badge_color': 'لون الشارة',
+  'badge_text_color': 'لون نص الشارة',
+  'code': 'الكود',
+  'discount_type': 'نوع الخصم',
+  'discount_value': 'قيمة الخصم',
+  'max_discount_amount': 'أقصى خصم',
+  'min_order_amount': 'أقل قيمة للطلب',
+  'fixed_amount': 'مبلغ ثابت',
+  'percentage': 'النسبة',
+  'funded_by': 'ممول من',
+  'starts_at': 'تاريخ البداية',
+  'ends_at': 'تاريخ النهاية',
+  'expires_at': 'تاريخ الانتهاء',
+  'usage_limit': 'حد الاستخدام',
+  'usage_count': 'عدد الاستخدام',
+  'daily_price': 'السعر اليومي',
+  'all_daily_price': 'سعر اليوم لكل التصنيفات',
+  'source': 'المصدر',
 };
