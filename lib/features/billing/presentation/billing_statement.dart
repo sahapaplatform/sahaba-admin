@@ -300,6 +300,9 @@ class _StatementBodyState extends State<_StatementBody> {
 
   @override
   Widget build(BuildContext context) {
+    // لون الحوار نفسه: تلاشي من نفس اللون مش من شفاف، وإلا Gradient بيطلع رمادي.
+    final bg = Theme.of(context).dialogTheme.backgroundColor ??
+        Theme.of(context).colorScheme.surfaceContainerHigh;
     return Stack(
       children: [
         SingleChildScrollView(controller: _scroll, child: widget.child),
@@ -315,7 +318,7 @@ class _StatementBodyState extends State<_StatementBody> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Theme.of(context).colorScheme.surface],
+                    colors: [bg.withValues(alpha: 0), bg],
                   ),
                 ),
                 child: const Icon(Icons.keyboard_arrow_down, size: 20),
