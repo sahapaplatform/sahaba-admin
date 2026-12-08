@@ -131,6 +131,8 @@ child: Column(
                     label: const Text(kOpenCustomerMap),
                   ),
                 ),
+              // المحافظة اللي الطلب اتسجل عليها (snapshot وقت الطلب، مش المحافظة الحالية للمتجر).
+              _row(kGovernorate, o['governorate_name_snapshot']),
               _row(kAddress, addr),
               _row(kNotes, o['customer_notes']),
               _row(
