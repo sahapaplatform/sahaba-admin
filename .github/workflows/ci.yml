@@ -5,9 +5,6 @@ on:
     branches: [main]
   # تشغيل يدوى من تبويب Actions لما نحتاج نعيد الاختبارات من غير كوميت.
   workflow_dispatch:
-  # فحص دوري لحارس sahaba-db (مش مربوط بكوميت في المستودع ده).
-  schedule:
-    - cron: '0 3 * * *'
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -99,29 +96,3 @@ jobs:
         env:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_e2e.sh run
-
-  # ---- فحص دوري لحارس sahaba-db ----
-  # الحماية الحقيقية (قرار 2026-12-08): commit_guard.py قبل كل push في sahaba-db.
-  # الـjob ده فحص دوري بيمسك اللي عدّى: بيقرا آخر 30 كوميت في sahaba-db ويتأكد إن أي ميجريشن
-  # بيلمس دالة جدّد db/functions/manifest.json و tests/120_function_manifest_test.sql في نفس الكوميت.
-  # مش بيغطي الكوميت لحظة كتابته — عشان كده اسمه «فحص دوري» ومش بديل عن الحارس قبل الـpush.
-  # محتاج سر SAHABA_DB_TOKEN (fine-grained PAT، Contents: Read على sahaba-db بس).
-  # لو السر مش موجود: الـjob بينجح ويكتب إنه متخطّى، مش بيفشّل الـCI.
-  db-guard:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: فحص دوري — ميجريشن بيلمس دالة لازم يجدّد المانيفست و120
-        env:
-          DB_TOKEN: ${{ secrets.SAHABA_DB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DB_TOKEN:-}" ]; then
-            echo "SAHABA_DB_TOKEN مش مضاف — الفحص الدوري متخطّى."
-            echo "الحماية الحقيقية: python3 db/tools/commit_guard.py --base origin/main قبل كل push في sahaba-db."
-            exit 0
-          fi
-          git clone --quiet "https://x-access-token:${DB_TOKEN}@github.com/sahapaplatform/sahaba-db.git" "$RUNNER_TEMP/sahaba-db"
-          cd "$RUNNER_TEMP/sahaba-db"
-          BASE="$(git rev-parse HEAD~30 2>/dev/null || git rev-list --max-parents=0 HEAD)"
-          python3 db/tools/commit_guard.py --shape-only --base "$BASE"
