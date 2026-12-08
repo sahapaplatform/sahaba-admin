@@ -19,8 +19,8 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v46.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-651f2a0dd30223b65d1024ddf94116aa59b7f974d96fd0f0325424964b7f024a}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v47.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-1d5dd8e6ec4d3e205fab5606aa194a1ddbb04902a4024879e898e58136f9af77}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
@@ -35,6 +35,25 @@ service_role_key() {
     | head -1
 }
 
+
+check_migration_versions() {
+  # 2026-12-08: رقم ميجريشن مكرر = تعارض صامت (حصل فعلاً: ملفين بـ20261208220000).
+  local f="$WORK/src/db/migration_versions.txt" bad="" v
+  [ -f "$f" ] || return 0
+  LEGACY_DUP_VERSIONS="${LEGACY_DUP_VERSIONS:-20261208170000 20261208190000}"
+  for v in $(cut -f1 "$f" | sort | uniq -d); do
+    case " $LEGACY_DUP_VERSIONS " in *" $v "*) continue ;; esac
+    bad="$bad $v"
+  done
+  if [ -n "$bad" ]; then
+    for v in $bad; do
+      log "FAILED: رقم ميجريشن مكرر $v: $(awk -F'\t' -v v="$v" '$1==v{printf "%s ", $2}' "$f")"
+    done
+    log "  رقم واحد = ملف واحد. رقّم الملف الجديد على رقم فاضي."
+    return 1
+  fi
+  log "migration versions ok: $(wc -l < "$f") ملف، صفر تعارض جديد"
+}
 
 fetch() {
   : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required to read the archive}"
@@ -63,6 +82,7 @@ fetch() {
   rm -rf "$WORK/src"; mkdir -p "$WORK/src"
   unzip -q -o "$WORK/archive.zip" -d "$WORK/src"
   [ -f "$WORK/src/db/tests/run.sh" ] || { log "archive has no db/tests/run.sh"; return 1; }
+  check_migration_versions || return 1
   log "archive ok: $got ($ARCHIVE_BUCKET/$ARCHIVE_OBJECT)"
   log "  repo:     $(sed -n 's/^Repo: //p' "$WORK/src/MANIFEST.txt")"
   log "  commit:   $(sed -n 's/^Commit: //p' "$WORK/src/MANIFEST.txt")"
@@ -73,6 +93,7 @@ fetch() {
 run() {
   : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required}"
   [ -f "$WORK/src/db/tests/run.sh" ] || { log "run 'fetch' first (nothing unpacked in $WORK/src)"; return 1; }
+  check_migration_versions || return 1
   # run.sh refuses anything but the staging ref by name, so this cannot reach production.
   SUPABASE_URL="$STAGING_URL" SUPABASE_MANAGEMENT_TOKEN="$SUPABASE_MANAGEMENT_TOKEN" \
     bash "$WORK/src/db/tests/run.sh"
