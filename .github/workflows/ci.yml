@@ -15,24 +15,8 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - name: analyze (diagnostic)
-        run: |
-          set +e
-          flutter analyze --no-fatal-infos > analyze.out 2>&1
-          code=$?
-          grep -n ' • ' analyze.out | head -8 | while IFS= read -r line; do echo "::error title=issue::$line"; done
-          tail -2 analyze.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
-          exit $code
-      - name: test (diagnostic)
-        run: |
-          set +e
-          flutter test test/ads_ledger_counter_test.dart > test.out 2>&1
-          code=$?
-          grep -nE "DUMP\[|DUMP2" test.out | head -4 | cut -c1-1200 | while IFS= read -r line; do echo "::error title=dump::$line"; done
-          grep -nE "Warning: A call to tap" test.out | head -2 | while IFS= read -r line; do echo "::error title=tap::$line"; done
-          grep -nE "\[E\]|Expected:|Actual:|Which:|tests? failed|No element" test.out | head -6 | while IFS= read -r line; do echo "::error title=test::$line"; done
-          tail -3 test.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
-          exit $code
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
 
 
   # بوّابة بتقول هل الـPR لامس الداتابيز/الـAPI ولا لأ. الـdb-tests وdb-e2e بياخدوا

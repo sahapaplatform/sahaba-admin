@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import 'ads_ledger_footer.dart';
 import 'fund_prompt.dart';
 import '../domain/ad_ledger_labels.dart';
 import '../domain/ads_prices_repo.dart';
@@ -510,34 +511,12 @@ child: Column(
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
             if (i == l.length) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Column(
-                  children: [
-                    if (s.ledgerMoreError)
-                      Text(
-                        kAuditLoadOlderFailed,
-                        style: const TextStyle(fontSize: 12, color: kInkSoft),
-                      ),
-                    Text(
-                      '$kAuditShownRows${l.length}',
-                      style: const TextStyle(fontSize: 11.5, color: kInkMuted),
-                    ),
-                    if (s.ledgerHasMore) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      s.ledgerLoadingMore
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : OutlinedButton(
-                              onPressed: context.read<AdsCubit>().loadLedgerOlder,
-                              child: const Text(kAuditLoadOlder),
-                            ),
-                    ],
-                  ],
-                ),
+              return AdsLedgerFooter(
+                shown: l.length,
+                hasMore: s.ledgerHasMore,
+                loadingMore: s.ledgerLoadingMore,
+                moreError: s.ledgerMoreError,
+                onLoadOlder: context.read<AdsCubit>().loadLedgerOlder,
               );
             }
             final e = l[i];
