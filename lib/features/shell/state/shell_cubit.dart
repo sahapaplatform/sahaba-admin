@@ -12,17 +12,22 @@ class ShellState extends Equatable {
     required this.index,
     required this.gen,
     required this.collapsed,
+    this.newCampaign = false,
   });
 
   final int index;
   final int gen;
   final Set<String> collapsed;
 
-  ShellState copyWith({int? index, int? gen, Set<String>? collapsed}) =>
+  /// الشاشة اتفتحت من `/campaigns/new`: شاشة الإعلانات لازم تفتح حوار حملة جديدة.
+  final bool newCampaign;
+
+  ShellState copyWith({int? index, int? gen, Set<String>? collapsed, bool? newCampaign}) =>
       ShellState(
         index: index ?? this.index,
         gen: gen ?? this.gen,
         collapsed: collapsed ?? this.collapsed,
+        newCampaign: newCampaign ?? this.newCampaign,
       );
 
   @override
@@ -30,6 +35,7 @@ class ShellState extends Equatable {
     index,
     gen,
     (collapsed.toList()..sort()).join('|'),
+    newCampaign,
   ];
 }
 
@@ -48,21 +54,25 @@ class ShellCubit extends Cubit<ShellState> {
   static const _routeKey = 'sahaba.screen';
 
   ShellCubit() : super(const ShellState(index: 0, gen: 0, collapsed: {})) {
+    final newCampaign = isNewCampaignPath(_urlPath());
     final start = _startIndex();
     final collapsed = _loadCollapsed();
     // القسم اللي فيه الشاشة الحالية بيفضل مفتوح دايماً، وإلا المستخدم يضيع.
     if (collapsed.remove(appRoutes[start].group)) _saveCollapsed(collapsed);
-    _writeUrl(appRoutes[start].path);
+    // `/campaigns/new` بيفضل في العنوان زي ما هو، فالريفريش يفتح نفس الحوار.
+    _writeUrl(newCampaign ? '$kNewCampaignPath/new' : appRoutes[start].path);
     _storePath(appRoutes[start].path);
-    emit(ShellState(index: start, gen: 0, collapsed: collapsed));
+    emit(ShellState(index: start, gen: 0, collapsed: collapsed, newCampaign: newCampaign));
     _stopPop = Browser.onPopState(_onPopState);
   }
 
   void _onPopState() {
-    final k = _indexOfPath(_urlPath()) ?? 0;
-    emit(state.copyWith(index: k, gen: state.gen + 1));
+    final path = _urlPath();
+    final newCampaign = isNewCampaignPath(path);
+    final k = newCampaign ? routeIndex('ads') : (_indexOfPath(path) ?? 0);
+    emit(state.copyWith(index: k, gen: state.gen + 1, newCampaign: newCampaign));
     _storePath(appRoutes[k].path);
-    _writeUrl(appRoutes[k].path);
+    _writeUrl(newCampaign ? '$kNewCampaignPath/new' : appRoutes[k].path);
   }
 
   void go(int k) {
@@ -73,7 +83,7 @@ class ShellCubit extends Cubit<ShellState> {
     _storePath(appRoutes[k].path);
     final collapsed = {...state.collapsed};
     if (collapsed.remove(appRoutes[k].group)) _saveCollapsed(collapsed);
-    emit(state.copyWith(index: k, gen: state.gen + 1, collapsed: collapsed));
+    emit(state.copyWith(index: k, gen: state.gen + 1, collapsed: collapsed, newCampaign: false));
   }
 
   void toggleGroup(String g) {
@@ -146,9 +156,11 @@ class ShellCubit extends Cubit<ShellState> {
   /// Otherwise the address wins when it names a screen (deep link or a typed
   /// URL), then the last screen in this tab, then the overview.
   static int _startIndex() {
+    final path = _urlPath();
+    if (isNewCampaignPath(path)) return routeIndex('ads');
     final stored = _indexOfPath(_storedPath());
     if (_wasReload() && stored != null) return stored;
-    return _indexOfPath(_urlPath()) ?? stored ?? 0;
+    return _indexOfPath(path) ?? stored ?? 0;
   }
 
   @override
