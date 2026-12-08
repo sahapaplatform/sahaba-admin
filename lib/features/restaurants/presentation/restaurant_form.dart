@@ -282,6 +282,13 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   const Divider(height: 28),
                   _sub(kAd),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text(kAdsEnabledSwitchTip),
+                    value: s.adsEnabled,
+                    onChanged: (v) => c.setAdsEnabled(v),
+                  ),
                   BadgeStyleControls(
                     textAr: _chipAr,
                     textArLabel: kAdTextAr,

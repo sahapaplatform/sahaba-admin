@@ -215,6 +215,9 @@ class _CourierPayViewState extends State<_CourierPayView> {
     );
 
     return Card(
+      // مفتاح ثابت عشان الاختبارات تمسك كارت الاستثناءات بنفسه، مش بترتيب
+      // الأزرار على الشاشة (الترتيب بيتغير لما صفوف المحافظات تزيد).
+      key: const Key('courierPayExceptionCard'),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -320,40 +323,26 @@ class _CourierPayViewState extends State<_CourierPayView> {
     ),
   );
 
-  Widget _govCard(CourierPayRowData r, CourierPayData d, bool busy) {
-    final taken = d.rows
-        .where((x) => x.key != r.key && x.govId != null)
-        .map((x) => x.govId)
-        .toSet();
-    final items = d.govs
-        .where((g) => g['id'] == r.govId || !taken.contains(g['id']))
-        .toList();
-    return _card(
-      kCourierGovernoratePay,
-      Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: DropdownButtonFormField<int>(
-          initialValue: r.govId,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: kGovernorate),
-          items: [
-            for (final g in items)
-              DropdownMenuItem<int>(
-                value: g['id'] as int,
-                child: Text('${g['name_ar']}'),
-              ),
-          ],
-          onChanged: r.saved
-              ? null
-              : (v) => context.read<CourierPayCubit>().setGov(r.key, v),
-        ),
+  /// كارت محافظة: كل الـ27 محافظة ظاهرة دايمًا، وكل واحدة مربوطة بمفتاحها
+  /// `courier_pay:<id>`. اللي مالهاش مفتاح محفوظ بيبان فاضي مع سطر بيقول إنها
+  /// بتاخد الافتراضي دلوقتي — مفيش أي رقم بيتحسب هنا، اللي على الشاشة هو
+  /// اللي على السيرفر.
+  Widget _govCard(CourierPayRowData r, CourierPayData d, bool busy, String name) => _card(
+    name,
+    Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Text(
+        r.saved
+            ? kCourierPaySavedRow
+            : kCourierPayFallsBackToDefault,
+        style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft),
       ),
-      _row(r.key),
-      busy,
-      onRemove: () => _remove(r),
-      onSave: () => _save(r.key, r.govId, _row(r.key)),
-    );
-  }
+    ),
+    _row(r.key),
+    busy,
+    onRemove: r.saved ? () => _remove(r) : null,
+    onSave: () => _save(r.key, r.govId, _row(r.key)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -385,19 +374,18 @@ class _CourierPayViewState extends State<_CourierPayView> {
                       help: kCourierPayIntroTip,
                       onSave: () => _save(0, null, _def!),
                     ),
-                    for (final r in d.rows) _govCard(r, d, s.busy),
-                    _exceptionCard(d, s.busy),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: c.addRow,
-                          icon: const Icon(Icons.add),
-                          label: const Text(kCourierCustomGovernoratePay),
-                        ),
+                    for (final r in d.rows)
+                      _govCard(
+                        r,
+                        d,
+                        s.busy,
+                        {
+                              for (final g in d.govs)
+                                if (g['id'] is int) g['id'] as int: '${g['name_ar'] ?? g['id']}',
+                            }[r.govId] ??
+                            '${r.govId}',
                       ),
-                    ),
+                    _exceptionCard(d, s.busy),
                   ],
                 );
               },

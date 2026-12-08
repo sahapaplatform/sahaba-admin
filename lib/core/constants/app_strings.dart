@@ -150,6 +150,11 @@ const kAdsNoCategories = 'مفيش تصنيفات لسه';
 // لأن ads_pick مش بتشترط ads_enabled فالحملة بتظهر للعميل حتى لو المفتاح مقفول.
 const kAdsSwitchOn = 'مفتاح مفتوح';
 const kAdsSwitchOff = 'مفتاح مقفول';
+
+/// ads_enabled: مفتاح المتجر نفسه. مش بيوقف حملة شغالة — بيمنع إنشاء حملة جديدة.
+const kAdsEnabledSwitch = 'المتجر يقدر ينشئ حملة إعلانية';
+const kAdsEnabledSwitchTip =
+    'مقفول = إنشاء حملة جديدة من لوحة المتجر بيترفض. الحملة الشغالة حاليًا بتفضل ظاهرة للعميل لحد ما تخلص — المفتاح ده مش بيوقفها. مستقل عن الشارة وعن سعر اليوم.';
 const kAdsActiveCampaign = 'حملة شغالة';
 const kAdsNoActiveCampaign = 'مفيش حملة';
 const kAdsCampaignChecking = 'بنراجع الحملات…';
@@ -609,6 +614,14 @@ const kNoItemsSuffix = 'ومفيش له أصناف لسه.';
 const kCourierPayIntroTip = 'أجر الطلب المسلّم = (كيلو المندوب ← المتجر × السعر) + رسم الاستلام + (كيلو المتجر ← العميل × السعر) + رسم التوصيل. بيتحسب بالمحافظة اللي فيها المتجر وقت إسناد الطلب. أي محافظة ملهاش أجر خاص تحت بتاخد الافتراضي ده. التغيير بيسري على الطلبات الجديدة بس.';
 const kCourierGovernoratePay = 'أجر محافظة';
 const kCourierCustomGovernoratePay = 'أجر مختلف لمحافظة';
+
+/// كل محافظة ظاهرة في شاشة أجر المندوب، والسطر ده بيقول إن الرقم اللي جنبها
+/// هو اللي محفوظ عليها فعلًا في `courier_pay:<id>`.
+const kCourierPaySavedRow = 'الأسعار دي محفوظة على المحافظة دي.';
+
+/// محافظة مالهاش مفتاح محفوظ: الشاشة مابتحسبش رقم بدالها، بتقول الحقيقة.
+const kCourierPayFallsBackToDefault =
+    'المحافظة دي مالهاش رقم محفوظ، فهي بتاخد الأجر الافتراضي دلوقتي. لو حفظت هنا هيتسجل لها رقم لوحدها.';
 const kCourierTotalPay = 'إجمالي الأجر';
 const kAssign = 'إسناد';
 const kReassign = 'إعادة إسناد';
