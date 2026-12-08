@@ -60,6 +60,7 @@ const _words = <String, String>{
   'order': 'الطلب',
   'orders': 'الطلبات',
   'status': 'الحالة',
+  'settings': 'الإعدادات',
   'payment': 'الدفع',
   'payments': 'المدفوعات',
   'pay': 'أجر',
@@ -194,10 +195,20 @@ List<String> _objects(List<String> tokens) {
 String auditDetailsText(Map<String, dynamic> l) {
   final d = l['details'];
   if (d is! Map) return '';
+  final parts = <String>[];
+  // تغيير إعداد في platform_settings: {key, from, to} — المفتاح لازم يبان عشان
+  // أحمد يعرف أنهي رقم اتغيّر، والقيمتين قبل وبعد.
+  final key = '${d['key'] ?? ''}'.trim();
+  if (key.isNotEmpty) {
+    final kf = '${d['from'] ?? ''}'.trim();
+    final kt = '${d['to'] ?? ''}'.trim();
+    parts.add('$kAuditSettingChange$key  •  '
+        '$kAuditSettingFrom${kf.isEmpty ? '—' : kf}'
+        '$kAuditSettingTo${kt.isEmpty ? '—' : kt}');
+  }
   final from = d['from_status'] ?? d['previous_status'] ?? d['old_status'] ?? d['old'];
   final to = d['to_status'] ?? d['new_status'] ?? d['status'] ?? d['new'];
   final note = d['note'] ?? d['reason'];
-  final parts = <String>[];
   final f = _statusText(from);
   final t = _statusText(to);
   if (f.isNotEmpty || t.isNotEmpty) {

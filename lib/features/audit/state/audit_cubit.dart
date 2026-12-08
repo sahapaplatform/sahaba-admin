@@ -41,7 +41,19 @@ class AuditCubit extends Cubit<AuditState> {
 
   final AuditRepo _repo;
 
-  void load() => emit(state.copyWith(future: _repo.logs(restaurantId: state.rid)));
+  /// التحميل. الفلترة بتتم هنا مش على السيرفر: صفوف إعدادات المنصة
+  /// (`restaurant_id = null`) لازم تفضل ظاهرة مع أي متجر مختار، والـAPI بيفلتر
+  /// بـ restaurant_id بس فبيرميها. عشان كده بنجيب السجل كله ونفلتر في الكلاينت.
+  void load() {
+    final rid = state.rid;
+    emit(state.copyWith(
+      future: _repo.logs().then((rows) => rid == null
+          ? rows
+          : rows
+              .where((r) => r['restaurant_id'] == null || r['restaurant_id'] == rid)
+              .toList()),
+    ));
+  }
 
   /// Pull-to-refresh: بنفضّى الكاش عشان السحب يجيب داتا جديدة فعلًا.
   Future<void> reload() async {
