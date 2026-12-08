@@ -7,7 +7,8 @@ import '../state/courier_ledger_cubit.dart';
 import 'courier_labels.dart';
 
 /// نافذة عهدة مندوب: الصناديق الـ٣ والصافي + سجل الحركات + عهدة بداية / استلام / صرف / تصحيح.
-/// الداتا: GET admin/couriers/:id/ledger و POST admin/couriers/:id/entries (type, amount, note).
+/// الداتا: GET admin/couriers/:id/ledger و POST admin/couriers/:id/entries
+/// (type, amount, reason, reference — السبب والمرجع إجباريين).
 /// الحركات مبتتعدلش ولا بتتمسح: التصحيح بحركة جديدة.
 Future<void> showCourierLedger(
   BuildContext context,
@@ -51,15 +52,16 @@ class _LedgerBody extends StatelessWidget {
     final amt = TextEditingController(
       text: suggest == null ? '' : '${suggest.abs()}',
     );
-    final note = TextEditingController();
+    // السبب والمرجع إجباريين على السيرفر لكل قيد (api v287)، مش للتصحيح بس.
+    final reason = TextEditingController();
+    final reference = TextEditingController();
     var neg = false;
     final ok = await showDialogChecked(
       () {
         final v = num.tryParse(amt.text.trim());
         if (v == null || v <= 0) return kAmountInvalid;
-        if (needNote && note.text.trim().length < 3) {
-          return kCorrectionReasonEmpty;
-        }
+        if (reason.text.trim().length < 10) return kEntryReasonShort;
+        if (reference.text.trim().length < 3) return kEntryReferenceShort;
         return null;
       },
       context: context,
@@ -79,9 +81,19 @@ child: Column(
                 ),
                 numField(amt, kAmountEgp),
                 TextField(
-                  controller: note,
-                  decoration: InputDecoration(
-                    labelText: needNote ? kReasonRequired : kNoteOptional,
+                  controller: reason,
+                  maxLength: 200,
+                  decoration: const InputDecoration(
+                    labelText: kEntryReason,
+                    counterText: '',
+                  ),
+                ),
+                TextField(
+                  controller: reference,
+                  maxLength: 60,
+                  decoration: const InputDecoration(
+                    labelText: kEntryReference,
+                    counterText: '',
                   ),
                 ),
                 if (type == 'adjustment')
@@ -99,7 +111,8 @@ child: Column(
     final res = await cubit.addEntry(
       type: type,
       amount: num.parse(amt.text.trim()),
-      note: note.text,
+      reason: reason.text,
+      reference: reference.text,
       neg: neg,
     );
     if (res != null && context.mounted) toast(context, res.$1, error: res.$2);

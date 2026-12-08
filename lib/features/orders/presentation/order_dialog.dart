@@ -137,6 +137,16 @@ child: Column(
                 kPayment,
                 '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}',
               ),
+              // refund_pending: الفلوس راجعة أو في الطريق، والأوردر نفسه زي ما هو.
+              if ('${o['payment_status']}' == 'refund_pending')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    '$kRefundInProgress — $kRefundOrderUntouched',
+                    style: const TextStyle(
+                        fontSize: AppText.sizeXs, color: kOrangeDeep, height: 1.5),
+                  ),
+                ),
               _row(kTime, dt(o['created_at'])),
               _row(kCancelReason, o['cancellation_reason']),
               const Divider(height: 24),

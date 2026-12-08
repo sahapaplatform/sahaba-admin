@@ -68,6 +68,25 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                   ),
                 ],
               ),
+              // قسم فشل تحميله من الـbundle: بنقولها صريحة بدل ما الشاشة تبان فاضية.
+              if ((st.data?.missing ?? const <String>[]).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: kDanger.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      '$kBundleSectionFailed: ${st.data!.missing.join('، ')} — '
+                      'اللي ظاهر فاضي مش معناه مفيش بيانات، اعمل تحديث.',
+                      style: const TextStyle(color: kDanger, fontSize: AppText.sizeXs),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: Loader<RestaurantsData>(
                   future: st.future,

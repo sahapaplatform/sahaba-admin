@@ -9,6 +9,8 @@ const orderStatuses = [
 ];
 
 const statusAr = {
+  // دفعة اتعملها استرداد ولسه شغال: الأوردر نفسه مش ملغي، الاسترداد بس قيد التنفيذ.
+  'refund_pending': 'استرداد قيد التنفيذ',
   'new': 'جديد',
   'confirmed': 'تم التأكيد',
   'preparing': 'جاري التحضير',
@@ -20,7 +22,7 @@ const statusAr = {
   'upcoming': kOfferNotStarted,
 };
 
-const kPayRefundPending = 'مستني استرداد';
+const kPayRefundPending = 'استرداد قيد التنفيذ';
 
 const payMethodAr = {'cash': 'كاش', 'card': 'كارت', 'wallet': 'محفظة'};
 const payStatusAr = {
@@ -1462,3 +1464,21 @@ const kDeliveryNumbersKmMissing = 'كيلومترات ناقصة — الأجر 
 const kDeliveryNumbersGovMissing = 'المحافظة ناقصة — الأجر وقع على التسعير الافتراضي';
 const kDeliveryNumbersBeforeFix = 'محسوب قبل تصحيح البيانات — رقمه محفوظ زي ما اتحسب وقت الأوردر';
 const kReload = 'تحديث';
+
+
+// ===== الاسترداد: مين اللي هيتحمّل المبلغ (api v287 بيرفض من غير funded_by) =====
+const kRefundFundedBy = 'مين اللي هيتحمّل المبلغ؟';
+const kRefundFundedByStore = 'المتجر';
+const kRefundFundedBySahaba = 'سحابة';
+const kRefundFundedByRequired = 'اختار مين هيتحمّل المبلغ الأول';
+const kRefundOrderUntouched = 'الأوردر زي ما هو، مفيش حاجة اتغيرت فيه';
+const kRefundInProgress = 'استرداد قيد التنفيذ';
+
+// ===== قيد المندوب: السبب والمرجع إجباريين (api v287) =====
+const kEntryReason = 'السبب (١٠ حروف على الأقل)';
+const kEntryReference = 'المرجع (٣ حروف على الأقل)';
+const kEntryReasonShort = 'السبب لازم ١٠ حروف على الأقل';
+const kEntryReferenceShort = 'المرجع لازم ٣ حروف على الأقل';
+
+// ===== /admin/bundle: قسم فشل تحميله =====
+const kBundleSectionFailed = 'قسم مش محمّل';

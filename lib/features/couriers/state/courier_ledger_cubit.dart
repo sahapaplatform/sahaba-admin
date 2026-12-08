@@ -40,7 +40,8 @@ class CourierLedgerCubit extends Cubit<CourierLedgerState> {
   Future<(String, bool)?> addEntry({
     required String type,
     required num amount,
-    required String note,
+    required String reason,
+    required String reference,
     bool neg = false,
   }) async {
     if (state.busy) return null;
@@ -50,7 +51,8 @@ class CourierLedgerCubit extends Cubit<CourierLedgerState> {
         courierId,
         type: type,
         amount: type == 'adjustment' && neg ? -amount : amount,
-        note: note.trim(),
+        reason: reason.trim(),
+        reference: reference.trim(),
       );
       _repo.clearCache();
       reload();

@@ -121,6 +121,9 @@ class _OrdersView extends StatelessWidget {
                           Text('#${o['order_number']}', style: const TextStyle(fontWeight: FontWeight.bold)),
                           Text('${o['customer_name'] ?? ''}'),
                           StatusChip('${o['status']}'),
+                          // الدفعة بتترد والطلب لسه على حاله — لازم يبان مش «ملغي».
+                          if ('${o['payment_status']}' == 'refund_pending')
+                            StatusChip('refund_pending'),
                         ]),
                         subtitle: Text([
                           _rname(s.restaurants, o['restaurant_id'] as String?),

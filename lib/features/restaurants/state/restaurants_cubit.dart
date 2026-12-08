@@ -105,7 +105,13 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     ]);
     final b = res[0] as Map;
     final subs = (res[1] as List).cast<Map<String, dynamic>>();
+    // `__errors`: السيرفر بيقول إن القسم ده فشل تحميله. بنعرضه كـ«قسم مش محمّل»
+    // بدل ما نعتبر القايمة فاضية — الفاضي معناها مفيش بيانات، مش إن النداء فشل.
+    final failed = <String>{
+      if (b['__errors'] is Map) ...(b['__errors'] as Map).keys.map((e) => '$e'),
+    };
     List<Map<String, dynamic>> l(String k, {bool must = true}) {
+      if (failed.contains(k)) return <Map<String, dynamic>>[];
       final v = b[k];
       if (v == null) {
         if (must) throw ApiException('network', 0);
@@ -133,6 +139,7 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
         l('restaurant-food-categories', must: false),
       ),
       storeTypes: l('store-types', must: false),
+      missing: failed.toList()..sort(),
     );
   }
 

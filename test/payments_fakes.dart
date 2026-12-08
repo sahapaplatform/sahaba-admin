@@ -30,10 +30,14 @@ class FakePaymentsRepo implements PaymentsRepo {
     );
   }
 
+  /// جسم الرد اللي السيرفر بيرجّعه — التست بيغيّره عشان يشوف order_untouched.
+  Map<String, dynamic> refundReply = const {'ok': true};
+
   @override
-  Future<void> refund(String id) async {
-    calls.add('refund $id');
+  Future<Map<String, dynamic>> refund(String id, {required String fundedBy}) async {
+    calls.add('refund $id funded_by=$fundedBy');
     if (failRefundWith != null) throw failRefundWith!;
+    return refundReply;
   }
 
   @override

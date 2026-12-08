@@ -86,14 +86,17 @@ class PaymentsCubit extends Cubit<PaymentsState> {
   /// الـ409 من السيرفر بيقول إن الاسترداد اتعمل قبل كده أو الحالة اتغيرت،
   /// والنص هنا بتاعنا لأن جسم الرد مافيهوش عربى: {error: REFUND_ALREADY_REQUESTED}
   /// أو {error: INVALID_STATUS_TRANSITION}.
-  Future<(String, bool)> refund(Map<String, dynamic> p) async {
+  /// [fundedBy] إجبارى: `store` (المتجر يتحمّل) أو `sahaba` (سحابة تتحمّل).
+  Future<(String, bool)> refund(Map<String, dynamic> p, {required String fundedBy}) async {
     if (state.busy) return ('', false);
     emit(state.copyWith(busy: true));
     try {
-      await _repo.refund('${p['id']}');
+      final res = await _repo.refund('${p['id']}', fundedBy: fundedBy);
       _repo.clearCache();
       load();
-      return (kPayRefundSent, false);
+      // order_untouched: السيرفر بيأكد إن الأوردر ماتغيّرش — بنقوله للمشرف بالنص.
+      final untouched = res['order_untouched'] == true;
+      return (untouched ? '$kPayRefundSent — $kRefundOrderUntouched' : kPayRefundSent, false);
     } on ApiException catch (e) {
       if (e.status == 409) {
         return (e.code == 'INVALID_STATUS_TRANSITION' ? kPayRefundNotReview : kPayRefundAlready, true);

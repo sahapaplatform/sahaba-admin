@@ -10,7 +10,10 @@ abstract class PaymentsRepo {
   Future<({int reviewCount, List<Map<String, dynamic>> rows})> payments({String? restaurantId});
 
   /// استرداد دفعة تحت المراجعة: POST admin/payments/:id/refund.
-  Future<void> refund(String id);
+  ///
+  /// [fundedBy] إجبارى على السيرفر (`store` أو `sahaba`): مين اللي هيتحمّل المبلغ.
+  /// بيرجّع جسم الرد لأنه فيه `order_untouched` اللي بيطمّن إن الأوردر ماتغيّرش.
+  Future<Map<String, dynamic>> refund(String id, {required String fundedBy});
   void clearCache();
 }
 
@@ -31,8 +34,9 @@ class ApiPaymentsRepo implements PaymentsRepo {
   }
 
   @override
-  Future<void> refund(String id) async {
-    await Api.i.post('payments/$id/refund', const {});
+  Future<Map<String, dynamic>> refund(String id, {required String fundedBy}) async {
+    final j = await Api.i.post('payments/$id/refund', {'funded_by': fundedBy});
+    return j is Map ? j.cast<String, dynamic>() : const {};
   }
 
   @override
