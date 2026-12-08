@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../core/core.dart';
@@ -329,13 +330,19 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     emit(state.copyWith(openSections: open));
   }
 
-  void setBadgeOn(bool v) => emit(state.copyWith(badgeOn: v));
+  void setBadgeOn(bool v) {
+    debugPrint('DIAG badgeOn tap -> $v');
+    emit(state.copyWith(badgeOn: v));
+  }
   void setShowPlanBadge(bool v) => emit(state.copyWith(showPlanBadge: v));
   void setBadgeOpacity(double v) => emit(state.copyWith(badgeOpacity: v));
   void setChipOpacity(double v) => emit(state.copyWith(chipOpacity: v));
   void setBadgeWeight(int v) => emit(state.copyWith(badgeWeight: v));
   void setChipWeight(int v) => emit(state.copyWith(chipWeight: v));
-  void setAdsEnabled(bool v) => emit(state.copyWith(adsEnabled: v));
+  void setAdsEnabled(bool v) {
+    debugPrint('DIAG adsEnabled tap -> $v');
+    emit(state.copyWith(adsEnabled: v));
+  }
 
   void setHideAccounts(bool v) => emit(state.copyWith(hideAccounts: v));
 
