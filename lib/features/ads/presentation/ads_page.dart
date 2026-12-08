@@ -371,6 +371,13 @@ child: Column(
     if (!mounted) return;
     final days = TextEditingController(text: '3');
     String? err;
+    /// الإجمالي = عدد الأيام × سعر اليوم، من نفس رقم السيرفر (مش رقم تانى).
+    String totalLine(String? id) {
+      final v = priceFor(id);
+      final n = num.tryParse(days.text.trim());
+      if (v == null || n == null || n <= 0) return '$kAdsCampaignTotal: $kAdsPriceUnknown';
+      return '$kAdsCampaignTotal: ${money(v * n)}  ($n × ${money(v)})';
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -411,9 +418,11 @@ child: Column(
                     .toList(),
                 onChanged: (v) => setLocal(() => rid = v),
               ),
-              DropdownButtonFormField<String>(
-                initialValue: cid,
-                decoration: const InputDecoration(labelText: kTaxonomySection),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: DropdownButtonFormField<String>(
+                  initialValue: cid,
+                  decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: [
                   const DropdownMenuItem<String>(
                     value: allKey,
@@ -426,11 +435,23 @@ child: Column(
                     ),
                   ),
                 ],
-                onChanged: (v) => setLocal(() => cid = v),
+                  onChanged: (v) => setLocal(() => cid = v),
+                ),
+              ),
+              // كل خانة في سطر لوحدها: قبل كده سطر السعر كان ملزوق فوق ليبل
+              // «عدد الأيام» والنصين كانوا بيراكبوا بعض.
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: TextField(
+                  controller: days,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: const InputDecoration(labelText: kDaysCount),
+                ),
               ),
               // السعر قبل التأكيد، من السيرفر مش محسوب هنا.
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
@@ -439,10 +460,15 @@ child: Column(
                   ),
                 ),
               ),
-              TextField(
-                controller: days,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: kDaysCount),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    totalLine(cid),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
               ),
               if (err != null)
                 Padding(
