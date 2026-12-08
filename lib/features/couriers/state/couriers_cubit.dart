@@ -98,11 +98,10 @@ class CouriersCubit extends Cubit<CouriersState> {
   Future<(String, bool)> revokeSessions(Map<String, dynamic> k) async {
     emit(state.copyWith(busy: true));
     try {
-      final j = await _repo.revokeSessions('${k['id']}');
+      await _repo.revokeSessions('${k['id']}');
       _repo.clearCache();
       reload();
-      final v = (j['courier'] as Map?)?['app_code_version'];
-      return (v == null ? kCourierRevokeDone : '$kCourierRevokeDone (نسخة الكود: $v)', false);
+      return (kCourierRevokeDone, false);
     } catch (e) {
       return (errText(e), true);
     } finally {
