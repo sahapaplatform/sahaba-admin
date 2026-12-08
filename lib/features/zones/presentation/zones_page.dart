@@ -131,21 +131,38 @@ class _GovernorateCard extends StatelessWidget {
             Text(kCoverageNoAreas, style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft))
           else
             for (final a in areas)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: ResTile(
-                  leading: Icon(Icons.map_outlined, color: a['is_open'] == true ? kBrand : kInkMuted),
-                  title: Text('${a['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text([
-                    '${((a['polygon'] as List?) ?? const []).length} $kZoneCorners',
-                    if (a['is_open'] == true) kZoneOpenLabel else kZoneClosedLabel,
-                  ].join('  •  ')),
-                  actions: [
-                    Switch(value: a['is_open'] == true, onChanged: (v) => onToggleArea(a, v)),
-                    IconButton(onPressed: () => onEditPolygon(a), icon: const Icon(Icons.edit_outlined), tooltip: kCoverageEditPolygon),
-                  ],
-                ),
-              ),
+              Builder(builder: (_) {
+                final areaOpen = a['is_open'] == true;
+                // الحي مش شغال دلوقت لو المحافظة مقفولة، حتى لو مفتاحه هو مفتوح:
+                // الحالة الداخلية محفوظة، بس العرض بيوضّح إنها واقفة مع المحافظة.
+                final running = open && areaOpen;
+                final stateText = !open
+                    ? kCoverageAreaGovClosed
+                    : (areaOpen ? kZoneOpenLabel : kZoneClosedLabel);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: ResTile(
+                    leading: Icon(Icons.map_outlined, color: running ? kBrand : kInkMuted),
+                    title: Text('${a['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text([
+                      '${((a['polygon'] as List?) ?? const []).length} $kZoneCorners',
+                      stateText,
+                      if (!areaOpen) kCoveragePickupOnly,
+                    ].join('  •  ')),
+                    actions: [
+                      // مقفولة مع المحافظة ⇒ المفتاح باهت ومش بيتضغط.
+                      Opacity(
+                        opacity: open ? 1 : 0.45,
+                        child: Switch(
+                          value: areaOpen,
+                          onChanged: open ? (v) => onToggleArea(a, v) : null,
+                        ),
+                      ),
+                      IconButton(onPressed: () => onEditPolygon(a), icon: const Icon(Icons.edit_outlined), tooltip: kCoverageEditPolygon),
+                    ],
+                  ),
+                );
+              }),
         ]),
       ),
     );
