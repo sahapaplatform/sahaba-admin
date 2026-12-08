@@ -15,7 +15,14 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos
+      - name: analyze (diagnostic)
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze.out 2>&1
+          code=$?
+          grep -n ' • ' analyze.out | grep -E "error •|warning •" | head -8 | while IFS= read -r line; do echo "::error title=issue::$line"; done
+          tail -2 analyze.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
+          exit $code
       - run: flutter test
 
 
