@@ -213,6 +213,23 @@ const kAuditSettingsAlwaysShown =
 // صف تغيير إعداد: المفتاح + القيمة القديمة والجديدة (platform_settings).
 const kAuditSettingChange = 'الإعدادات: ';
 const kAuditSettingFrom = 'من ';
+// أسماء مفاتيح platform_settings في سجل التغيير: أحمد بيقرا «سعر اليوم لكل
+// التصنيفات» مش `ads.all_daily_price`. أي مفتاح مش هنا بيظهر باسمه التقني.
+const kAuditSetAdsDaily = 'سعر اليوم لتصنيف واحد';
+const kAuditSetAdsAll = 'سعر اليوم لكل التصنيفات';
+const kAuditSetAdsMinDays = 'أقل عدد أيام للإعلان';
+const kAuditSetAdsBlockTitle = 'عنوان بلوك الإعلانات';
+const kAuditSetCourierMaxKm = 'أقصى مسافة لأجر المندوب';
+const kAuditSetCourierMissingKm = 'المسافة الناقصة لأجر المندوب';
+const kAuditSetCustomerPct = 'نسبة رسوم العميل';
+const kAuditSetCustomerFixed = 'رسوم العميل الثابتة';
+const kAuditSetGatewayPct = 'نسبة رسوم بوابة الدفع';
+const kAuditSetGatewayFixed = 'رسوم بوابة الدفع الثابتة';
+const kAuditSetTaxPct = 'نسبة الضريبة';
+const kAuditSetDeliveryMaxKm = 'أقصى مسافة لتوصيل العميل';
+const kAuditSetDebtCap = 'سقف مديونية المتجر';
+const kAuditSetGraceDays = 'أيام السماح للاشتراك';
+const kAuditSetCourierEnabled = 'تشغيل المناديب';
 const kAuditSettingTo = 'إلى ';
 
 // ===== features/modifiers =====

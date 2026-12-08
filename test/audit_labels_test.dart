@@ -52,6 +52,23 @@ void main() {
     expect(auditActionText('zzz_qqq'), 'عملية إدارية');
   });
 
+  test('مفتاح الإعدادات في السجل بيظهر باسمه البشري مش التقني', () {
+    final t = auditDetailsText({
+      'details': {'key': 'ads.all_daily_price', 'from': '40', 'to': '45'},
+    });
+    expect(t.contains('سعر اليوم لكل التصنيفات'), isTrue, reason: t);
+    expect(t.contains('ads.all_daily_price'), isFalse, reason: t);
+    expect(t.contains('40'), isTrue, reason: t);
+    expect(t.contains('45'), isTrue, reason: t);
+  });
+
+  test('مفتاح إعدادات مش معروف بيفضل باسمه التقني بدل ما يختفي', () {
+    final t = auditDetailsText({
+      'details': {'key': 'zzz.new_key', 'from': '1', 'to': '2'},
+    });
+    expect(t.contains('zzz.new_key'), isTrue, reason: t);
+  });
+
   test('تغيير الحالة في details بيتعرض عربي', () {
     final t = auditDetailsText({
       'details': {'from_status': 'pending', 'to_status': 'accepted'},
