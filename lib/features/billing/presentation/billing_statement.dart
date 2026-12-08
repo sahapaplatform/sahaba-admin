@@ -5,6 +5,8 @@ import '../../../core/core.dart';
 import '../../merchant_money/presentation/merchant_money_section.dart';
 import '../../plans/presentation/billing_labels.dart';
 import '../domain/billing_statement_repo.dart';
+import '../domain/merchant_due.dart';
+import 'merchant_due_block.dart';
 import '../state/billing_statement_cubit.dart';
 
 class BillingStatement extends StatelessWidget {
@@ -139,6 +141,7 @@ child: FutureBuilder<Map<String, dynamic>>(
                         ? kSahabaPaysStoreTip
                         : kStoreBalanceTotalTip,
                   ),
+                  MerchantDueBlock(MerchantDue.from(d['merchant_due'])),
                   Wrap(
                     spacing: 8,
                     children: [

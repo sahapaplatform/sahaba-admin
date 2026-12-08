@@ -97,3 +97,20 @@ jobs:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_e2e.sh run
 
+
+  # مؤقت: توليد صور الجولدن من الرانر (مفيش baseline من الماكينة). بيتشال بعد ما ناخد البيزلاين.
+  goldens:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/billing_statement_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens/*.png

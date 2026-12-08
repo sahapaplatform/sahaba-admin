@@ -2,7 +2,10 @@ import '../../../core/core.dart';
 
 /// الواجهة اللى كشف حساب المتجر بيتكلم بيها مع الـAPI.
 abstract class BillingStatementRepo {
-  /// GET billing?restaurant_id=...
+  /// GET billing?restaurant_id=...&schema=v2
+  ///
+  /// v2 هي التعريف المعتمد للمستحقات: فيها `merchant_due` (ورصيد الإعلانات
+  /// والكوبونات). v1 كانت بتنقص قيد الإعلانات فالصافي يطلع غلط بـ٨٠ على المتجر #11.
   Future<Map<String, dynamic>> statement(String restaurantId);
 
   /// POST billing/settle أو billing/adjust.
@@ -21,8 +24,10 @@ class ApiBillingStatementRepo implements BillingStatementRepo {
 
   @override
   Future<Map<String, dynamic>> statement(String restaurantId) async =>
-      await Api.i.get('billing', query: {'restaurant_id': restaurantId})
-          as Map<String, dynamic>;
+      await Api.i.get('billing', query: {
+        'restaurant_id': restaurantId,
+        'schema': 'v2',
+      }) as Map<String, dynamic>;
 
   @override
   Future<void> record({
