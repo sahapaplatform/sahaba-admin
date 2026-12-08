@@ -4,13 +4,19 @@ import 'package:sahaba_admin/features/couriers/domain/refunds_repo.dart';
 import 'package:sahaba_admin/features/couriers/presentation/refunds_page.dart';
 import 'test_fonts.dart';
 
+const _rows = <Map<String, dynamic>>[
+  {'id': 'f1', 'order_number': 1042, 'amount': 275.5, 'status': 'succeeded', 'attempts': 1},
+  {'id': 'f2', 'order_number': 1043, 'amount': 90, 'status': 'failed', 'attempts': 3, 'error': 'card_declined'},
+  {'id': 'f3', 'order_number': 1044, 'amount': 120, 'status': 'pending', 'attempts': 0},
+];
+
 class _FakeRepo implements RefundsRepo {
   @override
-  Future<List<Map<String, dynamic>>> list() async => [
-        {'id': 'f1', 'order_number': 1042, 'amount': 275.5, 'status': 'succeeded', 'attempts': 1},
-        {'id': 'f2', 'order_number': 1043, 'amount': 90, 'status': 'failed', 'attempts': 3, 'error': 'card_declined'},
-        {'id': 'f3', 'order_number': 1044, 'amount': 120, 'status': 'pending', 'attempts': 0},
-      ];
+  Future<List<Map<String, dynamic>>> list() async => (await page()).rows;
+
+  @override
+  Future<RefundsPageData> page({int limit = 100, String? before}) async =>
+      const RefundsPageData(_rows);
 
   @override
   Future<void> retry(String id) async {}
