@@ -52,6 +52,10 @@ class _FakeRepo implements CouriersRepo {
   Future<String> newCode(String id) async => '654321';
 
   @override
+  Future<Map<String, dynamic>> revokeSessions(String id) async =>
+      {'courier': {'id': id, 'app_code_version': 2}};
+
+  @override
   Future<void> setSystemEnabled(bool enabled) async {}
 
   @override

@@ -155,6 +155,24 @@ child: Column(
     await _showCode(context, '${k['name']}', res.$1);
   }
 
+  /// «اقفل كل الجلسات» — بيقفل كل أجهزة المندوب من غير ما يغيّر الكود.
+  Future<void> _revokeSessions(
+    BuildContext context,
+    Map<String, dynamic> k,
+  ) async {
+    if (!await confirmDialog(
+      context,
+      kCourierRevokeConfirm,
+      ok: kCourierRevokeSessions,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+    final res = await context.read<CouriersCubit>().revokeSessions(k);
+    if (!context.mounted) return;
+    toast(context, res.$1, error: res.$2);
+  }
+
   Future<void> _toggleActive(
     BuildContext context,
     Map<String, dynamic> k,
@@ -271,6 +289,7 @@ child: Column(
                   onSelected: (v) {
                     if (v == 'edit') _edit(context, k);
                     if (v == 'code') _newCode(context, k);
+                    if (v == 'revoke') _revokeSessions(context, k);
                     if (v == 'toggle') _toggleActive(context, k);
                   },
                   itemBuilder: (_) => [
@@ -278,6 +297,10 @@ child: Column(
                     const PopupMenuItem(
                       value: 'code',
                       child: Text(kNewActivationCode),
+                    ),
+                    const PopupMenuItem(
+                      value: 'revoke',
+                      child: Text(kCourierRevokeSessions),
                     ),
                     PopupMenuItem(
                       value: 'toggle',
