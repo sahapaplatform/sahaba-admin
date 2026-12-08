@@ -38,15 +38,9 @@ String _rname(List<Map<String, dynamic>> rs, String? id) {
   return '';
 }
 
-/// أسباب فشل الدفع الشائعة بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
-String _failAr(String r) => const {
-      'customer_cancelled': kPayCustomerCancelled,
-      'expired': kPayTimeout,
-      'method_switched': kPayCustomerChangedMethod,
-      'amount_mismatch': kPayAmountMismatch,
-      'currency_mismatch': kPayCurrencyMismatch,
-    }[r] ??
-    r;
+/// أسباب فشل الدفع بالعربي بدل الرموز الإنجليزية الخام من بوابة الدفع.
+/// أي كود مش في الخريطة بيطلع نص مفهوم، والكود الأصلي بيفضل في تفاصيل الدفعة.
+String _failAr(String r) => kPayFailAr[r] ?? kPayFailUnknown;
 
 Widget _statusPill(String s) {
   final col = s == 'paid'
@@ -207,13 +201,20 @@ class _PaymentsView extends StatelessWidget {
                                 ListTile(
                                 title: Text(
                                     'طلب #${p['order_number_snapshot']}  •  ${_rname(s.restaurants, p['restaurant_id'] as String?)}'),
-                                subtitle: Text([
-                                  dt(p['created_at']),
-                                  payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
-                                  if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
-                                  if (p['received_amount'] != null)
-                                    '$kPayReceived ${money(p['received_amount'])}',
-                                ].join('  •  ')),
+                                subtitle: Tooltip(
+                                  // الكود الأصلي من بوابة الدفع بيفضل هنا للدعم،
+                                  // واللي الأدمن بيقراه عربي.
+                                  message: p['failure_reason'] == null
+                                      ? ''
+                                      : '$kPayFailCodeTip${p['failure_reason']}',
+                                  child: Text([
+                                    dt(p['created_at']),
+                                    payMethodAr['${p['payment_method']}'] ?? '${p['payment_method']}',
+                                    if (p['failure_reason'] != null) _failAr('${p['failure_reason']}'),
+                                    if (p['received_amount'] != null)
+                                      '$kPayReceived ${money(p['received_amount'])}',
+                                  ].join('  •  ')),
+                                ),
                                 trailing: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.end,

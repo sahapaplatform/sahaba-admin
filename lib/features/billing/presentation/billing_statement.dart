@@ -201,13 +201,16 @@ child: FutureBuilder<Map<String, dynamic>>(
                     HelpText(
                       'خصومات المطعم: ${money(d['restaurant_discount_total'])} (بيتحملها المطعم) • خصومات سحابة: ${money(d['platform_discount_total'])} (بترجع للمطعم كاملة) • أساس العمولة: ${money(d['commission_base_total'])}',
                     ),
+                  // السطرين تحت مجموعتين مختلفتين (شريك مقابل توصيل سحابة)، والنص
+                  // لازم يفرّقهم — قبل كده الاتنين كانوا بيقولوا «توصيل سحابة»
+                  // فالتاجر كان بيقراهم كتناقض في نفس الشهر.
                   if (numOf(d['partner_delivered_orders']) > 0)
                     HelpText(
-                      'متجر شريك: ${d['partner_delivered_orders']} طلب بتوصيل سحابة • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
+                      'طلبات متجر شريك: ${d['partner_delivered_orders']} • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
                     ),
                   if (numOf(d['platform_delivered_orders']) > 0)
                     HelpText(
-                      'توصيل سحابة الشهر ده: ${d['platform_delivered_orders']} طلب • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب',
+                      'طلبات توصيل سحابة: ${d['platform_delivered_orders']} • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب',
                     ),
                   if (totals.isEmpty) const HelpText(kBillingEmptyMonth),
                   for (final e in totals.entries)
