@@ -110,4 +110,10 @@ void main() {
     });
     expect(s2.contains('0 إلى 5'), isTrue, reason: s2);
   });
+
+  test('أكواد التجاوز والغرامة بنص عربي محدد', () {
+    expect(auditActionText('cancel_penalty_booked'), 'تسجيل غرامة الإلغاء');
+    expect(auditActionText('pickup_code_override'), 'تجاوز كود الاستلام');
+    expect(auditActionText('override_reason'), 'سبب التجاوز');
+  });
 }

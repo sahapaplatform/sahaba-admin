@@ -126,6 +126,13 @@ const _words = <String, String>{
   'blocked': 'محظور',
 };
 
+/// أكواد معروفة بنص عربي محدد (قرار تقني بتاع الأدمن، مش ترجمة كلمة كلمة).
+const _exactActions = <String, String>{
+  'cancel_penalty_booked': 'تسجيل غرامة الإلغاء',
+  'pickup_code_override': 'تجاوز كود الاستلام',
+  'override_reason': 'سبب التجاوز',
+};
+
 const _adverbs = <String, String>{'directly': 'مباشرة'};
 
 /// الحالة جوه details بتتترجم كمان، عشان «من pending إلى accepted» تبقى عربي.
@@ -160,6 +167,8 @@ String _statusText(Object? v) {
 /// للمستخدم: الكلمة اللي مش معروفة بتتشال، ولو الكود كله مش مفهوم بيبقى
 /// «عملية إدارية» والكود الخام فى التلميح (infoTip) للأدمن بس.
 String auditActionText(String a) {
+  final exact = _exactActions[a];
+  if (exact != null) return exact;
   final tokens = a.split('_').where((w) => w.isNotEmpty).toList();
   if (tokens.length < 2) return _verbs[a] ?? kAuditActionFallback;
 
