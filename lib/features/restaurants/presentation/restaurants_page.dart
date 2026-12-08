@@ -81,7 +81,8 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
-                      '$kBundleSectionFailed: ${st.data!.missing.join('، ')} — '
+                      '$kBundleSectionFailed: '
+                      '${st.data!.missing.map(bundleSectionLabel).join('، ')} — '
                       'اللي ظاهر فاضي مش معناه مفيش بيانات، اعمل تحديث.',
                       style: const TextStyle(color: kDanger, fontSize: AppText.sizeXs),
                     ),
