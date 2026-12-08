@@ -25,6 +25,7 @@ abstract final class AppIcons {
   static const navReports = Icons.query_stats_outlined;
   static const navPlans = Icons.workspace_premium_outlined;
   static const navAudit = Icons.history;
+  static const navRequestLog = Icons.fact_check_outlined;
   static const navAds = Icons.campaign_outlined;
   static const navAdsPrices = Icons.sell_outlined;
   static const navSettings = Icons.tune;
