@@ -19,8 +19,8 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v47.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-1d5dd8e6ec4d3e205fab5606aa194a1ddbb04902a4024879e898e58136f9af77}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v48.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-f46794ebcd64d7e6c57d672df4232d8e9ce0dedc5e14a1380b5846d75dd71d42}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
@@ -40,9 +40,9 @@ check_migration_versions() {
   # 2026-12-08: رقم ميجريشن مكرر = تعارض صامت (حصل فعلاً: ملفين بـ20261208220000).
   local f="$WORK/src/db/migration_versions.txt" bad="" v
   [ -f "$f" ] || return 0
-  LEGACY_DUP_VERSIONS="${LEGACY_DUP_VERSIONS:-20261208170000 20261208190000}"
+  # 2026-12-08: التعارضان القديمان (20261208170000 · 20261208190000) اترقّموا من جديد،
+  # فمافيش استثناءات: أي رقم متكرر = أحمر.
   for v in $(cut -f1 "$f" | sort | uniq -d); do
-    case " $LEGACY_DUP_VERSIONS " in *" $v "*) continue ;; esac
     bad="$bad $v"
   done
   if [ -n "$bad" ]; then
