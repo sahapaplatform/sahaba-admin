@@ -1551,6 +1551,34 @@ const kEntryReferenceShort = 'المرجع لازم ٣ حروف على الأق�
 // ===== /admin/bundle: قسم فشل تحميله =====
 const kBundleSectionFailed = 'قسم مش محمّل';
 
+/// أسماء الأقسام اللي بتيجي في `missing` (مفاتيح الـAPI) بالعربي.
+/// الشريط بيتكلم عربي، فماينفعش يطبع مفتاح إنجليزي زي `governorates` في نص عربي.
+const Map<String, String> kBundleSectionNames = {
+  'plans': 'الباقات',
+  'governorates': 'المحافظات',
+  'areas': 'المناطق',
+  'store-types': 'أنواع المتاجر',
+  'food-categories': 'تصنيفات الأكل',
+  'restaurant-food-categories': 'تصنيفات المتجر',
+  'restaurants': 'المتاجر',
+  'items-count': 'أعداد الأصناف',
+  'subscriptions': 'الاشتراكات',
+  'settings': 'الإعدادات',
+};
+
+/// اسم عربي عام لأي مفتاح مش في الخريطة — بدل ما يظهر المفتاح الإنجليزي.
+const kBundleSectionUnknown = 'بيانات إضافية';
+
+/// اسم القسم اللي فشل تحميله بالعربي. المفاتيح المركّبة زي `<resource>:<id>`
+/// بتتاخد بالجزء اللي قبل النقطتين، وأي مفتاح مش معروف بيرجع اسم عام.
+String bundleSectionLabel(String key) {
+  final k = key.trim();
+  final direct = kBundleSectionNames[k];
+  if (direct != null) return direct;
+  final head = k.split(':').first.trim();
+  return kBundleSectionNames[head] ?? kBundleSectionUnknown;
+}
+
 
 // ===== عمولة الطلب في تفاصيل الأوردر (API v291: commission_amount / commission_base) =====
 const kOrderCommission = 'عمولة سحابة';
