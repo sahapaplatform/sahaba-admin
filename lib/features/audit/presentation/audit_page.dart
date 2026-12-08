@@ -76,6 +76,7 @@ class _AuditView extends StatelessWidget {
                                       dt(l['created_at']),
                                       _actor['${l['actor_type']}'] ?? '${l['actor_type']}',
                                       _rname(s.restaurants, l['restaurant_id'] as String?),
+                                      auditActorShort(l),
                                     ].where((e) => e.isNotEmpty).join('  •  ')),
                                     if (auditDetailsText(l).isNotEmpty)
                                       Text(auditDetailsText(l),

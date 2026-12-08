@@ -1589,3 +1589,7 @@ const kMerchantDueCaseCommission = 'عمولة';
 const kMerchantDueCaseGateway = 'رسوم دفع';
 const kMerchantDueCaseAdjustment = 'تسويات';
 const kMerchantDueCaseFood = 'أكل';
+
+// سجل التغيير: الفاعل (معرّف مختصر لحد ما الـAPI يرجّع الاسم) والحقول المتغيّرة.
+const kAuditActorIdPrefix = 'معرّف الفاعل: ';
+const kAuditChangedFields = 'اتغيّر: ';

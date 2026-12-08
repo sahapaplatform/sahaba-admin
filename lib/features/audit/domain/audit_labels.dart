@@ -206,6 +206,10 @@ String auditDetailsText(Map<String, dynamic> l) {
         '$kAuditSettingFrom${kf.isEmpty ? '—' : kf}'
         '$kAuditSettingTo${kt.isEmpty ? '—' : kt}');
   }
+  final fields = d['fields'];
+  if (fields is List && fields.isNotEmpty) {
+    parts.add('$kAuditChangedFields${fields.map((e) => auditFieldName('$e')).join(kCommaSeparator)}');
+  }
   final from = d['from_status'] ?? d['previous_status'] ?? d['old_status'] ?? d['old'];
   final to = d['to_status'] ?? d['new_status'] ?? d['status'] ?? d['new'];
   final note = d['note'] ?? d['reason'];
@@ -238,4 +242,50 @@ const _settingNames = <String, String>{
   'merchant_debt_cap': kAuditSetDebtCap,
   'subscription_grace_days': kAuditSetGraceDays,
   'courier_enabled': kAuditSetCourierEnabled,
+};
+
+/// معرّف الفاعل مختصر (٨ حروف). فاضي لو الـAPI ما رجّعش actor_id.
+String auditActorShort(Map<String, dynamic> l) {
+  final id = '${l['actor_id'] ?? ''}'.trim();
+  if (id.isEmpty) return '';
+  return '$kAuditActorIdPrefix${id.length > 8 ? id.substring(0, 8) : id}';
+}
+
+/// اسم العمود بلغة بشرية؛ اللي مش معروف بيفضل بالاسم التقني عشان مايختفيش.
+String auditFieldName(String col) => _fieldNames[col] ?? col;
+
+const _fieldNames = <String, String>{
+  'name': 'الاسم',
+  'name_ar': 'الاسم بالعربي',
+  'name_en': 'الاسم بالإنجليزي',
+  'address': 'العنوان',
+  'phone': 'الهاتف',
+  'logo_url': 'الشعار',
+  'cover_url': 'الغلاف',
+  'is_active': 'التفعيل',
+  'is_published': 'النشر',
+  'is_accepting_orders': 'استقبال الطلبات',
+  'accepts_cash': 'الدفع كاش',
+  'accepts_card': 'الدفع بالكارت',
+  'accepts_wallet': 'الدفع بالمحفظة',
+  'min_order': 'الحد الأدنى للطلب',
+  'delivery_time_min': 'أقل وقت توصيل',
+  'delivery_time_max': 'أقصى وقت توصيل',
+  'delivery_base_fee': 'سعر التوصيل الأساسي',
+  'delivery_per_km': 'سعر الكيلو',
+  'delivery_max_km': 'أقصى مسافة توصيل',
+  'delivery_by': 'جهة التوصيل',
+  'governorate_id': 'المحافظة',
+  'area_id': 'المنطقة',
+  'lat': 'خط العرض',
+  'lng': 'خط الطول',
+  'branch_name': 'اسم الفرع',
+  'ads_enabled': 'الإعلانات',
+  'ads_daily_price': 'سعر الإعلان اليومي',
+  'gateway_fee_pct': 'نسبة رسوم البوابة',
+  'gateway_fee_fixed': 'رسوم البوابة الثابتة',
+  'billing_type': 'نوع الفوترة',
+  'monthly_price': 'السعر الشهري',
+  'is_partner': 'متجر شريك',
+  'archived_at': 'الأرشفة',
 };
