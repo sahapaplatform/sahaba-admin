@@ -60,4 +60,30 @@ void main() {
     expect(MerchantDue.from(null), isNull);
     expect(MerchantDue.from({'balance': -241.57}), isNull);
   });
+
+  // المتجر #7 (SheepBurger) ديسمبر 2026 — رد الـAPI الحقيقي: مفيش فلوس أكل
+  // مستحقة (الطلبين كاش اتقبضوا عند المتجر)، والمستقطعات صافيها سالب لأن رصيد
+  // الإعلانات المحوّل (−135) أكبر من الرسوم (9.60)، فالصافي رصيد لصالح المتجر.
+  test('كشف #7: صافي المستقطعات رصيد لصالح المتجر والكشف متسق', () {
+    final d = MerchantDue.from({
+      'food_owed': 0,
+      'deductions': -125.4,
+      'ads_credit_due': -135,
+      'cancel_trip_due': 0,
+      'cancel_penalty_due': 0,
+      'refund_food_due': 0,
+      'net_to_merchant': 125.4,
+      'payments_total': 0,
+      'carried_total': 0,
+      'net_after_payments': 125.4,
+      'orders_counted': 2,
+      'cases': {
+        'regular_cash': {'food': 0, 'commission': 0, 'gateway': 0, 'adjustment': 9.6, 'net_to_merchant': -9.6, 'orders': 2},
+      },
+    })!;
+    expect(d.reconciles, isTrue);
+    // اللي بيتعرض في سطر «صافي المستقطعات» = -deductions، وده موجب = رصيد ليه.
+    expect(-d.deductions, closeTo(125.4, 0.001));
+    expect(d.netToMerchant, closeTo(125.4, 0.001));
+  });
 }
