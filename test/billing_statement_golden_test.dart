@@ -31,6 +31,17 @@ const kMerchantDueSample = <String, dynamic>{
 };
 
 
+/// نفس الرد بس برصيد مطابق لصافي `merchant_due` (زي رد الـAPI الحقيقي:
+/// v1 كان بيرجّع −241.57 للمتجر #11). التعديل هنا مش في `FakeStatementRepo`
+/// عشان اختبارات الـcubit بتقراها بالرصيد 970.
+class ConsistentStatementRepo extends FakeStatementRepo {
+  @override
+  Future<Map<String, dynamic>> statement(String restaurantId) async {
+    final base = await super.statement(restaurantId);
+    return <String, dynamic>{...base, 'balance': -241.57};
+  }
+}
+
 class FakeStatementRepo implements BillingStatementRepo {
   final List<String> calls = [];
   Object? failWith;
@@ -38,11 +49,8 @@ class FakeStatementRepo implements BillingStatementRepo {
   Future<Map<String, dynamic>> statement(String restaurantId) async {
     calls.add('statement $restaurantId');
     // schema=v2: الرد بقى فيه merchant_due، والكارت بيعرض منه المكوّنات.
-    // الرصيد في العيّنة لازم يطابق صافي merchant_due، وإلا الصورة بتطلع
-    // بأرقام متناقضة (v1 كان بيقول −241.57 لنفس المتجر).
     return <String, dynamic>{
       ...Map<String, dynamic>.from(kStatementSample),
-      'balance': -241.57,
       'merchant_due': kMerchantDueSample,
     };
   }
@@ -68,7 +76,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1000));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
-      home: Scaffold(body: BillingStatement(kStatementRestaurant, repo: FakeStatementRepo())),
+      home: Scaffold(body: BillingStatement(kStatementRestaurant, repo: ConsistentStatementRepo())),
     ));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
