@@ -167,6 +167,8 @@ const kAdsKeyWhereToChange =
     'بيتغيّر من «تعديل المتجر» ← «على كارت المتجر» ← «الإعلان».';
 const kAdsActiveCampaign = 'حملة شغالة';
 const kAdsNoActiveCampaign = 'مفيش حملة';
+/// حملة موجودة بس موقوفة: البطاقة كانت بتقول «مفيش حملة» والفلوس والأيام لسه فيها.
+const kAdsPausedCampaign = 'حملة موقوفة';
 const kAdsCampaignChecking = 'بنراجع الحملات…';
 const kAdsCampaignUnknown = 'تعذّر جلب الحملات';
 const kCategoryAdsPrice = 'سعر اليوم';
