@@ -98,38 +98,43 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
   }
 
   Future<RestaurantsData> _fetch() async {
-    // الـbundle فيه اللي الشاشة محتاجاه عشان ترسم، والاشتراكات بقت طلب لوحدها (مجموعة مستقلة)
-    // عشان تتحمّل عند الحاجة بدل ما تتسحب مع كل فتحة للشاشة.
-    final res = await Future.wait([
-      // مهلة قصيرة ومحاولة واحدة: دي شاشة أولى والناس واقفة قدامها. الافتراضي
-      // (45 ثانية × محاولتين) كان بيخلي السبينر يقعد لحد ~90 ثانية قبل ما تبان
-      // رسالة الفشل، واللي بيشوفها بيفتكر اللوحة واقفة.
+    // المرجعيات (خطط/محافظات/مناطق/أنواع متاجر/تصنيفات) بقت تطلب لوحدها وبتتخزن
+    // في كاش api.dart عشر دقايق، فكل فتحة للشاشة بتطلب اللي بيتغير بس: المتاجر
+    // وعدد الأصناف. الـbundle القديم كان بيطلب ٨ قوايم في كل فتحة (~٣ ثواني)،
+    // والاشتراكات بقت طلب مستقل زي ما كانت.
+    const t = NetworkLimits.critical;
+    const a = NetworkLimits.criticalAttempts;
+    final res = await Future.wait<dynamic>([
       Api.i.get(
         'bundle',
-        query: {
-          'names': 'governorates,restaurants,plans,areas,items-count,food-categories,restaurant-food-categories,store-types',
-        },
-        timeout: NetworkLimits.critical,
-        attempts: NetworkLimits.criticalAttempts,
+        query: {'names': 'restaurants,items-count'},
+        timeout: t,
+        attempts: a,
       ),
-      Api.i.list('subscriptions',
-          timeout: NetworkLimits.critical, attempts: NetworkLimits.criticalAttempts),
+      Api.i.get('plans', timeout: t, attempts: a),
+      Api.i.get('governorates', timeout: t, attempts: a),
+      Api.i.get('areas', timeout: t, attempts: a),
+      Api.i.get('store-types', timeout: t, attempts: a),
+      Api.i.get('food-categories', timeout: t, attempts: a),
+      Api.i.get('restaurant-food-categories', timeout: t, attempts: a),
+      Api.i.list('subscriptions', timeout: t, attempts: a),
     ]);
     final b = res[0] as Map;
-    final subs = (res[1] as List).cast<Map<String, dynamic>>();
+    final subs = (res[7] as List).cast<Map<String, dynamic>>();
     // `__errors`: السيرفر بيقول إن القسم ده فشل تحميله. بنعرضه كـ«قسم مش محمّل»
     // بدل ما نعتبر القايمة فاضية — الفاضي معناها مفيش بيانات، مش إن النداء فشل.
     final failed = <String>{
       if (b['__errors'] is Map) ...(b['__errors'] as Map).keys.map((e) => '$e'),
     };
-    List<Map<String, dynamic>> l(String k, {bool must = true}) {
-      if (failed.contains(k)) return <Map<String, dynamic>>[];
-      final v = b[k];
+    /// بتقبل رد الـbundle (`{items: [...]}` أو `{الاسم: [...]}`) ورد الـendpoint
+    /// المستقل (`{الاسم: {items: [...]}}` أو `{الاسم: [...]}`).
+    List<Map<String, dynamic>> pick(dynamic v, String k, {bool must = true}) {
       if (v == null) {
         if (must) throw ApiException('network', 0);
         return <Map<String, dynamic>>[];
       }
-      final m = v as Map;
+      var m = v is Map ? v : <String, dynamic>{k: v};
+      if (m['items'] == null && m[k] is Map) m = m[k] as Map;
       final list =
           (m['items'] ?? m[k] ?? m['links'] ?? m['governorates'] ?? const [])
               as List;
@@ -138,19 +143,21 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
 
     final counts = ((b['items-count'] as Map?)?['counts'] as Map?) ?? const {};
     return RestaurantsData(
-      l('restaurants'),
+      failed.contains('restaurants')
+          ? const <Map<String, dynamic>>[]
+          : pick(b['restaurants'], 'restaurants'),
       subs,
-      l('plans'),
-      l('governorates'),
-      l('areas'),
+      pick(res[1], 'plans'),
+      pick(res[2], 'governorates'),
+      pick(res[3], 'areas'),
       itemCount: {
         for (final e in counts.entries) '${e.key}': (e.value as num).toInt(),
       },
       foodCats: RestaurantsData.buildFoodCats(
-        l('food-categories', must: false),
-        l('restaurant-food-categories', must: false),
+        pick(res[5], 'food-categories', must: false),
+        pick(res[6], 'restaurant-food-categories', must: false),
       ),
-      storeTypes: l('store-types', must: false),
+      storeTypes: pick(res[4], 'store-types', must: false),
       missing: failed.toList()..sort(),
     );
   }
