@@ -36,6 +36,12 @@ class AdsState extends Equatable {
   /// نص البحث فوق قايمة الحملات: اسم المتجر أو رقمه أو تليفون صاحبه.
   final String query;
 
+  /// الصفحات الأقدم اللي اتحمّلت بزر «حمّل الأقدم» فى تبويب الدفتر.
+  final List<Map<String, dynamic>> ledgerOlder;
+  final bool ledgerHasMore;
+  final bool ledgerLoadingMore;
+  final bool ledgerMoreError;
+
   AdsState copyWith({
     Future<List<Map<String, dynamic>>>? campaigns,
     Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger,
