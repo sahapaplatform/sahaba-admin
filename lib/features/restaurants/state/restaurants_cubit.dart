@@ -84,6 +84,23 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     if (clearCache) Api.i.clearCache();
     final f = _fetch();
     emit(state.copyWith(future: f));
+    // الاشتراكات بقت طلب مستقل بعد ما الشاشة ترسم: عمود الاشتراك يتملى لما يوصل،
+    // ومابنحبسش أول رسم القايمة على نداء تاني.
+    Api.i
+        .list('subscriptions',
+            timeout: NetworkLimits.critical,
+            attempts: NetworkLimits.criticalAttempts)
+        .then((s) {
+          if (isClosed) return;
+          final cur = state.data;
+          if (cur == null) return;
+          emit(state.copyWith(
+            data: cur.copyWith(subs: (s as List).cast<Map<String, dynamic>>()),
+          ));
+        })
+        .catchError((Object e) {
+          debugPrint('subscriptions load failed: $e');
+        });
     f
         .then((d) {
           if (!isClosed) emit(state.copyWith(data: d));
@@ -117,10 +134,8 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
       Api.i.get('store-types', timeout: t, attempts: a),
       Api.i.get('food-categories', timeout: t, attempts: a),
       Api.i.get('restaurant-food-categories', timeout: t, attempts: a),
-      Api.i.list('subscriptions', timeout: t, attempts: a),
     ]);
     final b = res[0] as Map;
-    final subs = (res[7] as List).cast<Map<String, dynamic>>();
     // `__errors`: السيرفر بيقول إن القسم ده فشل تحميله. بنعرضه كـ«قسم مش محمّل»
     // بدل ما نعتبر القايمة فاضية — الفاضي معناها مفيش بيانات، مش إن النداء فشل.
     final failed = <String>{
@@ -146,7 +161,7 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
       failed.contains('restaurants')
           ? const <Map<String, dynamic>>[]
           : pick(b['restaurants'], 'restaurants'),
-      subs,
+      const <Map<String, dynamic>>[],
       pick(res[1], 'plans'),
       pick(res[2], 'governorates'),
       pick(res[3], 'areas'),
