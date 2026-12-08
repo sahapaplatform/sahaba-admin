@@ -8,6 +8,26 @@ import '../../auth/presentation/mfa_enroll_page.dart';
 import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
 import 'nav_badge.dart';
+/// اللي بيحصل لما تدوس على عنوان قسم في القائمة الجانبية.
+enum NavGroupTap { openAndGo, collapse }
+
+/// قسم فيه شاشة واحدة: عنوانه بيروح للشاشة على طول (مش قسم أصلًا).
+/// قسم مقفول: الضغطة تفتحه **وتنقل** لأول شاشة جواه — قبل كده كانت بتفتح بس،
+/// فالعنوان كان بيبان زرار ميت (وكيل المراجعة ضغط «المالية» ٥ مرات والـURL
+/// فضل /restaurants وسجّل إن العنصر مش بيفتح حاجة).
+/// قسم مفتوح وانت جوّاه: مينفعش يتقفل وانت جواه (شاشات الفلوس كانت بتختفي)،
+/// فالضغطة بتنقلك لأول شاشة فيه.
+/// قسم مفتوح ومش هو اللي انت جوّاه: الضغطة بتقفله زي الأول.
+NavGroupTap navGroupTap({
+  required int routeCount,
+  required bool collapsed,
+  required bool activeInside,
+}) {
+  if (routeCount == 1 || collapsed || activeInside) return NavGroupTap.openAndGo;
+  return NavGroupTap.collapse;
+}
+
+
 
 class Shell extends StatelessWidget {
   final VoidCallback onLogout;
@@ -75,9 +95,11 @@ class _ShellView extends StatelessWidget {
       // فبنعرض العنصر بس. العنوان بيرجع لوحده لو المجموعة بقى فيها أكتر من عنصر.
       final soloSameName =
           idxs.length == 1 && appRoutes[idxs.first].title == group;
-      final open = soloSameName || !labels || !st.collapsed.contains(group);
+      // القسم اللي فيه الشاشة الحالية بيفضل مفتوح دايمًا، عشان مايحصلش إن انت
+      // جوّه /payments والقسم بتاعها مقفول (شاشات الفلوس كانت بتختفي).
+      final activeInside = idxs.contains(st.index);
+      final open = soloSameName || !labels || !st.collapsed.contains(group) || activeInside;
       if (labels && !soloSameName) {
-        final activeInside = idxs.contains(st.index);
         items.add(
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xs),
@@ -89,10 +111,16 @@ class _ShellView extends StatelessWidget {
                 // مجموعة فيها شاشة واحدة بس: الضغط على عنوانها بيفتح الشاشة على طول،
                 // مش بيقفل/يفتح قائمة فاضية (كانت «الإعدادات» بتضغط ويفضل الـURL /overview).
                 onTap: () {
-                  if (idxs.length == 1) {
-                    cubit.go(idxs.first);
-                  } else {
+                  final action = navGroupTap(
+                    routeCount: idxs.length,
+                    collapsed: st.collapsed.contains(group),
+                    activeInside: activeInside,
+                  );
+                  if (action == NavGroupTap.collapse) {
                     cubit.toggleGroup(group);
+                  } else {
+                    // `go` بيفتح القسم بتاع الشاشة اللي بيروح لها (shell_cubit).
+                    cubit.go(idxs.first);
                   }
                 },
                 child: Padding(
