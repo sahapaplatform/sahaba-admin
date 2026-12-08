@@ -1,5 +1,9 @@
-const supaUrl = 'https://tarcvpgbkznnpsnyxuth.supabase.co';
-const apiBase = '$supaUrl/functions/v1/api';
+// 2026-12-09: الافتراضى هو مشروع الإنتاج بالحرف — أى بناء عادى بيكلم الإنتاج.
+// البناء التجريبى بس (قناة preview-verify على فرع) هو اللى بيعدّى عناوين الستيدج
+// من الـworkflow عن طريق --dart-define، عشان الشاشات الجديدة تتجرب قبل النشر.
+const _prodProject = 'https://tarcvpgbkznnpsnyxuth.supabase.co';
+const supaUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: _prodProject);
+const apiBase = String.fromEnvironment('API_BASE', defaultValue: '$_prodProject/functions/v1/api');
 // دالة لوحة التاجر المنفصلة: كود لوحة التاجر بيتولد ويتخزن هناك.
-const merchantBase = '$supaUrl/functions/v1/merchant';
-const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhcmN2cGdia3pubnBzbnl4dXRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjMwOTEsImV4cCI6MjExMTM5OTA5MX0.3_xN1JwgCSEawUjKx4bfhFHTArhXNa9_sS1atdW1UBU';
+const merchantBase = String.fromEnvironment('MERCHANT_BASE', defaultValue: '$_prodProject/functions/v1/merchant');
+const anonKey = String.fromEnvironment('ANON_KEY', defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhcmN2cGdia3pubnBzbnl4dXRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjMwOTEsImV4cCI6MjExMTM5OTA5MX0.3_xN1JwgCSEawUjKx4bfhFHTArhXNa9_sS1atdW1UBU');
