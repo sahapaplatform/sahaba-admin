@@ -1,6 +1,7 @@
 // حوار إلغاء الطلب: السبب إجبارى، والشكل بيتقارن بجولدن من الرانر.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sahaba_admin/app/theme.dart';
 import 'package:sahaba_admin/core/core.dart';
 import 'package:sahaba_admin/features/orders/presentation/cancel_order_dialog.dart';
 import 'test_fonts.dart';
@@ -9,8 +10,11 @@ Future<BuildContext> _host(WidgetTester tester, {Size size = const Size(700, 560
   await loadTestFonts();
   await tester.binding.setSurfaceSize(size);
   late BuildContext ctx;
+  // نفس ثيم التطبيق (buildTheme) مش Material الافتراضي، وشيل شريط DEBUG
+  // عشان الصورة تبان زي اللي المشرف بيشوفه في اللايف.
   await tester.pumpWidget(MaterialApp(
-    theme: ThemeData(fontFamily: 'Cairo'),
+    theme: buildTheme(),
+    debugShowCheckedModeBanner: false,
     home: Builder(builder: (c) {
       ctx = c;
       return const Scaffold(body: SizedBox());
