@@ -87,5 +87,7 @@ void main() {
     expect(t.contains('name_ar'), isFalse, reason: t);
     expect(auditActorShort({'actor_id': 'abcdef12-3456-7890'}), contains('abcdef12'));
     expect(auditActorShort({}), '');
+    expect(auditActorShort({'actor_type': 'platform_admin', 'actor_id': 'abcdef12-3', 'actor_email': 'a@x.com'}), 'a@x.com');
+    expect(auditActorShort({'actor_type': 'system', 'actor_id': 'abcdef12-3'}), '');
   });
 }

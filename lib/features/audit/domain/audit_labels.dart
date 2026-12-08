@@ -244,8 +244,12 @@ const _settingNames = <String, String>{
   'courier_enabled': kAuditSetCourierEnabled,
 };
 
-/// معرّف الفاعل مختصر (٨ حروف). فاضي لو الـAPI ما رجّعش actor_id.
+/// الفاعل: إيميل الأدمن (actor_email) لو الـAPI رجّعه، وإلا معرّف مختصر (٨ حروف)
+/// من actor_id لأدمن، وإلا فاضي (نوع الفاعل بيتعرض لوحده في الصف).
 String auditActorShort(Map<String, dynamic> l) {
+  final email = '${l['actor_email'] ?? ''}'.trim();
+  if (email.isNotEmpty) return email;
+  if ('${l['actor_type']}' != 'platform_admin' && l['actor_type'] != null) return '';
   final id = '${l['actor_id'] ?? ''}'.trim();
   if (id.isEmpty) return '';
   return '$kAuditActorIdPrefix${id.length > 8 ? id.substring(0, 8) : id}';
