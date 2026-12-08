@@ -282,12 +282,24 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   const Divider(height: 28),
                   _sub(kAd),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: const Text(kAdsEnabledSwitchTip),
-                    value: s.adsEnabled,
-                    onChanged: (v) => c.setAdsEnabled(v),
+                  // الوصف كان جوه الـSwitchListTile فبيطوّل صف الإعلان لـ٣ سطور
+                  // (١٠٨px مقابل ٦٤px لصف الشارة). بقى سطر فوق الصف زي باقي الأقسام،
+                  // والصف نفسه بقى زي صف الشارة بالحرف: title + value + onChanged.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(kAdsEnabledSwitchTip,
+                        style: const TextStyle(
+                            fontSize: AppText.sizeXs, height: 1.5, color: kInkMuted, fontWeight: FontWeight.w600)),
+                  ),
+                  // مؤقت: بيقول لنا الضغطة وصلت للصف ولا لأ. بيتشال بعد ما نتأكد.
+                  Listener(
+                    onPointerDown: (e) => debugPrint('DIAG ads row pointerDown ${e.localPosition}'),
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
+                      value: s.adsEnabled,
+                      onChanged: (v) => c.setAdsEnabled(v),
+                    ),
                   ),
                   BadgeStyleControls(
                     textAr: _chipAr,
