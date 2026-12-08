@@ -76,4 +76,27 @@ void main() {
     expect(t.contains('قيد الانتظار'), isTrue, reason: t);
     expect(t.contains('مقبول'), isTrue, reason: t);
   });
+
+  test('تعديل بحقول: بيظهر أسماء الحقول بالعربي ومعرّف الفاعل مختصر', () {
+    final t = auditDetailsText({
+      'details': {'fields': ['name_ar', 'phone', 'zzz_new']},
+    });
+    expect(t.contains('الاسم بالعربي'), isTrue, reason: t);
+    expect(t.contains('الهاتف'), isTrue, reason: t);
+    expect(t.contains('zzz_new'), isTrue, reason: t);
+    expect(t.contains('name_ar'), isFalse, reason: t);
+    expect(auditActorShort({'actor_id': 'abcdef12-3456-7890'}), contains('abcdef12'));
+    expect(auditActorShort({}), '');
+    expect(auditActorShort({'actor_type': 'platform_admin', 'actor_id': 'abcdef12-3', 'actor_email': 'a@x.com'}), 'a@x.com');
+    expect(auditActorShort({'actor_type': 'system', 'actor_id': 'abcdef12-3'}), '');
+  });
+
+  test('من غير حالة سابقة: «الحالة: ملغي» من غير سهم ولا شرطة', () {
+    final t = auditDetailsText({
+      'details': {'to_status': 'cancelled'},
+    });
+    expect(t.contains('←'), isFalse, reason: t);
+    expect(t.contains('—'), isFalse, reason: t);
+    expect(t.startsWith('الحالة: '), isTrue, reason: t);
+  });
 }
