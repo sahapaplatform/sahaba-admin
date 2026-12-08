@@ -2,6 +2,25 @@ import '../../../core/network/api.dart';
 
 /// قسم الإعلانات: عميل الـAPI بس. كل الأرقام (إجمالى الحملة، المتبقى، الرصيد)
 /// جاية من السيرفر زى ما هى — مفيش أى حساب فى الواجهة.
+/// صفحة من دفتر الإعلانات: القيود + الرصيد + العدد الكلي + مؤشر الصفحة اللي بعدها.
+class AdsLedgerPageData {
+  const AdsLedgerPageData(
+    this.entries, {
+    this.balance,
+    this.total,
+    this.hasMore = false,
+    this.nextCursor,
+  });
+
+  final List<Map<String, dynamic>> entries;
+  final num? balance;
+  final int? total;
+  final bool hasMore;
+
+  /// `<created_at>|<id>` — بيتبعت زي ما هو في `before` للصفحة اللي بعدها.
+  final String? nextCursor;
+}
+
 class AdsApi {
   AdsApi._();
   static final AdsApi i = AdsApi._();
@@ -91,6 +110,35 @@ class AdsApi {
           ? e.cast<Map<String, dynamic>>()
           : <Map<String, dynamic>>[],
       balance: (b is num) ? b : null,
+    );
+  }
+
+  /// صفحة من دفتر الإعلانات + مؤشرها (نفس شكل admin/payments: `before` = `<created_at>|<id>`).
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    String? restaurantId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final q = <String, String>{'limit': '$limit'};
+    if (campaignId != null && campaignId.isNotEmpty) {
+      q['campaign_id'] = campaignId;
+    }
+    if (restaurantId != null && restaurantId.isNotEmpty) {
+      q['restaurant_id'] = restaurantId;
+    }
+    if (before != null && before.isNotEmpty) {
+      q['before'] = before;
+    }
+    final j = await Api.i.get('ads/ledger', query: q);
+    final e = (j is Map) ? j['entries'] : null;
+    final b = (j is Map) ? j['balance'] : null;
+    final next = (j is Map) ? j['next_cursor'] as String? : null;
+    return AdsLedgerPageData(
+      (e is List) ? e.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[],
+      balance: (b is num) ? b : null,
+      total: (j is Map) ? (j['total'] as num?)?.toInt() : null,
+      nextCursor: next,
     );
   }
 
