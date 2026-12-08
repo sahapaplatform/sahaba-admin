@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../core/constants/app_strings.dart';
 
 /// ترجمة أكواد سجل العمليات لكلام عربي.
@@ -342,3 +344,49 @@ const _fieldNames = <String, String>{
   'all_daily_price': 'سعر اليوم لكل التصنيفات',
   'source': 'المصدر',
 };
+
+/// صفوف شاشة التفاصيل: كل مفتاح في details بسطر. المعروف بيتعرض بالعربي (المفتاح،
+/// من/إلى، الحقول، الحالة، الملاحظة)، والباقي باسم عمود بشري أو التقني لو مجهول،
+/// والقيم المركبة بتتعرض JSON كما هي عشان مفيش تفصيلة تتخفى.
+List<({String label, String value})> auditDetailRows(Map<String, dynamic> l) {
+  final d = l['details'];
+  if (d is! Map) return const [];
+  final rows = <({String label, String value})>[];
+  final used = <String>{};
+  String show(Object? v) => v is Map || v is List ? jsonEncode(v) : '${v ?? ''}'.trim();
+  final key = '${d['key'] ?? ''}'.trim();
+  if (key.isNotEmpty) {
+    used.addAll(['key', 'from', 'to']);
+    rows.add((label: kAuditSettingChange.trim(), value: auditSettingName(key)));
+    rows.add((label: kAuditSettingFrom.trim(), value: show(d['from']).isEmpty ? '—' : show(d['from'])));
+    rows.add((label: kAuditSettingTo.trim(), value: show(d['to']).isEmpty ? '—' : show(d['to'])));
+  }
+  final fields = d['fields'];
+  if (fields is List && fields.isNotEmpty) {
+    used.add('fields');
+    rows.add((label: kAuditChangedFields.trim(), value: fields.map((e) => auditFieldName('$e')).join(kCommaSeparator)));
+  }
+  for (final k in ['from_status', 'previous_status', 'old_status', 'old']) {
+    if (d[k] != null && !used.contains(k)) {
+      used.add(k);
+      rows.add((label: 'الحالة السابقة', value: _statusText(d[k])));
+    }
+  }
+  for (final k in ['to_status', 'new_status', 'status', 'new']) {
+    if (d[k] != null && !used.contains(k)) {
+      used.add(k);
+      rows.add((label: 'الحالة', value: _statusText(d[k])));
+    }
+  }
+  for (final k in ['note', 'reason']) {
+    if (d[k] != null && '${d[k]}'.trim().isNotEmpty && !used.contains(k)) {
+      used.add(k);
+      rows.add((label: kAuditDetailsNote.trim(), value: '${d[k]}'.trim()));
+    }
+  }
+  d.forEach((k, v) {
+    if (used.contains('$k')) return;
+    rows.add((label: auditFieldName('$k'), value: show(v)));
+  });
+  return rows;
+}

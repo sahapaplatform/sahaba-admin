@@ -70,6 +70,7 @@ class _AuditView extends StatelessWidget {
                             return Card(
                               child: ListTile(
                                 dense: true,
+                                onTap: () => _showDetails(context, l, _rname(s.restaurants, l['restaurant_id'] as String?)),
                                 title: fieldLabel(auditActionText('${l['action']}'), '${l['action']}'),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,4 +116,40 @@ class _LoadOlder extends StatelessWidget {
               : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
         ]),
       );
+}
+
+void _showDetails(BuildContext context, Map<String, dynamic> l, String store) {
+  final rows = auditDetailRows(l);
+  final head = [
+    dt(l['created_at']),
+    _actor['${l['actor_type']}'] ?? '${l['actor_type']}',
+    auditActorShort(l),
+    store,
+  ].where((e) => e.isNotEmpty).join('  •  ');
+  showDialog<void>(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: Text(auditActionText('${l['action']}')),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: SelectionArea(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(head, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+              const SizedBox(height: AppSpacing.md),
+              if (rows.isEmpty)
+                const Text(kAuditNoDetails, style: TextStyle(fontSize: 12.5, color: kInkMuted))
+              else
+                for (final r in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text('${r.label}: ${r.value}', style: const TextStyle(fontSize: 13, height: 1.5)),
+                  ),
+            ]),
+          ),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text(kClose))],
+    ),
+  );
 }

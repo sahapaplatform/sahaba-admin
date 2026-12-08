@@ -1596,3 +1596,4 @@ const kAuditChangedFields = 'اتغيّر: ';
 const kAuditLoadOlder = 'حمّل الأقدم';
 const kAuditLoadOlderFailed = 'ماقدرناش نحمّل الأقدم، جرّب تاني';
 const kAuditShownRows = 'الصفوف المعروضة: ';
+const kAuditNoDetails = 'مفيش تفاصيل زيادة على الصف ده.';

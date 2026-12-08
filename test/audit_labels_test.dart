@@ -116,4 +116,16 @@ void main() {
     expect(auditActionText('pickup_code_override'), 'تجاوز كود الاستلام');
     expect(auditActionText('override_reason'), 'سبب التجاوز');
   });
+
+  test('صفوف التفاصيل: إعداد من/إلى، حقول، وملاحظة، والمجهول بيتعرض', () {
+    final r = auditDetailRows({
+      'details': {'key': 'ads.all_daily_price', 'from': '40', 'to': '45', 'note': 'x', 'extra_thing': 7},
+    });
+    final m = {for (final e in r) e.label: e.value};
+    expect(m['من'], '40');
+    expect(m['إلى'], '45');
+    expect(m['extra_thing'], '7');
+    expect(auditDetailRows({}), isEmpty);
+    expect(auditDetailRows({'details': {'fields': ['phone']}}).single.value, 'الهاتف');
+  });
 }
