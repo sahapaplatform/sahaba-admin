@@ -65,7 +65,13 @@ class MerchantDueBlock extends StatelessWidget {
         if (d.paymentsTotal != 0) _line(kMerchantDuePayments, d.paymentsTotal),
         if (d.carriedTotal != 0) _line(kMerchantDueCarried, d.carriedTotal),
         _line(kMerchantDueNetAfterPayments, d.netAfterPayments, strong: true),
-        _line(kMerchantDueOrders, d.ordersCounted),
+        // عدد الطلبات مش مبلغ: بيتكتب رقم من غير «ج.م».
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text(kMerchantDueOrders, style: TextStyle(fontWeight: FontWeight.w600)),
+          trailing: Text('${d.ordersCounted}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
         if (cases.isNotEmpty) ...[
           const SectionTitle(kMerchantDueCases, kMerchantDueCasesNote),
           for (final c in cases)

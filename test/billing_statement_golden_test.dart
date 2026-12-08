@@ -38,8 +38,11 @@ class FakeStatementRepo implements BillingStatementRepo {
   Future<Map<String, dynamic>> statement(String restaurantId) async {
     calls.add('statement $restaurantId');
     // schema=v2: الرد بقى فيه merchant_due، والكارت بيعرض منه المكوّنات.
+    // الرصيد في العيّنة لازم يطابق صافي merchant_due، وإلا الصورة بتطلع
+    // بأرقام متناقضة (v1 كان بيقول −241.57 لنفس المتجر).
     return <String, dynamic>{
       ...Map<String, dynamic>.from(kStatementSample),
+      'balance': -241.57,
       'merchant_due': kMerchantDueSample,
     };
   }
