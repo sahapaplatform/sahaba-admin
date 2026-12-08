@@ -149,6 +149,23 @@ child: Column(
                         fontSize: AppText.sizeXs, color: kOrangeDeep, height: 1.5),
                   ),
                 ),
+              // عمولة الطلب جاية من الـAPI (v291) — عرض بس، مفيش أي حساب هنا.
+              // null معناها مفيش قيد عمولة على المتجر، مش صفر.
+              if (o['commission_amount'] == null)
+                _row(kOrderCommission, kNoCommissionPlan)
+              else ...[
+                _row(kOrderCommission, money(o['commission_amount'])),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    o['commission_base'] == null
+                        ? kCommissionBaseBeforeCoupon
+                        : '$kCommissionBaseBeforeCoupon — ${money(o['commission_base'])}',
+                    style: const TextStyle(
+                        fontSize: AppText.sizeXs, color: kInkSoft),
+                  ),
+                ),
+              ],
               _row(kTime, dt(o['created_at'])),
               _row(kCancelReason, o['cancellation_reason']),
               const Divider(height: 24),

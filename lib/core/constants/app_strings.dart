@@ -1482,3 +1482,9 @@ const kEntryReferenceShort = 'المرجع لازم ٣ حروف على الأق�
 
 // ===== /admin/bundle: قسم فشل تحميله =====
 const kBundleSectionFailed = 'قسم مش محمّل';
+
+
+// ===== عمولة الطلب في تفاصيل الأوردر (API v291: commission_amount / commission_base) =====
+const kOrderCommission = 'عمولة سحابة';
+const kCommissionBaseBeforeCoupon = 'الأساس: قبل الكوبون';
+const kNoCommissionPlan = 'مفيش خطة عمولة على المتجر';
