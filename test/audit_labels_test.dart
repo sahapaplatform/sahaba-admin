@@ -99,4 +99,15 @@ void main() {
     expect(t.contains('—'), isFalse, reason: t);
     expect(t.startsWith('الحالة: '), isTrue, reason: t);
   });
+
+  test('أعمدة المنيو بتتعرض عربي، والمجهول بيفضل تقني، وفيه مسافة قبل «إلى»', () {
+    final t = auditDetailsText({
+      'details': {'fields': ['description', 'image_url', 'pricing_mode', 'base_price', 'is_available', 'sort_order', 'restaurant_id', 'category_id']},
+    });
+    expect(RegExp(r'[A-Za-z_]').hasMatch(t), isFalse, reason: t);
+    final s2 = auditDetailsText({
+      'details': {'key': 'ads.all_daily_price', 'from': '0', 'to': '5'},
+    });
+    expect(s2.contains('0 إلى 5'), isTrue, reason: s2);
+  });
 }
