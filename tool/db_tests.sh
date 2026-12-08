@@ -19,8 +19,8 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v45.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-04344abb5c0d6c3d4f0271c7a04c4a23e442df4210f4f77dcc63dabe96be136e}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-08-v46.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-651f2a0dd30223b65d1024ddf94116aa59b7f974d96fd0f0325424964b7f024a}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
