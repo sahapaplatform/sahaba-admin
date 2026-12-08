@@ -23,8 +23,10 @@ void main() {
         kApiErrorsAr['CLOSURE_REASON_REQUIRED']);
   });
 
-  test('كود مش معروف: بيفضل يبان الكود نفسه', () {
-    expect(ApiException('SOMETHING_NEW', 400).message, 'خطأ: SOMETHING_NEW');
+  test('كود مش معروف: جملة عربي فيها الكود، مش «خطأ: CODE»', () {
+    final m = ApiException('SOMETHING_NEW', 400).message;
+    expect(m.contains('SOMETHING_NEW'), isTrue);
+    expect(m.contains('خطأ: SOMETHING_NEW'), isFalse);
   });
 
   test('الأكواد التمانية اللي اتطلبت كلها ليها نص', () {

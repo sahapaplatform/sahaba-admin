@@ -20,7 +20,10 @@ class ApiException implements Exception {
     if (code == 'timeout' && waitSeconds != null) {
       return 'السيرفر ماردّش في $waitSeconds ثانية — جرّب تاني';
     }
-    return kApiErrorsAr[code] ?? 'خطأ: $code';
+    // كود مش معروف: لازم تفضل جملة عربي مفهومة، والكود يظهر جواها عشان الدعم
+    // يقدر يتتبعه — بس مش «خطأ: CODE» الإنجليزي لوحده (شكوى جولة الاختبار).
+    return kApiErrorsAr[code] ??
+        'حصل خطأ غير متوقع (كود $code) — لو تكرر، ابعت الكود ده للدعم';
   }
   @override
   String toString() => message;
