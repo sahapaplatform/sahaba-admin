@@ -28,7 +28,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
+    # مابنستبعدش ران ملغي/فاشل هنا: البوابة لازم تشتغل وتقول بصوت عالي ليه مفيش نشر.
+    # الحكم كله في الفحص اللي تحت (آخر ران خلص على نفس الـsha لازم success).
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
@@ -62,10 +64,12 @@ jobs:
           runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
           echo "CI runs على $sha:"
           jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
-          read -r latest_id latest_status latest_conc <<<"$(jq -r '.workflow_runs | sort_by(.run_started_at) | last | "\(.id) \(.status) \(.conclusion)"' <<<"$runs")"
-          echo "آخر CI run على $sha: id=$latest_id status=$latest_status conclusion=$latest_conc"
-          if [ -z "$latest_id" ] || [ "$latest_status" != "completed" ] || [ "$latest_conc" != "success" ]; then
-            echo "::error::الـCI على $sha لسه $latest_status/$latest_conc — مفيش نشر"
+          # الحكم لآخر ران خلص (completed) على نفس الـsha، مش آخر ران بدأ:
+          # cancelled عمره ما يتحسب نجاح، وران لسه شغال مش نتيجة.
+          read -r latest_id latest_conc <<<"$(jq -r '[.workflow_runs[] | select(.status=="completed")] | sort_by(.completed_at) | last | "\(.id) \(.conclusion)"' <<<"$runs")"
+          echo "آخر CI run خلص على $sha: id=$latest_id conclusion=$latest_conc"
+          if [ -z "$latest_id" ] || [ "$latest_conc" != "success" ]; then
+            echo "::error::مفيش ران CI ناجح على $sha (آخر ران خلص: ${latest_id:-مفيش} ${latest_conc:-—}) — النشر اتمنع"
             exit 1
           fi
           if [ "$sha" != "$main" ]; then
