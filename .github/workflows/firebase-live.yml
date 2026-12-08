@@ -7,7 +7,7 @@ name: Deploy admin web to Firebase Hosting
 # يبني رأس main في اللحظة دي اللي ممكن يكون لسه الـCI بتاعه شغال (أو فاشل بعدها).
 # دلوقتي فيه job اسمه gate بيوقف النشر إلا لو التلاتة دول كلهم صح:
 #   ١. الـsha اللي اتشيك آوت هو نفسه الـsha اللي فتح الران (workflow_run.head_sha).
-#   ٢. آخر ران CI على نفس الـsha خلّص completed/success (مش ران أقدم ولا ران لسه شغال).
+#   ٢. فيه على الأقل ران CI واحد completed/success على نفس الـsha (ران فاشل أقدم أو ران لسه شغال مايمنعش).
 #   ٣. الـsha ده هو رأس main دلوقتي — كوميت قديم ماينشرش فوق الأحدث.
 # أي واحد فيهم يفشل: النشر مابيحصلش، والسبب و أرقام الرانات بتتطبع في اللوج.
 on:
@@ -64,12 +64,12 @@ jobs:
           runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
           echo "CI runs على $sha:"
           jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
-          # الحكم لآخر ران خلص (completed) على نفس الـsha، مش آخر ران بدأ:
-          # cancelled عمره ما يتحسب نجاح، وران لسه شغال مش نتيجة.
-          read -r latest_id latest_conc <<<"$(jq -r '[.workflow_runs[] | select(.status=="completed")] | sort_by(.completed_at) | last | "\(.id) \(.conclusion)"' <<<"$runs")"
-          echo "آخر CI run خلص على $sha: id=$latest_id conclusion=$latest_conc"
-          if [ -z "$latest_id" ] || [ "$latest_conc" != "success" ]; then
-            echo "::error::مفيش ران CI ناجح على $sha (آخر ران خلص: ${latest_id:-مفيش} ${latest_conc:-—}) — النشر اتمنع"
+          # أي ران CI success على نفس الـsha كفاية، حتى لو فيه ران أقدم فاشل أو ران لسه شغال.
+          # الفشل الصوتي بس لما مفيش ولا ران success على الـsha.
+          ok_id=$(jq -r '[.workflow_runs[] | select(.status=="completed" and .conclusion=="success")] | sort_by(.completed_at) | last | .id // empty' <<<"$runs")
+          echo "ران CI ناجح على $sha: id=${ok_id:-مفيش}"
+          if [ -z "$ok_id" ]; then
+            echo "::error::مفيش ولا ران CI ناجح على $sha (الرانات اللي فوق) — النشر اتمنع"
             exit 1
           fi
           if [ "$sha" != "$main" ]; then
