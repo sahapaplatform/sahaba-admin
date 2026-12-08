@@ -9,6 +9,8 @@ void main() {
     expect(supaUrl, 'https://tarcvpgbkznnpsnyxuth.supabase.co');
     expect(apiBase, 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api');
     expect(merchantBase, 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/merchant');
+    expect(tilesBase, 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles');
+    expect(tilesBase.contains('pwwixjkpgworyhprkakh'), isFalse);
     expect(anonKey, isNotEmpty);
     expect(supaUrl.contains('pwwixjkpgoryhprkakh'), isFalse);
   });
