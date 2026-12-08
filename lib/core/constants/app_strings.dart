@@ -1025,6 +1025,10 @@ const kReportCouponsCost = 'تكلفة الكوبونات';
 const kReportOrdersDistributionNote = 'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.';
 const kPlatformIncome = 'دخل المنصة';
 const kPlatformIncomeDesc = 'العمولات + رسوم الاشتراكات + رسوم العميل.';
+
+/// الأرقام كلها جاية من private.report_platform_income بالباراميتر الافتراضي
+/// (p_include_test = false)، يعنى المتاجر المعلّمة is_test مستثناة من كل السطور.
+const kExcludesTestStores = 'بدون متاجر التجربة';
 const kIncomeBreakdownDesc = 'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المُسلَّمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.';
 const kIncomeBreakdownDescShort = 'دخل سحابة شهر بشهر: عمولات واشتراكات ورسوم توصيل ورسوم عميل.';
 const kLedgerSubscriptionFeeB = 'رسوم الاشتراكات';
