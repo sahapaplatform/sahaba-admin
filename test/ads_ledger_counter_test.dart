@@ -9,7 +9,7 @@ void main() {
   testWidgets('العداد ظاهر، والزرار مخفي لما مفيش قيود أقدم', (tester) async {
     await tester.pumpWidget(_wrap(const AdsLedgerFooter(shown: 74, hasMore: false)));
     expect(find.textContaining(kAuditShownRows), findsOneWidget);
-    expect(find.text('$kAuditShownRows74'), findsOneWidget);
+    expect(find.text('${kAuditShownRows}74'), findsOneWidget);
     expect(find.text(kAuditLoadOlder), findsNothing);
   });
 
