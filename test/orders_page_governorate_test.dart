@@ -16,6 +16,10 @@ class _FakeRepo implements OrdersRepo {
       ];
 
   @override
+  Future<OrdersPageData> ordersPage({required int limit, String? before, String? restaurantId, String? status}) async =>
+      OrdersPageData(await orders(limit: limit, restaurantId: restaurantId, status: status));
+
+  @override
   void clearCache() {}
 
   @override
