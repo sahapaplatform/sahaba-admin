@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sahaba_admin/features/ads/data/ads_api.dart';
 import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/state/ads_cubit.dart';
 
-class _Repo implements AdsRepo {
+class _Repo implements AdsRepo, AdsLedgerPager {
   final befores = <String?>[];
   bool failOlder = false;
 

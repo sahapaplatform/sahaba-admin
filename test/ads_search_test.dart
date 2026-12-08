@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/core/core.dart';
-import 'package:sahaba_admin/features/ads/data/ads_api.dart';
 import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/presentation/ads_page.dart';
 
@@ -49,17 +48,6 @@ class _FakeRepo implements AdsRepo {
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   }) async => (entries: <Map<String, dynamic>>[], balance: 0);
-
-  @override
-  Future<AdsLedgerPageData> ledgerPage({
-    String? campaignId,
-    int limit = 500,
-    String? before,
-  }) async {
-    final r = await ledger(campaignId: campaignId);
-    return AdsLedgerPageData(r.entries, balance: r.balance);
-  }
-
 
   @override
   Future<Map<String, dynamic>> config() async => {'daily_price': 150};

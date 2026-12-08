@@ -120,9 +120,18 @@ class AdsCubit extends Cubit<AdsState> {
   /// مؤشر الصفحة اللي بعدها من دفتر الإعلانات (`<created_at>|<id>`).
   String? _ledgerCursor;
 
+  /// صفحة واحدة من الدفتر: الـAPI الحقيقي بيرجّع مؤشر الصفحة اللي بعدها،
+  /// والـfakes القديمة بترجع القايمة كلها كصفحة واحدة (مفيش أقدم).
+  Future<AdsLedgerPageData> _ledgerPage({String? before}) async {
+    final r = _repo;
+    if (r is AdsLedgerPager) return r.ledgerPage(before: before);
+    final one = await _repo.ledger();
+    return AdsLedgerPageData(one.entries, balance: one.balance);
+  }
+
   Future<({List<Map<String, dynamic>> entries, num? balance})>
   _fetchLedgerPage() async {
-    final p = await _repo.ledgerPage();
+    final p = await _ledgerPage();
     _ledgerCursor = p.nextCursor;
     if (!isClosed) emit(state.copyWith(ledgerHasMore: p.nextCursor != null));
     return (entries: p.entries, balance: p.balance);
@@ -147,7 +156,7 @@ class AdsCubit extends Cubit<AdsState> {
     if (c == null || state.ledgerLoadingMore) return;
     emit(state.copyWith(ledgerLoadingMore: true, ledgerMoreError: false));
     try {
-      final p = await _repo.ledgerPage(before: c);
+      final p = await _ledgerPage(before: c);
       if (isClosed) return;
       _ledgerCursor = p.nextCursor;
       emit(
