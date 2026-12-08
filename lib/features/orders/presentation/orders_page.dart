@@ -127,8 +127,10 @@ class _OrdersView extends StatelessWidget {
                         ]),
                         subtitle: Text([
                           _rname(s.restaurants, o['restaurant_id'] as String?),
-                          // المحافظة snapshot وقت الطلب (زي شاشة التفاصيل) — كانت في التفاصيل بس.
-                          o['governorate_name_snapshot'] ?? kGovernorateNotSnapshotted,
+                          // نفس الحقل اللي شاشة التفاصيل بتقراه (`governorate_name_snapshot`،
+                          // snapshot وقت الطلب). الفاضى = طلب قديم قبل الترحيل، وبيبان «—»
+                          // بدل النص الطويل اللي بيكسر سطر القايمة.
+                          o['governorate_name_snapshot'] ?? kEmptyDash,
                           dt(o['created_at']),
                           o['order_type'] == 'delivery' ? kDeliveryType : kPickup,
                           payMethodAr['${o['payment_method']}'] ?? '${o['payment_method']}',

@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/orders/domain/orders_repo.dart';
@@ -24,7 +23,7 @@ class _FakeRepo implements OrdersRepo {
 }
 
 void main() {
-  testWidgets('قايمة الطلبات بتعرض المحافظة، وبتقول مش مسجّلة لو مفيش snapshot', (tester) async {
+  testWidgets('قايمة الطلبات بتعرض المحافظة، و«—» لو الطلب القديم ملهوش snapshot', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1100, 700));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
@@ -35,8 +34,8 @@ void main() {
 
     // المحافظة اللي اتسجلت وقت الطلب بتظهر في القايمة نفسها، مش في التفاصيل بس.
     expect(find.textContaining('الإسكندرية'), findsOneWidget);
-    // طلب قديم ملهوش snapshot: السطر بيقول كده بدل ما يفضل فاضي.
-    expect(find.textContaining('مش مسجّلة وقت الطلب'), findsOneWidget);
+    // طلب قديم ملهوش snapshot (قبل الترحيل): شرطة قصيرة بدل ما السطر يفضل فاضي.
+    expect(find.textContaining('—'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
   });
