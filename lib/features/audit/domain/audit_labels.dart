@@ -202,7 +202,7 @@ String auditDetailsText(Map<String, dynamic> l) {
   if (key.isNotEmpty) {
     final kf = '${d['from'] ?? ''}'.trim();
     final kt = '${d['to'] ?? ''}'.trim();
-    parts.add('$kAuditSettingChange$key  •  '
+    parts.add('$kAuditSettingChange${auditSettingName(key)}  •  '
         '$kAuditSettingFrom${kf.isEmpty ? '—' : kf}'
         '$kAuditSettingTo${kt.isEmpty ? '—' : kt}');
   }
@@ -218,3 +218,24 @@ String auditDetailsText(Map<String, dynamic> l) {
   return parts.join('  •  ');
 }
 
+/// اسم المفتاح بلغة بشرية في سجل التغيير. المفتاح التقني بيفضل زي ما هو لو
+/// مش معروف، عشان الصف مايختفيش لو المفتاح جديد.
+String auditSettingName(String key) => _settingNames[key] ?? key;
+
+const _settingNames = <String, String>{
+  'ads.daily_price': kAuditSetAdsDaily,
+  'ads.all_daily_price': kAuditSetAdsAll,
+  'ads.min_days': kAuditSetAdsMinDays,
+  'ads.block_title': kAuditSetAdsBlockTitle,
+  'courier_pay_max_km': kAuditSetCourierMaxKm,
+  'courier_pay_missing_km': kAuditSetCourierMissingKm,
+  'fees.customer_pct': kAuditSetCustomerPct,
+  'fees.customer_fixed': kAuditSetCustomerFixed,
+  'fees.gateway_pct': kAuditSetGatewayPct,
+  'fees.gateway_fixed': kAuditSetGatewayFixed,
+  'tax.default_pct': kAuditSetTaxPct,
+  'customer_delivery_max_km': kAuditSetDeliveryMaxKm,
+  'merchant_debt_cap': kAuditSetDebtCap,
+  'subscription_grace_days': kAuditSetGraceDays,
+  'courier_enabled': kAuditSetCourierEnabled,
+};
