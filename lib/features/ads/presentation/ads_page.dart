@@ -15,17 +15,21 @@ import '../state/ads_cubit.dart';
 class AdsPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final AdsRepo? repo;
-  const AdsPage({super.key, this.repo});
+
+  /// الشاشة اتفتحت من `/campaigns/new`: تفتح حوار «حملة جديدة» أول ما الداتا توصل.
+  final bool openNew;
+  const AdsPage({super.key, this.repo, this.openNew = false});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => AdsCubit(repo: repo),
-    child: const _AdsView(),
+    child: _AdsView(openNew: openNew),
   );
 }
 
 class _AdsView extends StatefulWidget {
-  const _AdsView();
+  final bool openNew;
+  const _AdsView({this.openNew = false});
 
   @override
   State<_AdsView> createState() => _AdsViewState();
@@ -34,6 +38,9 @@ class _AdsView extends StatefulWidget {
 class _AdsViewState extends State<_AdsView>
     with SingleTickerProviderStateMixin {
   late final TabController _t = TabController(length: 3, vsync: this);
+
+  /// الحوار بيفتح مرة واحدة بس، مهما الشاشة اتبنت تاني.
+  bool _openedNew = false;
 
   @override
   void dispose() {
@@ -66,6 +73,15 @@ class _AdsViewState extends State<_AdsView>
 
   @override
   Widget build(BuildContext context) {
+    // `/campaigns/new`: الحوار بيفتح أول ما المتاجر والتصنيفات توصل — قبل كده
+    // `_newCampaign` بيقول «بيجهّز المتاجر» ومحدش بيفتح حاجة.
+    final st = context.watch<AdsCubit>().state;
+    if (widget.openNew && !_openedNew && st.stores.isNotEmpty && st.categories.isNotEmpty) {
+      _openedNew = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _newCampaign();
+      });
+    }
     return BlocBuilder<AdsCubit, AdsState>(
       builder: (context, s) => Column(
         children: [
