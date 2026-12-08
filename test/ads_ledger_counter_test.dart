@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/core/constants/app_strings.dart';
-import 'package:sahaba_admin/features/ads/data/ads_api.dart';
 import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/presentation/ads_page.dart';
 import 'test_fonts.dart';

@@ -23,7 +23,14 @@ jobs:
           grep -n ' • ' analyze.out | head -8 | while IFS= read -r line; do echo "::error title=issue::$line"; done
           tail -2 analyze.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
           exit $code
-      - run: flutter test
+      - name: test (diagnostic)
+        run: |
+          set +e
+          flutter test > test.out 2>&1
+          code=$?
+          grep -nE "\[E\]|Expected:|Actual:|Which:|tests? failed|No element" test.out | head -8 | while IFS= read -r line; do echo "::error title=test::$line"; done
+          tail -3 test.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
+          exit $code
 
 
   # بوّابة بتقول هل الـPR لامس الداتابيز/الـAPI ولا لأ. الـdb-tests وdb-e2e بياخدوا

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahaba_admin/core/core.dart';
-import 'package:sahaba_admin/features/ads/data/ads_api.dart';
 import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/state/ads_cubit.dart';
 
