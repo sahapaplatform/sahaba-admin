@@ -122,7 +122,7 @@ child: FutureBuilder<Map<String, dynamic>>(
             final sub = d['subscription'] as Map<String, dynamic>?;
             final totals = (d['month_totals'] as Map).cast<String, dynamic>();
             final entries = (d['entries'] as List).cast<Map<String, dynamic>>();
-            return SingleChildScrollView(
+            return _StatementBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -261,5 +261,68 @@ child: FutureBuilder<Map<String, dynamic>>(
             );
           },
         ));
+  }
+}
+
+/// جسم الكشف: بيسكرول، ولما يفضل محتوى تحت بيظهر تلاشي وسهم صغير —
+/// صف مقطوع في نص كلمة على شاشة فلوس بيبان كأنه عيب.
+class _StatementBody extends StatefulWidget {
+  final Widget child;
+  const _StatementBody({required this.child});
+
+  @override
+  State<_StatementBody> createState() => _StatementBodyState();
+}
+
+class _StatementBodyState extends State<_StatementBody> {
+  final _scroll = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  void _sync() {
+    if (!mounted || !_scroll.hasClients) return;
+    final more = _scroll.position.pixels < _scroll.position.maxScrollExtent - 4;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_sync);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        SingleChildScrollView(controller: _scroll, child: widget.child),
+        if (_more)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.only(top: 20, bottom: 2),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Theme.of(context).colorScheme.surface],
+                  ),
+                ),
+                child: const Icon(Icons.keyboard_arrow_down, size: 20),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
