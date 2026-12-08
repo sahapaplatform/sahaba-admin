@@ -109,4 +109,41 @@ void main() {
     expect(save, contains('is_open: true'));
     await _end(tester);
   });
+
+  // 2026-12-09: المحافظة المقفولة بتقفل العرض على أحيائها كمان — الحالة الداخلية
+  // بتفضل محفوظة، بس المفتاح بيبان باهت ومش بيتضغط، والحي المقفول عليه «استلام بس».
+  testWidgets('محافظة مقفولة: مفاتيح أحيائها مش قابلة للضغط والحي المقفول عليه شارة استلام بس', (tester) async {
+    const sample = <Map<String, dynamic>>[
+      {
+        'governorate_id': 9,
+        'governorate_name': 'الجيزة',
+        'governorate_open': false,
+        'stores_visible': 0,
+        'stores_total': 2,
+        'areas': [
+          {'id': 'z1', 'name_ar': 'الدقي', 'is_active': true, 'is_open': true, 'polygon': []},
+          {'id': 'z2', 'name_ar': 'المهندسين', 'is_active': true, 'is_open': false, 'polygon': []},
+        ],
+      },
+    ];
+    final repo = FakeZonesRepo(governorates: sample);
+    await _open(tester, repo);
+
+    // الحي المفتوح جوه محافظة مقفولة بيتكتب عليه إنه مقفول مع المحافظة.
+    expect(find.textContaining(kCoverageAreaGovClosed), findsNWidgets(2));
+    // الحي المقفول عليه شارة الاستلام.
+    expect(find.textContaining(kCoveragePickupOnly), findsOneWidget);
+
+    final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+    expect(switches.length, 3);
+    expect(switches[0].onChanged, isNotNull);
+    expect(switches[1].onChanged, isNull);
+    expect(switches[2].onChanged, isNull);
+
+    // الضغط على مفتاح الحي مش بيوصل للريبو.
+    await tester.tap(find.byType(Switch).at(1), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(repo.calls.where((c) => c.startsWith('area')), isEmpty);
+    await _end(tester);
+  });
 }
