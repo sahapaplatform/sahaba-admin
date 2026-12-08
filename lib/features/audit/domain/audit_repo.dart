@@ -35,8 +35,8 @@ class ApiAuditRepo implements AuditRepo {
     for (var guard = 0; guard < 200; guard++) {
       final j = await Api.i.get('audit-logs', query: {
         'limit': '$pageSize',
-        if (restaurantId != null) 'restaurant_id': restaurantId,
-        if (before != null) 'before': before,
+        'restaurant_id': ?restaurantId,
+        'before': ?before,
       }) as Map<String, dynamic>;
       final page = (j['logs'] as List? ?? const []).cast<Map<String, dynamic>>();
       out.addAll(page);
