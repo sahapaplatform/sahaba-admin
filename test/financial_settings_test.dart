@@ -49,12 +49,12 @@ void main() {
     for (final k in ['ads.daily_price', 'ads.min_days', 'ads.block_title']) {
       final r = rowOf(s, k);
       expect(r.ownerPath, isNull, reason: k);
-      expect(r.note, kFinNoEditor, reason: k);
+      expect(r.note, kFinEditedHere, reason: k);
     }
     for (final k in ['courier_pay_max_km', 'courier_pay_missing_km']) {
       final r = rowOf(s, k);
       expect(r.ownerPath, isNull, reason: k);
-      expect(r.note, kFinNoEditor, reason: k);
+      expect(r.note, kFinEditedHere, reason: k);
     }
     expect(rowOf(s, 'ads.all_daily_price').ownerPath, 'ads-prices');
     expect(rowOf(s, 'fees.customer_pct').ownerPath, 'settings');
@@ -85,16 +85,20 @@ void main() {
     }
   });
 
-  test('الشاشة مفيش فيها أي كتابة: مفيش put/del/post على الـAPI', () {
-    final offenders = <String>[];
-    final dir = Directory('lib/features/financial_settings');
-    for (final f in dir.listSync(recursive: true).whereType<File>()) {
-      if (!f.path.endsWith('.dart')) continue;
-      final text = f.readAsStringSync();
-      for (final bad in ['Api.i.put', 'Api.i.del', 'Api.i.post', '.put(']) {
-        if (text.contains(bad)) offenders.add('${f.path}: $bad');
-      }
+  test('الكتابة مسموحة في الـrepo بس وعلى settings — والشاشة نفسها مش بتكتب', () {
+    final page = File(
+            'lib/features/financial_settings/presentation/financial_settings_page.dart')
+        .readAsStringSync();
+    for (final bad in ['Api.i.put', 'Api.i.del', 'Api.i.post']) {
+      expect(page.contains(bad), isFalse,
+          reason: 'الشاشة بتروح للـAPI مباشرة — لازم تعدّي على repo.save');
     }
-    expect(offenders, isEmpty, reason: 'الإعدادات المالية قراءة بس — أي كتابة لازم تروح لشاشة المفتاح:\n${offenders.join('\n')}');
+    final repo = File('lib/features/financial_settings/domain/financial_settings_repo.dart')
+        .readAsStringSync();
+    expect(repo.contains("Api.i.put('settings'"), isTrue,
+        reason: 'الحفظ لازم يكون على admin/settings بس');
+    for (final bad in ['Api.i.del', 'Api.i.post']) {
+      expect(repo.contains(bad), isFalse);
+    }
   });
 }

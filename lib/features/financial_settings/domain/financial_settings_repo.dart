@@ -4,10 +4,14 @@ import 'financial_settings.dart';
 /// الداتا اللي شاشة الإعدادات المالية بتحتاجها.
 ///
 /// المصدر واحد: `GET admin/settings` (جدول platform_settings) + `GET admin/governorates`
-/// لأسماء المحافظات. الشاشة قراءة بس، فمفيش أي `put` هنا — وده مقصود:
-/// المفتاح الواحد ليه كاتب واحد بس، وكل كاتب في شاشته.
+/// لأسماء المحافظات. القراءة من `settings`، والكتابة `PUT admin/settings` للأرقام
+/// اللي ملهاش شاشة تانية بس — كل مفتاح ليه كاتب واحد في اللوحة كلها.
 abstract class FinancialSettingsRepo {
   Future<FinancialSettingsSnapshot> load();
+
+  /// حفظ مفتاح واحد أو أكتر (مفاتيح platform_settings المسموح بها في الـAPI).
+  Future<void> save(Map<String, String> body);
+
   void clearCache();
 }
 
@@ -22,6 +26,11 @@ class ApiFinancialSettingsRepo implements FinancialSettingsRepo {
     final vals = {for (final r in rows) '${r['key']}': '${r['value']}'};
     final govs = (g['governorates'] as List).cast<Map<String, dynamic>>();
     return buildFinancialSettings(vals, govs);
+  }
+
+  @override
+  Future<void> save(Map<String, String> body) async {
+    await Api.i.put('settings', body);
   }
 
   @override
