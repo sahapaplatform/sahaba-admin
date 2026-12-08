@@ -125,6 +125,47 @@ const kPayReceived = 'اتقبض';
 const kPayAmountMismatch = 'المبلغ المستلم مختلف عن المبلغ المطلوب';
 const kPayCurrencyMismatch = 'عملة الدفع مختلفة عن عملة الطلب';
 
+// ---- أسباب فشل بوابة الدفع: العربي أولًا، والكود الأصلي في تفاصيل الدفعة ----
+/// أسباب الفشل الشائعة من بوابة الدفع (Paymob وغيرها). أي كود مش هنا بيطلع
+/// [kPayFailUnknown] — نص مفهوم بدل الرمز الإنجليزي الخام — والكود الأصلي
+/// بيفضل ظاهر في تفاصيل الدفعة عشان الدعم يقدر يتتبعه.
+const Map<String, String> kPayFailAr = {
+  'customer_cancelled': kPayCustomerCancelled,
+  'expired': kPayTimeout,
+  'method_switched': kPayCustomerChangedMethod,
+  'amount_mismatch': kPayAmountMismatch,
+  'currency_mismatch': kPayCurrencyMismatch,
+  // كارت/بنك
+  'AUTHENTICATION_NOT_SUPPORTED': 'البنك رفض التحقق بخطوتين (3DS) للكارت ده',
+  'AUTHENTICATION_FAILED': 'فشل التحقق بخطوتين (3DS) على الكارت',
+  'AUTHENTICATION_REQUIRED': 'البنك طالب تحقق بخطوتين (3DS) والعميل ما كمّلوش',
+  'CARD_DECLINED': 'الكارت مرفوض من البنك',
+  'DECLINED': 'العملية مرفوضة من البنك',
+  'REJECTED': 'العملية مرفوضة من البنك',
+  'DO_NOT_HONOR': 'البنك رفض العملية من غير سبب واضح — جرّب كارت تاني',
+  'INSUFFICIENT_FUNDS': 'الرصيد مش كفاية',
+  'INVALID_CARD': 'بيانات الكارت غير صحيحة',
+  'INVALID_NUMBER': 'رقم الكارت غير صحيح',
+  'EXPIRED_CARD': 'الكارت منتهي',
+  'CARD_EXPIRED': 'الكارت منتهي',
+  'CALL_ISSUER': 'البنك طالب إن العميل يتصل بيه',
+  'RESTRICTED_CARD': 'الكارت مش مسموح له بالدفع أونلاين',
+  'TIMEOUT': 'انتهت مهلة الاتصال ببوابة الدفع',
+  'PROCESSING_ERROR': 'بوابة الدفع رجّعت خطأ في المعالجة',
+  // محافظ
+  'Receiver is not registered': 'رقم المحفظة مش مسجّل عند مزوّد الدفع',
+  'INVALID_WALLET_NUMBER': 'رقم المحفظة غير صحيح',
+  'WALLET_NOT_FOUND': 'المحفظة مش موجودة عند مزوّد الدفع',
+  // إدارة المحاولات
+  'superseded': 'العملية اتلغت لأن فيه محاولة أحدث على نفس الطلب',
+};
+
+/// أي كود فشل مش في [kPayFailAr]: نص مفهوم بدل الكود الإنجليزي الخام.
+const kPayFailUnknown = 'رفض من مزوّد الدفع';
+
+/// بادئة الكود الأصلي في تفاصيل الدفعة (tooltip).
+const kPayFailCodeTip = 'كود بوابة الدفع: ';
+
 // ---- أسعار الإعلانات (٧ ديسمبر ٢٠٢٦): سعر يومى لكل تصنيف + سعر «كل التصنيفات» ----
 const kNavAdsPrices = 'أسعار الإعلانات';
 const kAdsPricesTitle = 'أسعار الإعلانات';
