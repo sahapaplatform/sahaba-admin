@@ -240,6 +240,11 @@ class RestaurantFormState extends Equatable {
 class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   RestaurantFormCubit(Map<String, dynamic>? existing) : super(_initial(existing));
 
+  /// محافظات ومناطق المنصة، بتتحمّل مع الـtaxonomy عشان الحفظ يربط
+  /// المحافظة/المنطقة بالـid مش بالاسم بس.
+  List<Map<String, dynamic>> _govs = const [];
+  List<Map<String, dynamic>> _areas = const [];
+
   /// نفس قيم البداية اللى كانت فى initState بالحرف.
   static RestaurantFormState _initial(Map<String, dynamic>? r) {
     if (r == null) {
@@ -286,6 +291,14 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     try {
       final types = await Api.i.list('store-types').catchError((_) => <Map<String, dynamic>>[]);
       final cats = await Api.i.list('food-categories');
+      try {
+        final g = await Api.i.get('governorates') as Map;
+        _govs = (g['governorates'] as List).cast<Map<String, dynamic>>();
+      } catch (_) {}
+      try {
+        final a = await Api.i.get('areas') as Map;
+        _areas = ((a['items'] ?? a['areas'] ?? []) as List).cast<Map<String, dynamic>>();
+      } catch (_) {}
       var sel = <String>{};
       if (existing != null) {
         final links = await Api.i.restaurantCategoryLinks(existing['id'] as String);
@@ -435,6 +448,22 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     final finalColor = BadgeStyleControls.finalBg(d.badgeColor, state.badgeOpacity, defaultBadgeHex);
     final finalBadgeFg = BadgeStyleControls.finalFg(d.badgeFg)?.toUpperCase();
     String? nz(String v) => v.trim().isEmpty ? null : v.trim();
+    // ربط المحافظة/المنطقة: بنحلّل الاسم لـid من قوايم المنصة. لو الاسم مش
+    // متطابق، بنحتفظ بالـid المخزّن بدل ما نصفّره: تصفيره كان بيرجّع سعر
+    // التوصيل لأعلى قيمة بصمت (باج اتصلّح 2026-12-08).
+    final prevGovText = (existing?['governorate_text'] ?? '').toString().trim();
+    final prevAreaText = (existing?['area_text'] ?? '').toString().trim();
+    final govId = governorateIdFor(
+      _govs,
+      d.gov,
+      fallback: (d.gov.trim() == prevGovText) ? ((existing?['governorate_id'] as num?)?.toInt()) : null,
+    );
+    final areaId = areaIdFor(
+      _areas,
+      d.area,
+      governorateId: govId,
+      fallback: (d.area.trim() == prevAreaText) ? (existing?['area_id'] as String?) : null,
+    );
     final body = {
       'badge_enabled': state.badgeOn,
       'show_plan_badge': state.showPlanBadge,
@@ -480,8 +509,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'logo_url': nz(d.logoUrl),
       'governorate_text': nz(d.gov),
       'area_text': nz(d.area),
-      'governorate_id': null,
-      'area_id': null,
+      'governorate_id': govId,
+      'area_id': areaId,
       'cover_url': nz(d.coverUrl),
     };
     emit(state.copyWith(busy: true));
@@ -535,3 +564,41 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
 const String defaultChipBgHex = '#F0F1F0';
 const String defaultChipFgHex = '#121514';
 const String defaultBadgeHex = '#E4570F';
+
+/// بيدوّر على محافظة بالاسم العربي أو الإنجليزي ويرجّع الـid بتاعها.
+/// مش لاقيها = يرجّع [fallback] (القيمة المخزّنة) بدل ما يرجّع null.
+int? governorateIdFor(List<Map<String, dynamic>> govs, String text, {int? fallback}) {
+  final t = text.trim();
+  if (t.isEmpty) return fallback;
+  for (final g in govs) {
+    final ar = (g['name_ar'] ?? '').toString().trim();
+    final en = (g['name_en'] ?? '').toString().trim();
+    if (ar == t || (en.isNotEmpty && en.toLowerCase() == t.toLowerCase())) {
+      final id = g['id'];
+      return id is num ? id.toInt() : fallback;
+    }
+  }
+  return fallback;
+}
+
+/// نفس الحكاية للمنطقة، وبيفضّل المنطقة اللي تحت نفس المحافظة.
+String? areaIdFor(
+  List<Map<String, dynamic>> areas,
+  String text, {
+  int? governorateId,
+  String? fallback,
+}) {
+  final t = text.trim();
+  if (t.isEmpty) return fallback;
+  Map<String, dynamic>? loose;
+  for (final a in areas) {
+    final ar = (a['name_ar'] ?? '').toString().trim();
+    final en = (a['name_en'] ?? '').toString().trim();
+    final match = ar == t || (en.isNotEmpty && en.toLowerCase() == t.toLowerCase());
+    if (!match) continue;
+    final gid = a['governorate_id'];
+    if (governorateId != null && gid is num && gid.toInt() == governorateId) return a['id'] as String?;
+    loose ??= a;
+  }
+  return loose?['id'] as String? ?? fallback;
+}
