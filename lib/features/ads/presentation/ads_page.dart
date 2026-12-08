@@ -2,7 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import 'ads_ledger_footer.dart';
 import 'fund_prompt.dart';
+import '../domain/ad_ledger_labels.dart';
 import '../domain/ads_prices_repo.dart';
 import '../domain/ads_repo.dart';
 import '../state/ads_cubit.dart';
@@ -501,46 +503,26 @@ child: Column(
         }
         final l = [...?snap.data?.entries, ...s.ledgerOlder];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
-        // زرار «حمّل الأقدم» بيفضل آخر صف في القايمة، وبيختفي لما مفيش قيود أقدم.
-        final footer = s.ledgerHasMore || s.ledgerMoreError;
+        // العداد بيفضل آخر صف في القايمة دايمًا، وزرار «حمّل الأقدم» بيظهر
+        // بس لما فيه قيود أقدم (وبيختفي لما القائمة تخلص).
         return ListView.separated(
           padding: const EdgeInsets.all(AppSpacing.md),
-          itemCount: l.length + (footer ? 1 : 0),
+          itemCount: l.length + 1,
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
             if (i == l.length) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Column(
-                  children: [
-                    if (s.ledgerMoreError)
-                      Text(
-                        kAuditLoadOlderFailed,
-                        style: const TextStyle(fontSize: 12, color: kInkSoft),
-                      ),
-                    Text(
-                      '$kAuditShownRows${l.length}',
-                      style: const TextStyle(fontSize: 11.5, color: kInkMuted),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    s.ledgerLoadingMore
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : OutlinedButton(
-                            onPressed: context.read<AdsCubit>().loadLedgerOlder,
-                            child: const Text(kAuditLoadOlder),
-                          ),
-                  ],
-                ),
+              return AdsLedgerFooter(
+                shown: l.length,
+                hasMore: s.ledgerHasMore,
+                loadingMore: s.ledgerLoadingMore,
+                moreError: s.ledgerMoreError,
+                onLoadOlder: context.read<AdsCubit>().loadLedgerOlder,
               );
             }
             final e = l[i];
             return ListTile(
               dense: true,
-              title: Text('${e['kind'] ?? ''}  ${_money(e['amount'])}'),
+              title: Text('${adLedgerKindLabel(e['kind'])}  ${_money(e['amount'])}'),
               subtitle: Text('${e['ref'] ?? ''}  ${e['reason'] ?? ''}'),
               trailing: Text(dOnly(e['created_at'])),
             );
@@ -590,7 +572,7 @@ child: Column(
                         return ListTile(
                           dense: true,
                           title: Text(
-                            '${e['kind'] ?? ''}  ${_money(e['amount'])}',
+                            '${adLedgerKindLabel(e['kind'])}  ${_money(e['amount'])}',
                           ),
                           subtitle: Text(
                             '${e['ref'] ?? ''}  ${e['reason'] ?? ''}',
