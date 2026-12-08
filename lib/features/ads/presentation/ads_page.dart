@@ -366,7 +366,7 @@ child: Column(
     num? priceFor(String? id) => id == allKey ? allPrice : (id == null ? null : prices[id]);
     String priceLine(String? id) {
       final v = priceFor(id);
-      return v == null ? kAdsPriceUnknown : '$kAdsPricePerDay: ${money(v)} $kAdsPerDay';
+      return v == null ? kAdsPriceUnknown : '$kAdsPricePerDay: ${money(v)}/يوم';
     }
     if (!mounted) return;
     final days = TextEditingController(text: '3');
