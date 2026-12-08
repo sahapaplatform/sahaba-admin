@@ -1373,11 +1373,19 @@ const kShowDeliveryToMerchantAdminNote = 'السويتش ده بيتحكم في 
 
 // ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
 const kNavFinancialSettings = 'الإعدادات المالية';
-const kFinReadOnlyNote =
-    'الشاشة دي للقراءة بس. كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه.';
+const kFinNote =
+    'كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه. الخمسة أرقام اللي ملهاش شاشة تانية بتتعدّل من كارت «أرقام ملهاش شاشة تانية» فوق.';
 const kFinKeyLabel = 'المفتاح';
 const kFinGoEdit = 'روح للتعديل';
-const kFinNoEditor = 'مفيش شاشة تعديل لسه';
+const kFinEditedHere = 'بتتعدّل من كارت «أرقام ملهاش شاشة تانية» في نفس الشاشة';
+const kFinEditCardTitle = 'أرقام ملهاش شاشة تانية';
+const kFinEditCardTip =
+    'الخمسة دول مفيش شاشة بتحررهم غير دي، فالتعديل هنا مباشر على platform_settings. كل حفظ بيتسجل في سجل العمليات: مين عدّل وامتى والقيمة القديمة والجديدة.';
+const kFinErrNumber = 'اكتب رقم صحيح';
+const kFinErrNegative = 'الرقم مش ممكن يكون سالب';
+const kFinErrMinDays = 'أقل عدد أيام لازم 1 على الأقل';
+const kFinErrMaxKm = 'أقصى مسافة لازم تكون أكبر من صفر';
+const kFinErrTitleLong = 'العنوان أطول من 60 حرف';
 const kFinInheritsDefault = 'بياخد القيمة الافتراضية';
 const kFinDefaultRate = 'القيمة الافتراضية';
 const kFinMaxKm = 'أقصى مسافة';
