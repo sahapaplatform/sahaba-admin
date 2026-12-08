@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/config.dart';
 import '../../../core/core.dart';
 import '../domain/zones_repo.dart';
 import '../state/zone_form_cubit.dart';
@@ -106,7 +107,7 @@ child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlign
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
+                      urlTemplate: '$tilesBase/{z}/{x}/{y}.png',
                       fallbackUrl: 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
                       userAgentPackageName: 'eg.sahaba.admin',
                       maxZoom: 19,
