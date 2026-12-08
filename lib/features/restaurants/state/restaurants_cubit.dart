@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api.dart';
 import '../../../core/widgets/store_search.dart';
@@ -87,7 +88,12 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
         .then((d) {
           if (!isClosed) emit(state.copyWith(data: d));
         })
-        .catchError((_) {});
+        // الشاشة بتستقبل نفس الـfuture، ففرع الخطأ بتاع الـLoader هو اللي بيعرض
+        // «فشل التحميل» + إعادة المحاولة. السطر ده بس بيمنع الخطأ إنه يفضل
+        // unhandled، وبيطبع السبب بدل ما يتبلع في صمت.
+        .catchError((Object e) {
+          debugPrint('restaurants load failed: $e');
+        });
     return f;
   }
 
@@ -95,13 +101,19 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
     // الـbundle فيه اللي الشاشة محتاجاه عشان ترسم، والاشتراكات بقت طلب لوحدها (مجموعة مستقلة)
     // عشان تتحمّل عند الحاجة بدل ما تتسحب مع كل فتحة للشاشة.
     final res = await Future.wait([
+      // مهلة قصيرة ومحاولة واحدة: دي شاشة أولى والناس واقفة قدامها. الافتراضي
+      // (45 ثانية × محاولتين) كان بيخلي السبينر يقعد لحد ~90 ثانية قبل ما تبان
+      // رسالة الفشل، واللي بيشوفها بيفتكر اللوحة واقفة.
       Api.i.get(
         'bundle',
         query: {
           'names': 'governorates,restaurants,plans,areas,items-count,food-categories,restaurant-food-categories,store-types',
         },
+        timeout: NetworkLimits.critical,
+        attempts: NetworkLimits.criticalAttempts,
       ),
-      Api.i.list('subscriptions'),
+      Api.i.list('subscriptions',
+          timeout: NetworkLimits.critical, attempts: NetworkLimits.criticalAttempts),
     ]);
     final b = res[0] as Map;
     final subs = (res[1] as List).cast<Map<String, dynamic>>();
