@@ -77,7 +77,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.revoked, 1);
-    expect(find.textContaining('الكود لسه شغال'), findsOneWidget);
+    expect(find.text(kCourierRevokeDone), findsOneWidget);
+    expect(find.textContaining('نسخة الكود'), findsNothing);
     // سيب التوست يخلص وقته (3.5 ثانية) قبل نهاية الاختبار.
     await tester.pump(const Duration(seconds: 4));
   });
