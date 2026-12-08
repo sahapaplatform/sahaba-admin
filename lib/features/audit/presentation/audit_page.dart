@@ -61,10 +61,12 @@ class _AuditView extends StatelessWidget {
                       ? emptyPage(kAuditEmpty)
                       : ListView.separated(
                           padding: pagePad(context, top: 16),
-                          itemCount: ls.length,
+                          itemCount: ls.length + s.older.length + (s.hasMore || s.moreError ? 1 : 0),
                           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                           itemBuilder: (c, i) {
-                            final l = ls[i];
+                            final all = [...ls, ...s.older];
+                            if (i == all.length) return _LoadOlder(s: s, onTap: context.read<AuditCubit>().loadOlder, shown: all.length);
+                            final l = all[i];
                             return Card(
                               child: ListTile(
                                 dense: true,
@@ -92,5 +94,25 @@ class _AuditView extends StatelessWidget {
             ]),
           );
         },
+      );
+}
+
+class _LoadOlder extends StatelessWidget {
+  const _LoadOlder({required this.s, required this.onTap, required this.shown});
+  final AuditState s;
+  final VoidCallback onTap;
+  final int shown;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(children: [
+          if (s.moreError)
+            Text(kAuditLoadOlderFailed, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+          Text('$kAuditShownRows$shown', style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+          const SizedBox(height: AppSpacing.xs),
+          s.loadingMore
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
+        ]),
       );
 }

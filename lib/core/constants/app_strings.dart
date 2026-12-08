@@ -1593,3 +1593,6 @@ const kMerchantDueCaseFood = 'أكل';
 // سجل التغيير: الفاعل (معرّف مختصر لحد ما الـAPI يرجّع الاسم) والحقول المتغيّرة.
 const kAuditActorIdPrefix = 'معرّف الفاعل: ';
 const kAuditChangedFields = 'اتغيّر: ';
+const kAuditLoadOlder = 'حمّل الأقدم';
+const kAuditLoadOlderFailed = 'ماقدرناش نحمّل الأقدم، جرّب تاني';
+const kAuditShownRows = 'الصفوف المعروضة: ';
