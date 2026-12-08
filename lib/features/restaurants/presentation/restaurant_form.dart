@@ -310,7 +310,9 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   _dt(kAdStart, s.chipStart, kAdStartsTip, c.setChipStart),
                   _dt(kAdEnd, s.chipEnd, kAdEndsTip, c.setChipEnd),
-                ], step: 6, hint: kBadgeAndAdTip, open: s.isOpen(kOnStoreCard, collapsed: !isNew), onToggle: () => c.toggleSection(kOnStoreCard, collapsed: !isNew)),
+                ], step: 6, hint: kBadgeAndAdTip, // قسم ٦ بيتفتح تلقائيًا لما مفتاح الإعلانات يبقى مقفول، عشان المفتاح
+                // مايفضلش مستخبي جوه قسم مقفول.
+                open: s.isOpen(kOnStoreCard, collapsed: !isNew), onToggle: () => c.toggleSection(kOnStoreCard, collapsed: !isNew)),
               ]),
             ),
           ),

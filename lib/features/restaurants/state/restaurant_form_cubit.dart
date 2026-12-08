@@ -246,6 +246,10 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     }
     DateTime? at(String k) => DateTime.tryParse('${r[k] ?? ''}')?.toLocal();
     return RestaurantFormState(
+      // قسم «على كارت المتجر» بيتفتح مرة واحدة من الأول لما مفتاح الإعلانات
+      // يبقى مقفول، عشان المفتاح مايفضلش مستخبي جوه قسم مقفول. بعد كده
+      // المستخدم يفتحه ويقفله براحته.
+      openSections: r['ads_enabled'] == true ? const <String>{} : const <String>{kOnStoreCard},
       badgeOn: r['badge_enabled'] == true,
       showPlanBadge: r['show_plan_badge'] == true,
       deliveryBy: r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant',
