@@ -90,4 +90,13 @@ void main() {
     expect(auditActorShort({'actor_type': 'platform_admin', 'actor_id': 'abcdef12-3', 'actor_email': 'a@x.com'}), 'a@x.com');
     expect(auditActorShort({'actor_type': 'system', 'actor_id': 'abcdef12-3'}), '');
   });
+
+  test('من غير حالة سابقة: «الحالة: ملغي» من غير سهم ولا شرطة', () {
+    final t = auditDetailsText({
+      'details': {'to_status': 'cancelled'},
+    });
+    expect(t.contains('←'), isFalse, reason: t);
+    expect(t.contains('—'), isFalse, reason: t);
+    expect(t.startsWith('الحالة: '), isTrue, reason: t);
+  });
 }

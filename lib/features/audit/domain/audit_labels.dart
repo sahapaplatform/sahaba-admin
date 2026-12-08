@@ -216,7 +216,10 @@ String auditDetailsText(Map<String, dynamic> l) {
   final f = _statusText(from);
   final t = _statusText(to);
   if (f.isNotEmpty || t.isNotEmpty) {
-    parts.add('$kAuditStatusChange${f.isEmpty ? '—' : f} ← ${t.isEmpty ? '—' : t}');
+    // من غير حالة سابقة: «الحالة: ملغي» بدون سهم (الـ«—» كانت بتبان ناقصة).
+    parts.add(f.isEmpty
+        ? '$kAuditStatusChange$t'
+        : '$kAuditStatusChange$f ← ${t.isEmpty ? '—' : t}');
   }
   if (note != null && '$note'.trim().isNotEmpty) parts.add('$kAuditDetailsNote${'$note'.trim()}');
   return parts.join('  •  ');
