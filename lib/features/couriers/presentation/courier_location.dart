@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/config.dart';
 import '../../../core/core.dart';
 import '../domain/courier_location_repo.dart';
 import '../state/courier_location_cubit.dart';
@@ -199,7 +200,7 @@ class _CourierLocationView extends StatelessWidget {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
+                    urlTemplate: '$tilesBase/{z}/{x}/{y}.png',
                     fallbackUrl:
                         'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
                     userAgentPackageName: 'eg.sahaba.admin',
