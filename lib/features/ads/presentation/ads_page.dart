@@ -499,13 +499,44 @@ child: Column(
         if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
         }
-        final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
+        final l = [...?snap.data?.entries, ...s.ledgerOlder];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
+        // زرار «حمّل الأقدم» بيفضل آخر صف في القايمة، وبيختفي لما مفيش قيود أقدم.
+        final footer = s.ledgerHasMore || s.ledgerMoreError;
         return ListView.separated(
           padding: const EdgeInsets.all(AppSpacing.md),
-          itemCount: l.length,
+          itemCount: l.length + (footer ? 1 : 0),
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
+            if (i == l.length) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Column(
+                  children: [
+                    if (s.ledgerMoreError)
+                      Text(
+                        kAuditLoadOlderFailed,
+                        style: const TextStyle(fontSize: 12, color: kInkSoft),
+                      ),
+                    Text(
+                      '$kAuditShownRows${l.length}',
+                      style: const TextStyle(fontSize: 11.5, color: kInkMuted),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    s.ledgerLoadingMore
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : OutlinedButton(
+                            onPressed: context.read<AdsCubit>().loadLedgerOlder,
+                            child: const Text(kAuditLoadOlder),
+                          ),
+                  ],
+                ),
+              );
+            }
             final e = l[i];
             return ListTile(
               dense: true,

@@ -10,6 +10,17 @@ abstract class AdsRepo {
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   });
+
+  /// صفحة من الدفتر + مؤشرها. الافتراضي بيرجّع `ledger()` كصفحة واحدة (مفيش أقدم)،
+  /// فالـfakes القديمة تفضل شغالة.
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
   Future<Map<String, dynamic>> config();
 
   Future<void> createCampaign({
@@ -51,6 +62,17 @@ class ApiAdsRepo implements AdsRepo {
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   }) => AdsApi.i.ledger(campaignId: campaignId);
+
+  @override
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) => AdsApi.i.ledgerPage(
+    campaignId: campaignId,
+    limit: limit,
+    before: before,
+  );
 
   @override
   Future<Map<String, dynamic>> config() => AdsApi.i.config();

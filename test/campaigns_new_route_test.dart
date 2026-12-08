@@ -25,6 +25,17 @@ class _FakeRepo implements AdsRepo {
       (entries: <Map<String, dynamic>>[], balance: null);
 
   @override
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
+
+
+  @override
   Future<Map<String, dynamic>> config() async => {'daily_price': 150, 'min_days': 3};
 
   @override
