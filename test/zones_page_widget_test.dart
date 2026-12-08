@@ -129,10 +129,16 @@ void main() {
     final repo = FakeZonesRepo(governorates: sample);
     await _open(tester, repo);
 
-    // الحي المفتوح جوه محافظة مقفولة بيتكتب عليه إنه مقفول مع المحافظة.
-    expect(find.textContaining(kCoverageAreaGovClosed), findsNWidgets(2));
-    // الحي المقفول عليه شارة الاستلام.
-    expect(find.textContaining(kCoveragePickupOnly), findsOneWidget);
+    // الحي المفتوح جوه محافظة مقفولة بيتكتب عليه إنه مقفول مع المحافظة،
+    // والحي المقفول عليه «استلام بس». بنفلتر على نصوص الصفوف نفسها لأن سطر
+    // الشرح فوق الصفحة فيه «استلام بس» كمان.
+    final rowTexts = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data ?? '')
+        .where((s) => s.contains(kCoverageAreaGovClosed))
+        .toList();
+    expect(rowTexts.length, 2);
+    expect(rowTexts.where((s) => s.contains(kCoveragePickupOnly)).length, 1);
 
     final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
     expect(switches.length, 3);
