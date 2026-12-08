@@ -75,6 +75,40 @@ class _OrderDialogView extends StatelessWidget {
           ),
         );
 
+  /// سطر الصنف. الإضافات (modifiers) بتيجي من الـAPI في مصفوفة لوحدها وفلوسها
+  /// **مش** جوّه `total_price` بتاع الصنف (طلب #332: الصنف 135 + بيكون 15 =
+  /// 150 = subtotal). فالسطر بقى بيعرض فلوس الإضافات جنب اسمها، والمبلغ اللي
+  /// جنبه = الصنف + إضافاته، عشان السطر يجمع مع الإجمالي بدل ما يبان ناقص.
+  Widget _itemRow(Map<String, dynamic> it) {
+    final mods = ((it['modifiers'] as List?) ?? const []).cast<dynamic>();
+    num modsTotal = 0;
+    final modNames = <String>[];
+    for (final m in mods) {
+      if (m is Map) {
+        final p = numOf(m['total_price'] ?? m['unit_price']);
+        modsTotal += p;
+        modNames.add(p > 0 ? '${m['name']} ${money(p)}' : '${m['name']}');
+      } else {
+        modNames.add('$m');
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
+              '${modNames.isNotEmpty ? '\n   + ${modNames.join(kCommaSeparator)}' : ''}'
+              '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}',
+            ),
+          ),
+          Text(money(numOf(it['total_price']) + modsTotal)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = (o['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
@@ -172,22 +206,7 @@ child: Column(
               _row(kTime, dt(o['created_at'])),
               _row(kCancelReason, o['cancellation_reason']),
               const Divider(height: 24),
-              for (final it in items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
-                          '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join(kCommaSeparator)}' : ''}'
-                          '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}',
-                        ),
-                      ),
-                      Text(money(it['total_price'])),
-                    ],
-                  ),
-                ),
+              for (final it in items) _itemRow(it),
               const Divider(height: 24),
               _row(kSubtotal, money(o['subtotal'])),
               _row(kDelivery, money(o['delivery_fee'])),
