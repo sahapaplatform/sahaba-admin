@@ -78,6 +78,11 @@ class RestaurantFormState extends Equatable {
   final bool isPartner;
   final bool hideAccounts;
 
+  /// المتجر يقدر ينشئ حملة إعلانية (ads_enabled). الدالة `ads_create_campaign`
+  /// بترفض بـADS_NOT_ENABLED لو مقفول. مش بيوقف حملة شغالة — بيمنع إنشاء واحدة
+  /// جديدة بس (ads_pick مش بتقرأ العمود ده).
+  final bool adsEnabled;
+
   /// حقول التوصيل (الرسم الثابت/سعر الكيلو/أقصى مسافة) ظاهرة للتاجر في تطبيقه
   /// (show_delivery_to_merchant). مقفول = التاجر مش بيشوفهم ومش بيقدر يعدّلهم،
   /// والتعديل من لوحة الأدمن بس. الافتراضي في الداتابيز false.
@@ -113,6 +118,7 @@ class RestaurantFormState extends Equatable {
     this.deliveryBy = 'restaurant',
     this.isPartner = false,
     this.hideAccounts = false,
+    this.adsEnabled = true,
     this.acceptsDelivery = true,
     this.showDeliveryToMerchant = false,
     this.hideSubscription = false,
@@ -150,6 +156,7 @@ class RestaurantFormState extends Equatable {
     String? deliveryBy,
     bool? isPartner,
     bool? hideAccounts,
+    bool? adsEnabled,
     bool? acceptsDelivery,
     bool? showDeliveryToMerchant,
     bool? hideSubscription,
@@ -179,6 +186,7 @@ class RestaurantFormState extends Equatable {
         deliveryBy: deliveryBy ?? this.deliveryBy,
         isPartner: isPartner ?? this.isPartner,
         hideAccounts: hideAccounts ?? this.hideAccounts,
+        adsEnabled: adsEnabled ?? this.adsEnabled,
         acceptsDelivery: acceptsDelivery ?? this.acceptsDelivery,
         showDeliveryToMerchant: showDeliveryToMerchant ?? this.showDeliveryToMerchant,
         hideSubscription: hideSubscription ?? this.hideSubscription,
@@ -243,6 +251,9 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       deliveryBy: r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant',
       isPartner: r['is_partner'] == true,
       hideAccounts: r['accounts_card_hidden'] == true,
+      // العمود not null في الداتابيز وجاي من الـAPI (admin.ts) — بنقراه زي ما هو
+      // ومابنغيّرش قيمة أي متجر موجود.
+      adsEnabled: r['ads_enabled'] == true,
       // العمود في الداتابيز افتراضيه true؛ أي قيمة غير false معناها بيوصّل.
       acceptsDelivery: r['accepts_delivery'] != false,
       // مفيش افتراضي من عندنا: العمود في الداتابيز not null default false،
@@ -324,6 +335,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   void setChipOpacity(double v) => emit(state.copyWith(chipOpacity: v));
   void setBadgeWeight(int v) => emit(state.copyWith(badgeWeight: v));
   void setChipWeight(int v) => emit(state.copyWith(chipWeight: v));
+  void setAdsEnabled(bool v) => emit(state.copyWith(adsEnabled: v));
+
   void setHideAccounts(bool v) => emit(state.copyWith(hideAccounts: v));
 
   void setAcceptsDelivery(bool v) => emit(state.copyWith(acceptsDelivery: v));
@@ -444,6 +457,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'is_partner': state.isPartner,
       'accepts_delivery': state.acceptsDelivery,
       'show_delivery_to_merchant': state.showDeliveryToMerchant,
+      'ads_enabled': state.adsEnabled,
       'accounts_card_hidden': state.hideAccounts,
       'subscription_card_hidden': state.hideSubscription,
       'gateway_fee_pct': num.tryParse(d.gwFeePct.trim()),

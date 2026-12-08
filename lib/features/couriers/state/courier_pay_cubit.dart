@@ -103,23 +103,31 @@ class CourierPayCubit extends Cubit<CourierPayState> {
   int _next = 1;
 
   Future<CourierPayData> _fetch() {
-    final f = _repo.load().then(
-      (snap) => CourierPayData(
+    final f = _repo.load().then((snap) {
+      // صف لكل محافظة من `governorates` (مش بس اللي ليه مفتاح محفوظ)، عشان
+      // الشاشة تعرض الـ27 كلهم. اللي ليه `courier_pay:<id>` بياخد قيمه،
+      // واللي مالهوش بيفضل فاضي وبياخد الافتراضي لحد ما يتحفظ له رقم.
+      final stored = <int, Map<String, String>>{
+        for (final r in snap.rows)
+          if (r.govId != null) r.govId!: r.pay,
+      };
+      return CourierPayData(
         govs: snap.govs,
         def: snap.def,
         rows: [
-          for (final r in snap.rows)
-            CourierPayRowData(
-              key: _next++,
-              govId: r.govId,
-              saved: true,
-              pay: r.pay,
-            ),
+          for (final g in snap.govs)
+            if (g['id'] is int)
+              CourierPayRowData(
+                key: _next++,
+                govId: g['id'] as int,
+                saved: stored.containsKey(g['id']),
+                pay: stored[g['id']] ?? const {},
+              ),
         ],
         exDef: snap.exDef,
         exRows: snap.exRows,
-      ),
-    );
+      );
+    });
     f.then((d) {
       if (!isClosed) emit(state.copyWith(rows: d.rows, def: d.def));
     }, onError: (_) {});
@@ -128,22 +136,7 @@ class CourierPayCubit extends Cubit<CourierPayState> {
 
   void reload() => emit(state.copyWith(future: _fetch()));
 
-  void addRow() => emit(
-    state.copyWith(
-      rows: [
-        ...state.rows,
-        CourierPayRowData(key: _next++),
-      ],
-    ),
-  );
 
-  void setGov(int key, int? v) => emit(
-    state.copyWith(
-      rows: [
-        for (final r in state.rows) r.key == key ? r.copyWith(govId: v) : r,
-      ],
-    ),
-  );
 
   static bool _ok(String? t) {
     final s = (t ?? '').trim();

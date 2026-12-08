@@ -84,7 +84,12 @@ void main() {
 
   testWidgets('الحفظ بيبعت الأربع أرقام للافتراضي وبيرجع يحمّل من السيرفر', (tester) async {
     final repo = await _pump(tester);
-    await tester.tap(find.byType(FilledButton).at(1)); // الأول = الافتراضي
+    // زرار الحفظ جوه كارت الاستثناءات نفسه (الأول = الافتراضي)، مش بترتيب
+    // الأزرار على الشاشة.
+    await tester.tap(find.descendant(
+      of: find.byKey(const Key('courierPayExceptionCard')),
+      matching: find.byType(FilledButton),
+    ).first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(repo.exSaves.length, 1);
     expect(repo.exSaves.single.govId, isNull);
@@ -100,9 +105,18 @@ void main() {
 
   testWidgets('خانة فاضية بتمنع الحفظ وبتقول السبب', (tester) async {
     final repo = await _pump(tester);
-    // أول ٤ خانات بتاعة أجر الطلب الافتراضي، فالخانة ٤ أول خانة استثناء.
-    await tester.enterText(find.byType(TextField).at(4), '');
-    await tester.tap(find.byType(FilledButton).at(1));
+    // أول خانة جوه كارت الاستثناءات (الافتراضي).
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('courierPayExceptionCard')),
+        matching: find.byType(TextField),
+      ).first,
+      '',
+    );
+    await tester.tap(find.descendant(
+      of: find.byKey(const Key('courierPayExceptionCard')),
+      matching: find.byType(FilledButton),
+    ).first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(repo.exSaves, isEmpty);
     expect(find.text(kCourierPayExceptionNumbersInvalid), findsOneWidget);
