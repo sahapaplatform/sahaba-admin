@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sahaba_admin/features/restaurants/domain/restaurants_data.dart';
 import 'package:sahaba_admin/features/restaurants/presentation/restaurant_form.dart';
 import 'package:sahaba_admin/core/constants/app_strings.dart';
-import 'test_fonts.dart';
 
 /// حماية انحدار لفورم المتجر — نفس فكرة حوار ساعات العمل: الويدجت بيتبمب
 /// بالحالة الحقيقية وبيتقفل شكله بـgolden، ومقارنة قبل/بعد بتبقى بالبكسل.
@@ -94,7 +93,6 @@ void main() {
       prevOnError?.call(details);
     };
     addTearDown(() => FlutterError.onError = prevOnError);
-    await loadTestFonts();
     await tester.binding.setSurfaceSize(const Size(700, 1600));
     final r = <String, dynamic>{
       'id': 'test-id',
@@ -141,5 +139,11 @@ void main() {
 
     expect(tester.widget<SwitchListTile>(sw).value, isTrue,
         reason: 'الضغط على سويتش الإعلانات لازم يقلبه — لو فشل هنا يبقى العيب في الويدجت نفسه');
+
+    // خلّص أي أنيميشن شغّال (السويتش نفسه) قبل ما الشجرة تتقفل، عشان التست مايفشلش
+    // في الـteardown برسالة "An animation is still running...".
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 }
