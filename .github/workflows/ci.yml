@@ -15,7 +15,16 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos
+      # خطوة تشخيص مؤقتة: بتطلّع كل سطر من ناتج التحليل كـannotation عشان يتقرأ من الـAPI.
+      - name: analyze (diagnostic)
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze.out 2>&1
+          code=$?
+          echo "analyze exit=$code"
+          cat analyze.out
+          while IFS= read -r line; do echo "::error title=analyze::$line"; done < analyze.out
+          exit $code
       - run: flutter test
 
 
