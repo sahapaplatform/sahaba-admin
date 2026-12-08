@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/core.dart';
+import '../../ads/presentation/ads_page.dart';
 import '../../auth/presentation/mfa_enroll_page.dart';
 import '../state/nav_counts_cubit.dart';
 import '../state/shell_cubit.dart';
@@ -47,8 +48,11 @@ class _ShellView extends StatelessWidget {
   final VoidCallback onLogout;
   const _ShellView(this.onLogout);
 
-  Widget _page(BuildContext context, ShellState st) => appRoutes[st.index]
-      .build(ValueKey('${st.index}-${st.gen}'), context.read<ShellCubit>().go);
+  Widget _page(BuildContext context, ShellState st) => st.newCampaign
+      // `/campaigns/new`: نفس شاشة الإعلانات، بس بتفتح على حوار حملة جديدة.
+      ? AdsPage(key: ValueKey('${st.index}-${st.gen}'), openNew: true)
+      : appRoutes[st.index]
+          .build(ValueKey('${st.index}-${st.gen}'), context.read<ShellCubit>().go);
 
   /// القايمة الجانبية: كل قسم عنوان بيتفتح ويقفل، وجواه شاشاته.
   /// labels=false بيعرض أيقونات بس (شاشة متوسطة العرض).

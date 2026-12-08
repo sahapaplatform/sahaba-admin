@@ -241,6 +241,8 @@ const kGovernorate = 'المحافظة';
 
 /// طلب قديم اتسجل قبل ما المحافظة تتحفظ عليه — بنقولها صريح بدل ما السطر يختفي.
 const kGovernorateNotSnapshotted = 'مش مسجّلة وقت الطلب';
+/// فاضى في سطر قايمة: شرطة قصيرة بدل نص طويل بيكسر السطر (التفاصيل فيها النص الكامل).
+const kEmptyDash = '—';
 const kSettingsOfferSecondsLabel = 'المدة بالثواني (30 - 900)';
 const kSettingsOfferSecondsTip = 'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.';
 const kPercentLabelFull = 'النسبة %';

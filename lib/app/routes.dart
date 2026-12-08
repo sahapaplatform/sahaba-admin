@@ -75,8 +75,15 @@ final List<AppRoute> appRoutes = [
   AppRoute('settings', kNavCustomerFees, kNavGroupSettings, AppIcons.navSettings, (k, _) => SettingsPage(key: k)),
 ];
 
+/// `/campaigns/new` مش شاشة في القايمة: رابط إنشاء حملة، بيفتح شاشة الإعلانات
+/// على حوار «حملة جديدة» على طول بدل ما يروح لآخر شاشة أو للنظرة العامة.
+const kNewCampaignPath = 'campaigns';
+
+bool isNewCampaignPath(String? first) => first == kNewCampaignPath;
+
 /// Index of the route for a URL path segment (0 when unknown).
 int routeIndexForPath(String? first) {
+  if (isNewCampaignPath(first)) return routeIndex('ads');
   final k = appRoutes.indexWhere((r) => r.path == first);
   return k < 0 ? 0 : k;
 }
