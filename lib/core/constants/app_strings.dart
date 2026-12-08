@@ -59,6 +59,7 @@ const kNavGroupOps = 'التشغيل';
 const kNavStoreTypes = 'التصنيفات الرئيسية';
 const kNavFoodCategories = 'التصنيفات الفرعية';
 const kNavReports = 'التقارير';
+const kNavPayments = 'سجل المدفوعات';
 const kNavDiscounts = 'الخصومات';
 const kNavPlans = 'الخطط والاشتراكات';
 const kNavGroupHome = 'الرئيسية';

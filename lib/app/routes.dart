@@ -19,6 +19,7 @@ import '../features/modifiers/presentation/modifiers_page.dart';
 import '../features/orders/presentation/orders_page.dart';
 import '../features/overview/presentation/overview_page.dart';
 import '../features/plans/presentation/plans_page.dart';
+import '../features/payments/presentation/payments_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/request_log/presentation/request_log_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
@@ -66,6 +67,7 @@ final List<AppRoute> appRoutes = [
   AppRoute('coupons', kNavCoupons, kNavGroupOffers, AppIcons.navCoupons, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', kNavDiscounts, kNavGroupOffers, AppIcons.navDiscounts, (k, _) => DiscountsPage(key: k)),
   AppRoute('refunds', kNavRefunds, kNavGroupMoney, AppIcons.navRefunds, (k, _) => RefundsPage(key: k)),
+  AppRoute('payments', kNavPayments, kNavGroupMoney, AppIcons.navPayments, (k, _) => PaymentsPage(key: k)),
   AppRoute('reports', kNavReports, kNavGroupMoney, AppIcons.navReports, (k, _) => ReportsPage(key: k)),
   AppRoute('plans', kNavPlans, kNavGroupAdmin, AppIcons.navPlans, (k, _) => PlansPage(key: k)),
   AppRoute('audit', kNavAudit, kNavGroupAdmin, AppIcons.navAudit, (k, _) => AuditPage(key: k)),
