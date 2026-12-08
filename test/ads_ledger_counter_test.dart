@@ -67,6 +67,15 @@ class _Repo implements AdsRepo {
   }) async {}
 }
 
+void _dumpTexts(WidgetTester tester, String tag) {
+  final texts = tester
+      .widgetList<Text>(find.byType(Text))
+      .map((t) => t.data ?? '')
+      .where((t) => t.isNotEmpty)
+      .toList();
+  debugPrint('DUMP[$tag] ${texts.join(" | ")}');
+}
+
 Future<void> _openLedger(WidgetTester tester, AdsRepo repo) async {
   await loadTestFonts();
   await tester.binding.setSurfaceSize(const Size(1100, 760));
@@ -80,6 +89,7 @@ Future<void> _openLedger(WidgetTester tester, AdsRepo repo) async {
   await tester.tap(find.text('الدفتر'));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));
+  _dumpTexts(tester, 'after-tap');
 }
 
 void main() {

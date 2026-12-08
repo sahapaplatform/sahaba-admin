@@ -28,7 +28,8 @@ jobs:
           set +e
           flutter test test/ads_ledger_counter_test.dart > test.out 2>&1
           code=$?
-          grep -nE "\[E\]|Expected:|Actual:|Which:|tests? failed|No element" test.out | head -8 | while IFS= read -r line; do echo "::error title=test::$line"; done
+          grep -nE "DUMP\[" test.out | head -2 | cut -c1-1200 | while IFS= read -r line; do echo "::error title=dump::$line"; done
+          grep -nE "\[E\]|Expected:|Actual:|Which:|tests? failed|No element" test.out | head -6 | while IFS= read -r line; do echo "::error title=test::$line"; done
           tail -3 test.out | while IFS= read -r line; do echo "::error title=tail::$line"; done
           exit $code
 
