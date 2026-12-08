@@ -1673,6 +1673,12 @@ const kAuditChangedFields = 'اتغيّر: ';
 const kAuditLoadOlder = 'حمّل الأقدم';
 const kAuditLoadOlderFailed = 'ماقدرناش نحمّل الأقدم، جرّب تاني';
 const kAuditShownRows = 'الصفوف المعروضة: ';
+
+// أنواع قيود دفتر الإعلانات (ad_ledger.kind) — بتتعرض عربي في اللوحة.
+const kAdKindFunding = 'تحصيل ميزانية إعلانات';
+const kAdKindDailyCharge = 'خصم يومي';
+const kAdKindRefund = 'استرداد';
+const kAdKindAdjustment = 'تسوية';
 const kAuditNoDetails = 'مفيش تفاصيل زيادة على الصف ده.';
 
 // سجل طلبات الأدمن (قراءة بس من admin_request_log).
