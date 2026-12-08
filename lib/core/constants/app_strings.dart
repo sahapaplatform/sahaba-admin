@@ -199,6 +199,10 @@ const kAuditEntityProduct = 'منتج';
 const kAuditActionFallback = 'عملية إدارية';
 const kAuditStatusChange = 'الحالة: ';
 const kAuditDetailsNote = 'ملاحظة: ';
+// صف تغيير إعداد: المفتاح + القيمة القديمة والجديدة (platform_settings).
+const kAuditSettingChange = 'الإعدادات: ';
+const kAuditSettingFrom = 'من ';
+const kAuditSettingTo = 'إلى ';
 
 // ===== features/modifiers =====
 const kModSearchHint = 'ابحث باسم المجموعة أو الإضافة';
