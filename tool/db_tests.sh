@@ -19,6 +19,7 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v68 بدون تغيير: مانيفست sahaba-db اتصحح (book_order_billing ffef8146/72، PR #83) والأرشيف v68 فيه التصحيح أصلًا.
 ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-09-v68.zip}"
 ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-72892c367ac521c86c1d31234c4c9f5d216d137eb8e29bceff60168a62d6dcf0}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
