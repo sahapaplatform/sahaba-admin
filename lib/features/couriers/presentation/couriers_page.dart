@@ -203,6 +203,9 @@ child: Column(
 
   Widget _card(BuildContext context, Map<String, dynamic> k) {
     final active = k['is_active'] == true;
+    final avail = k['is_available'] == true;
+    // «متاح» علم من المندوب؛ التوزيع بيسأل كمان على موقع أحدث من ١٠ دقايق.
+    final stale = isLocationStale(k['last_location_at']);
     final bal = (k['balance'] as Map?)?.cast<String, dynamic>() ?? {};
     return Card(
       child: Padding(
@@ -240,16 +243,19 @@ child: Column(
                 ),
                 if (active)
                   _chip(
-                    k['is_available'] == true ? kAvailable : kUnavailable,
-                    k['is_available'] == true ? kSuccess : kInkMuted,
+                    !avail
+                        ? kUnavailable
+                        : (stale ? kAvailableStaleLocation : kAvailable),
+                    !avail ? kInkMuted : (stale ? kWarn : kSuccess),
                   ),
+                if (active && avail && stale) infoTip(kStaleLocationTip),
                 if (k['current_order_id'] != null)
                   _chip(kHasOrder, kWarn),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${k['last_location_at'] == null ? kNone : dt(k['last_location_at'])}',
+              'طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${_lastLocationLine(k)}',
               style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
             ),
             if (bal.isNotEmpty) ...[
@@ -314,6 +320,14 @@ child: Column(
         ),
       ),
     );
+  }
+
+  /// «آخر موقع: 2026/12/07 09:12 (قبل يومين)» — العمر هو اللى بيوضّح إن الموقع بايت.
+  String _lastLocationLine(Map<String, dynamic> k) {
+    final raw = k['last_location_at'];
+    final at = DateTime.tryParse('${raw ?? ''}');
+    if (raw == null || at == null) return kNone;
+    return '${dt(raw)} (${ageLabel(DateTime.now().difference(at))})';
   }
 
   Widget _chip(String t, Color c) => Container(

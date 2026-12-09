@@ -34,6 +34,35 @@ Color netColor(dynamic net) {
   return n > 0 ? kAmberInk : kSuccessText;
 }
 
+/// مدة صلاحية آخر موقع للتوزيع الأوتوماتيك.
+///
+/// نفس شرط `private.courier_dispatch` فى السيرفر: last_location_at > now() - 10 minutes.
+/// لو الشرط اتغيّر هناك، الرقم ده يتغيّر معاه — عشان اللوحة ماتقولش «متاح» لمندوب
+/// التوزيع شايفه غير مؤهل.
+const kDispatchLocationMaxAge = Duration(minutes: 10);
+
+/// آخر موقع قديم لدرجة إن التوزيع مش هيشوف المندوب. مفيش موقع خالص = قديم.
+bool isLocationStale(dynamic lastLocationAt, {DateTime? now}) {
+  final at = DateTime.tryParse('${lastLocationAt ?? ''}');
+  if (at == null) return true;
+  return (now ?? DateTime.now()).difference(at) > kDispatchLocationMaxAge;
+}
+
+/// المندوب فى اللوحة «متاح» أو «مش متاح»، بس التوزيع بيحتاج كمان موقع حديث.
+/// الدالة دى بتقول هل التوزيع هيشوفه دلوقتى فعلًا.
+bool isDispatchable(Map<String, dynamic> k, {DateTime? now}) =>
+    k['is_active'] != false &&
+    k['is_available'] == true &&
+    !isLocationStale(k['last_location_at'], now: now);
+
+/// عمر آخر موقع بكلام مفهوم (دلوقتي / قبل ٥ دقيقة / قبل ٣ ساعة / قبل يوم).
+String ageLabel(Duration d) {
+  if (d.inMinutes < 1) return 'دلوقتي';
+  if (d.inMinutes < 60) return 'قبل ${d.inMinutes} دقيقة';
+  if (d.inHours < 24) return 'قبل ${d.inHours} ساعة';
+  return 'قبل ${d.inDays} يوم';
+}
+
 /// ٣ صناديق جنب بعض (فلوس الأكل / رسوم سحابة / أجر المندوب) + الصافي.
 class BalanceBoxes extends StatelessWidget {
   final Map<String, dynamic> b;
