@@ -86,6 +86,16 @@ class _ZonesView extends StatelessWidget {
   }
 }
 
+/// الحي ليه مضلع؟ الـAPI لو بقى بيرجّع `has_polygon` بناخده زي ما هو،
+/// وإلا بنحسبها من طول الـpolygon (ده اللي GET /admin/coverage بيرجّعه دلوقت).
+bool _areaHasPolygon(Map<String, dynamic> a) {
+  final flag = a['has_polygon'];
+  if (flag is bool) return flag;
+  return ((a['polygon'] as List?) ?? const []).isNotEmpty;
+}
+
+int? _intOrNull(Object? v) => v is num ? v.toInt() : null;
+
 /// كارت المحافظة: المفتاح الكبير فوق، وتحته أحياؤها بمفاتيحها.
 class _GovernorateCard extends StatelessWidget {
   final Map<String, dynamic> g;
@@ -100,6 +110,14 @@ class _GovernorateCard extends StatelessWidget {
     final areas = ((g['areas'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final visible = (g['stores_visible'] as num?)?.toInt() ?? 0;
     final total = (g['stores_total'] as num?)?.toInt() ?? 0;
+    // ملخص المحافظة: بنفضّل حقول السيرفر لو موجودة، وإلا بنحسبها من الأحياء.
+    final apiNoPolygon = _intOrNull(g['areas_no_polygon']);
+    final apiClosed = _intOrNull(g['areas_closed']);
+    final apiReady = g['delivery_ready'] is bool ? g['delivery_ready'] as bool : null;
+    final noPolygon = apiNoPolygon ?? areas.where((a) => !_areaHasPolygon(a)).length;
+    final closed = apiClosed ?? areas.where((a) => a['is_open'] != true).length;
+    final ready = apiReady ?? (open && areas.any((a) => a['is_open'] == true && _areaHasPolygon(a)));
+    final summaryDerived = apiNoPolygon == null || apiClosed == null || apiReady == null;
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Padding(
@@ -121,6 +139,19 @@ class _GovernorateCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Switch(value: open, onChanged: onToggleGov),
           ]),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(
+              '$kCoverageAreasNoPolygon: $noPolygon  •  $kCoverageAreasClosed: $closed  •  '
+              '${ready ? kCoverageReadyYes : kCoverageReadyNo}'
+              '${summaryDerived ? ' ($kCoverageDerivedNote)' : ''}',
+              style: TextStyle(
+                fontSize: AppText.sizeXs,
+                height: 1.45,
+                color: (noPolygon > 0 || closed > 0 || !ready) ? kWarn : kInkSoft,
+              ),
+            ),
+          ),
           if (!open)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -137,6 +168,7 @@ class _GovernorateCard extends StatelessWidget {
                 // الحالة الداخلية محفوظة، بس العرض بيوضّح إنها واقفة مع المحافظة.
                 final running = open && areaOpen;
                 final corners = ((a['polygon'] as List?) ?? const []).length;
+                final hasPolygon = _areaHasPolygon(a);
                 final stateText = !open
                     ? kCoverageAreaGovClosed
                     : (areaOpen ? kZoneOpenLabel : kZoneClosedLabel);
@@ -153,7 +185,7 @@ class _GovernorateCard extends StatelessWidget {
                       ].join('  •  ')),
                       // الحي من غير مضلع مش بيدخل التغطية أصلًا — التحذير هنا عشان
                       // «0 كورنر» لوحدها كانت بتعدي كأنها معلومة عادية.
-                      if (corners == 0)
+                      if (!hasPolygon)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(kCoverageNoPolygon,

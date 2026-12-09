@@ -19,4 +19,12 @@ const kZoneNoPolygonWarn = 'مفيش مضلع على الخريطة — الحي
 const kCoverageNoGovernorates = 'مفيش محافظات';
 const kCoverageNoAreas = 'مفيش أحياء على المحافظة دي لسه.';
 const kCoverageStores = 'متجر ظاهر';
+
+// ملخص المحافظة (٩ ديسمبر ٢٠٢٦): الـAPI لسه مش بيرجّع ملخص، فالشاشة بتحسبه من
+// الأحياء اللي معاها. لو الحقول وصلت من السيرفر، هي اللي تتحسب — هي المرجع.
+const kCoverageAreasNoPolygon = 'أحياء من غير مضلع';
+const kCoverageAreasClosed = 'أحياء مقفولة';
+const kCoverageReadyYes = 'جاهزة للتوصيل';
+const kCoverageReadyNo = 'مش جاهزة للتوصيل';
+const kCoverageDerivedNote = 'محسوبة من الأحياء';
 const kCoverageEditPolygon = 'ارسم مضلع الحي';

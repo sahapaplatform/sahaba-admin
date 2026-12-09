@@ -48,6 +48,49 @@ void main() {
     await _end(tester);
   });
 
+  // 2026-12-09: ملخص المحافظة — الـAPI لسه مش بيرجّع ملخص، فالشاشة بتحسبه من
+  // الأحياء وبتقول إنه محسوب؛ ولو الحقول وصلت من السيرفر بتحسبها هي.
+  testWidgets('ملخص المحافظة: عدد الأحياء من غير مضلع والمقفولة والجاهزية', (tester) async {
+    final repo = FakeZonesRepo();
+    await _open(tester, repo);
+
+    // الإسكندرية: حي واحد من غير مضلع (سيدي بشر) وحي مقفول واحد، وفيه حي مفتوح بمضلع.
+    expect(find.text('$kCoverageAreasNoPolygon: 1  •  $kCoverageAreasClosed: 1  •  '
+        '$kCoverageReadyYes ($kCoverageDerivedNote)'), findsOneWidget);
+    // القاهرة مقفولة ومن غير أحياء → مش جاهزة.
+    expect(find.text('$kCoverageAreasNoPolygon: 0  •  $kCoverageAreasClosed: 0  •  '
+        '$kCoverageReadyNo ($kCoverageDerivedNote)'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('ملخص المحافظة بيفضّل حقول السيرفر لو موجودة (has_polygon / areas_no_polygon)', (tester) async {
+    const sample = <Map<String, dynamic>>[
+      {
+        'governorate_id': 3,
+        'governorate_name': 'الإسكندرية',
+        'governorate_open': true,
+        'stores_visible': 1,
+        'stores_total': 2,
+        'areas_no_polygon': 7,
+        'areas_closed': 4,
+        'delivery_ready': false,
+        'areas': [
+          // polygon فاضي بس السيرفر بيقول عليه مضلع — كلام السيرفر هو اللي يتحسب.
+          {'id': 'a1', 'name_ar': 'سموحة', 'is_active': true, 'is_open': true, 'polygon': [], 'has_polygon': true},
+        ],
+      },
+    ];
+    final repo = FakeZonesRepo(governorates: sample);
+    await _open(tester, repo);
+
+    expect(find.text('$kCoverageAreasNoPolygon: 7  •  $kCoverageAreasClosed: 4  •  $kCoverageReadyNo'),
+        findsOneWidget);
+    // الحقول كلها موجودة → مفيش «محسوبة من الأحياء»، ومفيش تحذير مضلع على الحي.
+    expect(find.textContaining(kCoverageDerivedNote), findsNothing);
+    expect(find.text(kCoverageNoPolygon), findsNothing);
+    await _end(tester);
+  });
+
   // 2026-12-09: الحي اللي من غير مضلع مش بيدخل التغطية أصلًا، فالشاشة لازم تقولها
   // صريح بدل ما «0 كورنر» تعدي كأنها معلومة عادية.
   testWidgets('الحي من غير مضلع عليه تحذير واضح في القايمة', (tester) async {
