@@ -396,6 +396,11 @@ class Api {
   static const _lockStale = Duration(seconds: 20);
   static const _refreshTries = 3;
 
+  /// مهلة تحديث الجلسة: قبل كده الـPOST كان من غير مهلة، فلو الاتصال اتعلّق
+  /// النداء كان بيفضل مستني قبل ما أي تايم أوت تاني (٢٠ ثانية للطلبات) يشتغل.
+  /// قابلة للتغيير في الاختبارات.
+  static Duration refreshTimeout = const Duration(seconds: 15);
+
   /// Reads a key straight out of shared browser storage, past this tab's prefs
   /// cache. Set in main() on the web; null elsewhere.
   static String? Function(String key)? crossTabRead;
@@ -473,11 +478,13 @@ class Api {
       try {
         http.Response r;
         try {
-          r = await http.post(
-            Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
-            headers: {'apikey': anonKey, 'content-type': 'application/json'},
-            body: jsonEncode({'refresh_token': _refresh}),
-          );
+          r = await http
+              .post(
+                Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
+                headers: {'apikey': anonKey, 'content-type': 'application/json'},
+                body: jsonEncode({'refresh_token': _refresh}),
+              )
+              .timeout(refreshTimeout);
         } catch (_) {
           continue; // network hiccup: keep the session and try again
         }
