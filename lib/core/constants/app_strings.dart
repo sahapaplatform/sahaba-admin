@@ -1374,6 +1374,9 @@ const kAdsFilterPending = 'مستنية';
 const kAdsFilterActive = 'شغالة';
 const kAdsFilterRejected = 'مرفوضة';
 const kAdsFilterFinished = 'خلاص';
+/// تابين كانوا ناقصين: الحملة الملغية والموقوفة مالهمش طريق غير «الكل».
+const kAdsFilterCancelled = 'ملغية';
+const kAdsFilterPaused = 'موقوفة';
 const kAdsFilterEmpty = 'مفيش حملات بالحالة دى';
 const kAdsCampaignSearchHint = 'اسم أو رقم أو تليفون';
 const kAdsCampaignNoMatch = 'مفيش حملات بالبحث ده';

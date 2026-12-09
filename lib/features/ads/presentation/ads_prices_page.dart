@@ -44,18 +44,21 @@ class _AdsPricesView extends StatelessWidget {
             onRetry: cubit.load,
             builder: (cfg) {
               final cats = ((cfg['categories'] as List?) ?? const []).cast<Map<String, dynamic>>();
-              final all = cfg['all_daily_price'];
+              final all = numOrNull(cfg['all_daily_price']);
+              final general = numOrNull(cfg['daily_price']);
               // الشكل الجديد من v244: daily_price هو السعر الفعّال (سعر التصنيف لو
               // موجود وإلا السعر العام)، وhas_own_price بيقول هل ليه سعر خاص.
               // بنقرا الاتنين الشكلين عشان الشاشة تفضل شغالة لو الـAPI رجّع القديم.
               String catId(Map<String, dynamic> c) => '${c['category_id'] ?? c['id'] ?? ''}';
               bool own(Map<String, dynamic> c) =>
                   c['has_own_price'] == true ||
-                  (c['has_own_price'] == null && c['daily_price'] != null && c['effective_price'] == null);
+                  (c['has_own_price'] == null &&
+                      numOrNull(c['daily_price']) != null &&
+                      numOrNull(c['effective_price']) == null);
+              // الـAPI بيرجّع الأسعار نص ("15.00") في بعض الردود، والقيمة الفاضية
+              // معناها «مفيش سعر». numOrNull بتقرا الشكلين، والترتيب: الفعّال الأول.
               num? effective(Map<String, dynamic> c) =>
-                  (c['effective_price'] ?? c['daily_price']) is num
-                      ? (c['effective_price'] ?? c['daily_price']) as num
-                      : null;
+                  numOrNull(c['effective_price']) ?? numOrNull(c['daily_price']);
               return ListView(padding: pagePad(context, top: 16), children: [
                 DSection(kAdsPricesTitle, Icons.sell_outlined, [
                   _PriceRow(
@@ -63,10 +66,10 @@ class _AdsPricesView extends StatelessWidget {
                     title: kAdsAllCategories,
                     subtitle: [
                       kAdsAllPriceHint,
-                      if (cfg['daily_price'] != null) '$kAdsGeneralPrice: ${money(cfg['daily_price'])}',
+                      if (general != null) '$kAdsGeneralPrice: ${money(general)}',
                       if (cfg['min_days'] != null) '$kAdsMinDays: ${cfg['min_days']}',
                     ].join('  •  '),
-                    initial: all == null ? '' : numText(all as num),
+                    initial: all == null ? '' : numText(all),
                     hint: kAdsPriceEmptyHint,
                     busy: cubit.state.savingId == 'all',
                     onSave: (raw) => _run(context, () => cubit.saveAll(raw)),

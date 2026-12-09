@@ -68,6 +68,8 @@ class _AdsViewState extends State<_AdsView>
         return kCancelledF;
       case 'rejected':
         return kAdsRejected;
+      case 'paused':
+        return kSuspended;
       default:
         return s;
     }
@@ -112,7 +114,9 @@ class _AdsViewState extends State<_AdsView>
     (null, kAdsFilterAll),
     ('pending', kAdsFilterPending),
     ('active', kAdsFilterActive),
+    ('paused', kAdsFilterPaused),
     ('rejected', kAdsFilterRejected),
+    ('cancelled', kAdsFilterCancelled),
     ('finished', kAdsFilterFinished),
   ];
 
