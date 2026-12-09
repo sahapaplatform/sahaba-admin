@@ -86,11 +86,11 @@ class _ZonesView extends StatelessWidget {
   }
 }
 
-/// الحي ليه مضلع؟ الـAPI لو بقى بيرجّع `has_polygon` بناخده زي ما هو،
-/// وإلا بنحسبها من طول الـpolygon (ده اللي GET /admin/coverage بيرجّعه دلوقت).
+/// الحي ليه مضلع؟ عقد الـAPI (باتش التغطية) بيرجّع `no_polygon` بوليان،
+/// ولو مش موجود بنحسبها من طول الـpolygon (اللي GET /admin/coverage بيرجّعه دلوقت).
 bool _areaHasPolygon(Map<String, dynamic> a) {
-  final flag = a['has_polygon'];
-  if (flag is bool) return flag;
+  final flag = a['no_polygon'];
+  if (flag is bool) return !flag;
   return ((a['polygon'] as List?) ?? const []).isNotEmpty;
 }
 
@@ -111,7 +111,7 @@ class _GovernorateCard extends StatelessWidget {
     final visible = (g['stores_visible'] as num?)?.toInt() ?? 0;
     final total = (g['stores_total'] as num?)?.toInt() ?? 0;
     // ملخص المحافظة: بنفضّل حقول السيرفر لو موجودة، وإلا بنحسبها من الأحياء.
-    final apiNoPolygon = _intOrNull(g['areas_no_polygon']);
+    final apiNoPolygon = _intOrNull(g['areas_without_polygon']);
     final apiClosed = _intOrNull(g['areas_closed']);
     final apiReady = g['delivery_ready'] is bool ? g['delivery_ready'] as bool : null;
     final noPolygon = apiNoPolygon ?? areas.where((a) => !_areaHasPolygon(a)).length;

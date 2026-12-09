@@ -63,7 +63,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('ملخص المحافظة بيفضّل حقول السيرفر لو موجودة (has_polygon / areas_no_polygon)', (tester) async {
+  testWidgets('ملخص المحافظة بيفضّل حقول السيرفر لو موجودة (no_polygon / areas_without_polygon)', (tester) async {
     const sample = <Map<String, dynamic>>[
       {
         'governorate_id': 3,
@@ -71,12 +71,12 @@ void main() {
         'governorate_open': true,
         'stores_visible': 1,
         'stores_total': 2,
-        'areas_no_polygon': 7,
+        'areas_without_polygon': 7,
         'areas_closed': 4,
         'delivery_ready': false,
         'areas': [
-          // polygon فاضي بس السيرفر بيقول عليه مضلع — كلام السيرفر هو اللي يتحسب.
-          {'id': 'a1', 'name_ar': 'سموحة', 'is_active': true, 'is_open': true, 'polygon': [], 'has_polygon': true},
+          // polygon فاضي بس السيرفر بيقول no_polygon=false — كلام السيرفر هو اللي يتحسب.
+          {'id': 'a1', 'name_ar': 'سموحة', 'is_active': true, 'is_open': true, 'polygon': [], 'no_polygon': false},
         ],
       },
     ];
