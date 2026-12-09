@@ -38,11 +38,27 @@ class OrderDialog extends StatelessWidget {
   );
 }
 
-class _OrderDialogView extends StatelessWidget {
+class _OrderDialogView extends StatefulWidget {
   final Map<String, dynamic> o;
   final CourierBoxRepo? courierBoxRepo;
   final BlockPhoneRepo? blockPhoneRepo;
   const _OrderDialogView(this.o, {this.courierBoxRepo, this.blockPhoneRepo});
+
+  @override
+  State<_OrderDialogView> createState() => _OrderDialogViewState();
+}
+
+class _OrderDialogViewState extends State<_OrderDialogView> {
+  Map<String, dynamic> get o => widget.o;
+  CourierBoxRepo? get courierBoxRepo => widget.courierBoxRepo;
+  BlockPhoneRepo? get blockPhoneRepo => widget.blockPhoneRepo;
+
+  /// بعد أي إسناد/سحب من صندوق المندوب، سطر «الطلب مستني مندوب» لازم يتحدّث في نفس اللحظة.
+  /// قبل كده كان بيفضل ظاهر بعد الإسناد لحد ما الأدمن يقفل الطلب ويفتحه تاني (اتشاف حي على #404).
+  void _onCourierChanged(bool hasCourier) {
+    o['needs_courier'] = !hasCourier;
+    if (mounted) setState(() {});
+  }
 
   Future<void> _set(BuildContext context, String s) async {
     final nav = Navigator.of(context);
@@ -252,7 +268,9 @@ child: Column(
                   ),
                 ),
               CourierBox('${o['id']}', status,
-                  repo: courierBoxRepo, showDeliveryBySwitch: true),
+                  repo: courierBoxRepo,
+                  showDeliveryBySwitch: true,
+                  onCourierChanged: _onCourierChanged),
               const SizedBox(height: AppSpacing.lg),
               if (status != 'delivered' && status != 'cancelled') ...[
                 const Text(
