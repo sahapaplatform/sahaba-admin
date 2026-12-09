@@ -205,7 +205,11 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
           // السيرفر بيرجّع parts ككائن قيمه null للأوردر اللي لسه مش مسلّم،
           // فبنقول «لسه مفيش أجر» بدل ما نكتب صفر. الأوردر المسلّم اللي
           // أجزاؤه مش راجعة ليه كلام تاني، عشان ميبقاش الواحد فاكر إنه لسه متسلّمش.
-          if (_hasParts(parts)) ...[
+          // في تاب «بالمحافظة» مفيش parts (الصف مجموع من أوردرات كتير) فبنعرض
+          // مجموع courier_pay — من غير ما نقول «لسه مفيش أجر».
+          if (aggregated) ...[
+            (kDeliveryNumbersTotal, money(r['courier_pay'])),
+          ] else if (_hasParts(parts)) ...[
             (kDeliveryNumbersTotal, money(r['courier_pay'])),
             (kDeliveryNumbersOrderFee, money(parts!['order_fee'])),
             (kDeliveryNumbersPickupFee, money(parts['pickup_fee'])),

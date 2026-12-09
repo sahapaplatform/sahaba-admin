@@ -104,6 +104,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
+    // أجر المندوب في الصف المجموع بيبان مجموع (٥ × ٢٨ = ١٤٠) مش «لسه مفيش أجر».
+    expect(find.text(kDeliveryNumbersNoPayYet), findsNothing);
+    expect(find.text('140 ج.م'), findsWidgets);
+
     // كل الصفوف الخمسة محسوبين: توصيل ٥٠٠ (مش ٢٠٠ بتاعة أول صفحة).
     expect(find.text('${kDeliveryNumbersGovBasis}: 5 / 5 $kDeliveryNumbersOrders'), findsOneWidget);
     expect(find.text('500 ج.م'), findsOneWidget);
