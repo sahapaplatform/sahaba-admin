@@ -1,4 +1,6 @@
 import 'package:intl/intl.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 num numOf(dynamic v) => v is num ? v : (num.tryParse('$v') ?? 0);
 
@@ -21,17 +23,31 @@ String money(dynamic v) {
   return '$s ج.م';
 }
 
+/// اللوحة بتتقرا من القاهرة: بنعرض الأوقات بتوقيت `Africa/Cairo` مهما كان توقيت
+/// جهاز اللي فاتح (قرار المالك ٩ ديسمبر ٢٠٢٦ — صف 80bc: وقت UTC+11 في سجل
+/// العمليات كان بيضلّل). قاعدة الصيف/الشتاء جاية من قاعدة بيانات IANA جوه
+/// الحزمة، مش إزاحة ثابتة.
+bool _tzReady = false;
+tz.Location _cairo() {
+  if (!_tzReady) {
+    tzdata.initializeTimeZones();
+    _tzReady = true;
+  }
+  return tz.getLocation('Africa/Cairo');
+}
+
+/// القيمة جاية من الـAPI كـUTC؛ بنحوّلها للحظة نفسها بتوقيت القاهرة.
 String dt(dynamic v) {
   if (v == null) return '-';
-  final d = DateTime.tryParse('$v')?.toLocal();
+  final d = DateTime.tryParse('$v');
   if (d == null) return '-';
-  return DateFormat('yyyy/MM/dd  HH:mm').format(d);
+  return DateFormat('yyyy/MM/dd  HH:mm').format(tz.TZDateTime.from(d, _cairo()));
 }
 
 String dOnly(dynamic v) {
   if (v == null) return '-';
-  final d = DateTime.tryParse('$v')?.toLocal();
+  final d = DateTime.tryParse('$v');
   if (d == null) return '-';
-  return DateFormat('yyyy/MM/dd').format(d);
+  return DateFormat('yyyy/MM/dd').format(tz.TZDateTime.from(d, _cairo()));
 }
 
