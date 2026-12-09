@@ -46,16 +46,20 @@ class SaveResult {
   /// أخطاء مربوطة بحقل معيّن (مفتاح الحقل ← الرسالة) عشان الشاشة تعلّم الحقل نفسه.
   /// `error` بيفضل أول رسالة بنفس ترتيب التحقق القديم، فالنص اللي بيتعرض ما اتغيرش.
   final Map<String, String> fields;
-  const SaveResult.ok([this.warnings = const []])
+  /// أكواد المتجر الجديد (لوحة التاجر + الاستقبال) — بترجع مرة واحدة بس مع الإنشاء.
+  final Map<String, dynamic>? codes;
+  const SaveResult.ok([this.warnings = const [], this.codes])
       : error = null,
         fields = const {};
   const SaveResult.fail(this.error)
       : warnings = const [],
-        fields = const {};
+        fields = const {},
+        codes = null;
   SaveResult.fields(Map<String, String> f)
       : error = f.isEmpty ? null : f.values.first,
         warnings = const [],
-        fields = Map.unmodifiable(f);
+        fields = Map.unmodifiable(f),
+        codes = null;
   bool get ok => error == null;
 }
 
@@ -515,9 +519,10 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     };
     emit(state.copyWith(busy: true));
     final warnings = <String>[];
+    Map<String, dynamic>? newCodes;
     try {
       if (existing == null) {
-        final created = await Api.i.create('restaurants', body);
+        final created = await Api.i.create('restaurants', body, onCodes: (c) => newCodes = c);
         final id = created['id'] as String;
         final up = <String, dynamic>{};
         try {
@@ -536,7 +541,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
         await Api.i.update('restaurants', existing['id'] as String, body);
         if (!await _syncCats(existing['id'] as String)) warnings.add(kStoreSavedCategoriesFailed);
       }
-      return SaveResult.ok(warnings);
+      return SaveResult.ok(warnings, newCodes);
     } catch (e) {
       emit(state.copyWith(busy: false));
       return SaveResult.fail(errText(e));

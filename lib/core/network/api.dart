@@ -835,8 +835,15 @@ class Api {
 
   /// POST لمسار بيرجع شكل مخصص (مش item)، زى مسارات قسم الإعلانات.
   Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
-  Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body) async =>
-      ((await _req('POST', res, body: body)) as Map)['item'] as Map<String, dynamic>;
+  /// POST لصف جديد. رد إنشاء المتجر بيجيب معاه أكواد المتجر الجديد فى `codes`،
+  /// ودي بتظهر مرة واحدة بس (السيرفر بيحفظ hash)، فبناخدها هنا ونبعتہا لـonCodes.
+  Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body,
+      {void Function(Map<String, dynamic> codes)? onCodes}) async {
+    final j = await _req('POST', res, body: body) as Map;
+    final codes = j['codes'];
+    if (onCodes != null && codes is Map) onCodes(Map<String, dynamic>.from(codes));
+    return j['item'] as Map<String, dynamic>;
+  }
   Future<Map<String, dynamic>> update(String res, String id, Map<String, dynamic> body) async =>
       ((await _req('PATCH', '$res/$id', body: body)) as Map)['item'] as Map<String, dynamic>;
   Future<void> remove(String res, String id) => _req('DELETE', '$res/$id');
