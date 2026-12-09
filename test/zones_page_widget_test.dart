@@ -48,6 +48,35 @@ void main() {
     await _end(tester);
   });
 
+  // 2026-12-09: الحي اللي من غير مضلع مش بيدخل التغطية أصلًا، فالشاشة لازم تقولها
+  // صريح بدل ما «0 كورنر» تعدي كأنها معلومة عادية.
+  testWidgets('الحي من غير مضلع عليه تحذير واضح في القايمة', (tester) async {
+    final repo = FakeZonesRepo();
+    await _open(tester, repo);
+
+    // «سيدي بشر» في الفيك من غير مضلع، و«سموحة» ليها ٣ كورنر.
+    expect(find.text(kCoverageNoPolygon), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('فورم الحي من غير كورنرات بيحذّر قبل الحفظ', (tester) async {
+    HttpOverrides.global = FakeOfflineHttpOverrides();
+    stubPathProvider();
+    final repo = FakeZonesRepo();
+    await _open(tester, repo, size: const Size(900, 1400));
+
+    // تانى زرار تعديل = «سيدي بشر» (من غير مضلع).
+    await tester.tap(find.byIcon(Icons.edit_outlined).at(1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      find.descendant(of: find.byType(ZoneForm), matching: find.text(kZoneNoPolygonWarn)),
+      findsOneWidget,
+    );
+    await _end(tester);
+  });
+
   testWidgets('سويتش المحافظة بينادى setGovernorateOpen ويظهر رسالة القفل', (tester) async {
     final repo = FakeZonesRepo();
     await _open(tester, repo);

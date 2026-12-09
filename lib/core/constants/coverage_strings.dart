@@ -9,6 +9,13 @@ const kCoverageAreaOpened = 'الحي اتفتح';
 const kCoverageAreaClosedMsg = 'الحي اتقفل — التوصيل واقف فيه، والاستلام شغال';
 const kCoverageAreaGovClosed = 'مقفولة مع المحافظة';
 const kCoveragePickupOnly = 'استلام بس';
+
+/// تحذير الحي اللي من غير مضلع: التوصيل جواه مقفول بصمت لأن التغطية بتدور على
+/// أحياء ليها polygon بس — فبنقولها صريح بدل ما «0 كورنر» تعدي كأنها معلومة عادية.
+const kCoverageNoPolygon = 'بدون مضلع — التوصيل مقفول جوه الحي ده لحد ما ترسمه على الخريطة';
+
+/// نفس التحذير جوه فورم الحي، جنب الخريطة.
+const kZoneNoPolygonWarn = 'مفيش مضلع على الخريطة — الحي ده مش هيتحسب في التغطية والتوصيل جواه هيبقى مقفول.';
 const kCoverageNoGovernorates = 'مفيش محافظات';
 const kCoverageNoAreas = 'مفيش أحياء على المحافظة دي لسه.';
 const kCoverageStores = 'متجر ظاهر';

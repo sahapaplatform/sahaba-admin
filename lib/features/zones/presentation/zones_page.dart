@@ -136,6 +136,7 @@ class _GovernorateCard extends StatelessWidget {
                 // الحي مش شغال دلوقت لو المحافظة مقفولة، حتى لو مفتاحه هو مفتوح:
                 // الحالة الداخلية محفوظة، بس العرض بيوضّح إنها واقفة مع المحافظة.
                 final running = open && areaOpen;
+                final corners = ((a['polygon'] as List?) ?? const []).length;
                 final stateText = !open
                     ? kCoverageAreaGovClosed
                     : (areaOpen ? kZoneOpenLabel : kZoneClosedLabel);
@@ -144,11 +145,21 @@ class _GovernorateCard extends StatelessWidget {
                   child: ResTile(
                     leading: Icon(Icons.map_outlined, color: running ? kBrand : kInkMuted),
                     title: Text('${a['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text([
-                      '${((a['polygon'] as List?) ?? const []).length} $kZoneCorners',
-                      stateText,
-                      if (!areaOpen) kCoveragePickupOnly,
-                    ].join('  •  ')),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text([
+                        '$corners $kZoneCorners',
+                        stateText,
+                        if (!areaOpen) kCoveragePickupOnly,
+                      ].join('  •  ')),
+                      // الحي من غير مضلع مش بيدخل التغطية أصلًا — التحذير هنا عشان
+                      // «0 كورنر» لوحدها كانت بتعدي كأنها معلومة عادية.
+                      if (corners == 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(kCoverageNoPolygon,
+                              style: const TextStyle(fontSize: AppText.sizeXs, color: kWarn, height: 1.4)),
+                        ),
+                    ]),
                     actions: [
                       // مقفولة مع المحافظة ⇒ المفتاح باهت ومش بيتضغط.
                       Opacity(
