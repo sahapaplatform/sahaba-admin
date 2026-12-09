@@ -134,7 +134,7 @@ jobs:
             if [ "$CHANNEL" = "live" ]; then
               if npx -y "$FT" deploy --only hosting --project "$PROJECT" --non-interactive; then exit 0; fi
             else
-              if npx -y "$FT" hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --non-interactive; then exit 0; fi
+              if npx -y "$FT" hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --config firebase.staging.json --non-interactive; then exit 0; fi
             fi
             echo "::warning::محاولة النشر $attempt فشلت — إعادة بعد $((attempt * 20)) ثانية"
             sleep $((attempt * 20))
