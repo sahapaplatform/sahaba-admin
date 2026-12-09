@@ -1,0 +1,10 @@
+# رصد إصدارات الـActions (صف 80ea). المستودع ده Deno مش npm/pub، فالسكوب هنا هو الـworkflows.
+# إعدادات بس — مفيش أي توكن أو سر جواه.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 3
