@@ -7,13 +7,16 @@ import 'package:sahaba_admin/core/constants/app_strings.dart';
 import 'package:sahaba_admin/features/delivery_numbers/domain/delivery_numbers_repo.dart';
 import 'package:sahaba_admin/features/delivery_numbers/presentation/delivery_numbers_page.dart';
 
-class _FakeRepo implements DeliveryNumbersRepo {
+class _FakeRepo extends DeliveryNumbersRepo {
   _FakeRepo(this.rows, {this.dataFixAt});
   final List<Map<String, dynamic>> rows;
   final DateTime? dataFixAt;
   @override
   Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0}) async =>
       DeliveryNumbersData(rows: rows, total: rows.length, hasMore: false, dataFixAt: dataFixAt);
+
+  @override
+  Future<DeliveryNumbersData> loadAll({int pageSize = 200, int maxPages = 50}) => load();
 }
 
 Map<String, dynamic> _row({bool kmMissing = false}) => {

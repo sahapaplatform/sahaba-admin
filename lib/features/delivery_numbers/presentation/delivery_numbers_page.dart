@@ -17,6 +17,10 @@ class DeliveryNumbersPage extends StatefulWidget {
 
 class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
   late Future<DeliveryNumbersData> _future;
+
+  /// تاب «بالمحافظة» بيحتاج كل الصفوف عشان المجاميع تبقى صح، فبنجيبه مرة واحدة
+  /// عند أول ما التاب يتفتح بدل ما نجمّع من أول صفحة (٥٠ من ٣٠٨).
+  Future<DeliveryNumbersData>? _allFuture;
   bool _byGov = false;
 
   @override
@@ -25,7 +29,10 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
     _future = widget.repo.load();
   }
 
-  void _reload() => setState(() => _future = widget.repo.load());
+  void _reload() => setState(() {
+        _future = widget.repo.load();
+        _allFuture = null;
+      });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -53,7 +60,7 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
           const SizedBox(height: AppSpacing.md),
           Expanded(
             child: FutureBuilder<DeliveryNumbersData>(
-              future: _future,
+              future: _byGov ? (_allFuture ??= widget.repo.loadAll()) : _future,
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -148,10 +155,18 @@ class _DeliveryNumbersPageState extends State<DeliveryNumbersPage> {
     }
     final keys = byGov.keys.toList()..sort();
     return ListView.separated(
-      itemCount: keys.length,
+      // +١: سطر بيقول المجاميع محسوبة على كام أوردر من إجمالي كام، عشان الرقم
+      // يبان على كل الداتا مش على صفحة واحدة.
+      itemCount: keys.length + 1,
       separatorBuilder: (_, _) => const Divider(height: 20),
       itemBuilder: (_, i) {
-        final g = keys[i];
+        if (i == 0) {
+          return Text(
+            '${kDeliveryNumbersGovBasis}: ${rows.length} / ${page.total} $kDeliveryNumbersOrders',
+            style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted),
+          );
+        }
+        final g = keys[i - 1];
         final list = byGov[g]!;
         num sum(String f) => list.fold<num>(0, (a, r) => a + numOf(r[f]));
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
