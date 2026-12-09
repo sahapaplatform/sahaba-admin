@@ -34,6 +34,32 @@ class _CourierBoxView extends StatelessWidget {
     toast(context, r.$1, error: r.$2);
   }
 
+  /// صف مندوب في قائمة الإسناد: سطر الحالة (متاح/مشغول + آخر موقع) وزرار «إسناد» بيسند
+  /// في نفس الضغطة. قبل كده كان اختيار من dropdown وزرار «تأكيد» مقفول لغاية ما تختار،
+  /// فالضغط على «تأكيد» من غير اختيار مكان مبيعملش أي نداء للسيرفر (أوردر #395).
+  Widget _pickerRow(BuildContext context, CourierBoxCubit c, CourierBoxState s, Map<String, dynamic> k) {
+    final free = k['current_order_id'] == null;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Row(children: [
+        Expanded(
+          child: Text(courierPickerLabel(k),
+              style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        FilledButton(
+          onPressed: s.busy || !free
+              ? null
+              : () async {
+                  final r = await c.doAssign('${k['id']}');
+                  if (context.mounted) _toastResult(context, r);
+                },
+          child: const Text(kAssignShort),
+        ),
+      ]),
+    );
+  }
+
   /// تبديل مين بيوصّل: سبب اختياري، والرفض بيطلع برسالة السيرفر العربي لو بعتها.
   Future<void> _switch(BuildContext context, CourierBoxCubit c, String target) async {
     final reason = TextEditingController();
@@ -130,31 +156,10 @@ class _CourierBoxView extends StatelessWidget {
                   ]),
                   if (s.picker != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    DropdownButtonFormField<String>(
-                      initialValue: s.pick,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: kCourierFreeOnly),
-                      items: [
-                        for (final k in s.picker!)
-                          DropdownMenuItem(
-                              value: '${k['id']}',
-                              child: Text('#${k['courier_number']}  ${k['name']}  •  ${k['phone']}  •  ${k['is_available'] == true ? kAvailable : kUnavailable}'))
-                      ],
-                      onChanged: c.setPick,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(children: [
-                      TextButton(onPressed: c.cancelPicker, child: const Text(kAuditActionCancel)),
-                      const SizedBox(width: AppSpacing.sm),
-                      FilledButton(
-                          onPressed: s.pick == null || s.busy
-                              ? null
-                              : () async {
-                                  final r = await c.doAssign(s.pick!);
-                                  if (context.mounted) _toastResult(context, r);
-                                },
-                          child: const Text(kConfirm)),
-                    ]),
+                    const Text(kPickCourierHint,
+                        style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
+                    for (final k in s.picker!) _pickerRow(context, c, s, k),
+                    TextButton(onPressed: c.cancelPicker, child: const Text(kAuditActionCancel)),
                   ],
                   if (s.confirmRemove) ...[
                     const SizedBox(height: AppSpacing.md),
