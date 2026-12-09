@@ -346,6 +346,11 @@ child: TextField(
                   onMerchantCode: () => then(() => _rotateMerchant(r)),
                   onReceptionCode: () => then(() => _rotateReception(r)),
                 ),
+                // المتجر اللي ناقصه كود: زرار واحد بيطلع الكودين مع بعض (صف 819b).
+                if (storeNeedsCodes(r)) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  btn(Icons.key_outlined, kIssueCodes, () => then(() => _issueCodes(r))),
+                ],
                 row2(
                   btn(
                     Icons.link,

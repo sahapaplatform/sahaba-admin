@@ -127,6 +127,33 @@ child: Column(
 
   /// كود لوحة التاجر: بيظهر مرة واحدة بس، والقديم بيبطل (والجلسة المفتوحة
   /// على اللوحة بتتقفل).
+  /// إصدار أكواد لمتجر ناقصه كود (صف 819b): الرد بيجيب الكودين مرة واحدة،
+  /// و409 CODE_ALREADY_SET معناها إن المتجر عنده كود بالفعل — مفيش تدوير.
+  Future<void> _issueCodes(Map<String, dynamic> r) async {
+    Map<String, dynamic> codes;
+    try {
+      codes = await _cubit.issueCodes(r['id'] as String);
+    } catch (e) {
+      if (!mounted) return;
+      final conflict = e is ApiException && (e.code == 'CODE_ALREADY_SET' || e.status == 409);
+      toast(context, conflict ? kIssueCodesConflict : errText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final merchant = '${codes['merchant_code'] ?? ''}';
+    final reception = '${codes['reception_code'] ?? ''}';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => IssuedCodesDialog(
+        storeName: '${r['name'] ?? ''}',
+        merchantCode: merchant,
+        receptionCode: reception,
+      ),
+    );
+    if (mounted) _load();
+  }
+
   Future<void> _rotateMerchant(Map<String, dynamic> r) async {
     final yes = await confirmDialog(
       context,

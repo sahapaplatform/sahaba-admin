@@ -866,6 +866,13 @@ class Api {
   }
 
   /// كود تفعيل تطبيق الاستقبال — منفصل تماماً عن كود المتجر.
+  /// إصدار أكواد لمتجر موجود (صف 819b): بيرجّع merchant_code و reception_code
+  /// نص مرة واحدة، و409 CODE_ALREADY_SET لو المتجر عنده كود بالفعل (مفيش تدوير).
+  Future<Map<String, dynamic>> issueStoreCodes(String restaurantId) async {
+    final j = await post('restaurants/$restaurantId/issue-codes', const {});
+    return Map<String, dynamic>.from(j as Map);
+  }
+
   Future<String> rotateReceptionCode(String restaurantId) async {
     final j = await _req('POST', 'restaurants/$restaurantId/reception-code');
     return (j as Map)['code'] as String;
