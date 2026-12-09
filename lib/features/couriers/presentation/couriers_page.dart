@@ -15,17 +15,24 @@ import 'courier_location.dart';
 class CouriersPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final CouriersRepo? repo;
-  const CouriersPage({super.key, this.repo});
+
+  /// الساعة اللى بيتحسب بيها عمر آخر موقع. الافتراضى الوقت الحقيقى،
+  /// والاختبارات بتثبّتها عشان الـgolden ما يتغيّرش كل يوم.
+  final DateTime Function()? clock;
+  const CouriersPage({super.key, this.repo, this.clock});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => CouriersCubit(repo: repo),
-    child: const _CouriersView(),
+    child: _CouriersView(clock: clock),
   );
 }
 
 class _CouriersView extends StatelessWidget {
-  const _CouriersView();
+  final DateTime Function()? clock;
+  const _CouriersView({this.clock});
+
+  DateTime _now() => (clock ?? DateTime.now)();
 
   Future<void> _showCode(BuildContext context, String name, String code) async {
     await showDialog<void>(
@@ -205,7 +212,7 @@ child: Column(
     final active = k['is_active'] == true;
     final avail = k['is_available'] == true;
     // «متاح» علم من المندوب؛ التوزيع بيسأل كمان على موقع أحدث من ١٠ دقايق.
-    final stale = isLocationStale(k['last_location_at']);
+    final stale = isLocationStale(k['last_location_at'], now: _now());
     final bal = (k['balance'] as Map?)?.cast<String, dynamic>() ?? {};
     return Card(
       child: Padding(
@@ -327,7 +334,7 @@ child: Column(
     final raw = k['last_location_at'];
     final at = DateTime.tryParse('${raw ?? ''}');
     if (raw == null || at == null) return kNone;
-    return '${dt(raw)} (${ageLabel(DateTime.now().difference(at))})';
+    return '${dt(raw)} (${ageLabel(_now().difference(at))})';
   }
 
   Widget _chip(String t, Color c) => Container(
