@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -119,5 +120,26 @@ void main() {
     expect(calls, 0, reason: 'ممنوع يعمل refresh والتوكن في تاب تانى');
     expect(expired, 0);
     expect(Api.i.signedIn, isTrue);
+  });
+
+  // صف 808b: نداء تحديث الجلسة كان من غير مهلة، فاتصال معلّق كان بيمسك الطلب
+  // كله. دلوقتي ليه مهلة، والمهلة مش خروج — التوكن بيفضل.
+  test('تحديث الجلسة المعلّق بيخلص بمهلة من غير ما يطلّع المستخدم', () async {
+    Api.refreshTimeout = const Duration(milliseconds: 100);
+    addTearDown(() => Api.refreshTimeout = const Duration(seconds: 15));
+    var expired = 0;
+    Api.onSessionExpired = () => expired++;
+    final sw = Stopwatch()..start();
+    await http.runWithClient(() async {
+      await Api.i.restore();
+    }, () => MockClient((req) async {
+          await Completer<void>().future; // اتصال معلّق: مايردش أبدًا
+          return _json({});
+        }));
+    sw.stop();
+    expect(sw.elapsed, lessThan(const Duration(seconds: 10)), reason: 'المهلة لازم تقفل النداء');
+    expect(expired, 0, reason: 'مهلة مش رفض قاطع');
+    final p = await SharedPreferences.getInstance();
+    expect(p.getString('rt'), 'rt-old', reason: 'التوكن بيفضل محفوظ');
   });
 }
