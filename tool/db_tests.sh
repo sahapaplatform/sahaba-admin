@@ -19,9 +19,9 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-# v72 مؤكد بعد دمج #105 (832f0b7): courier_settlement_expected 15de01b7 داخل الأرشيف نفسه — اللمسة دي بس لإرضاء حارس الأرشيف.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-09-v72.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-fa0647a988aa220693d011b14b030a7dce59cb434e531be30f9562b1de34ed4f}"
+# v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-09-v73.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-4f19e86bce8bf830aa4a8c080a1e0ce1ff17970482b1f8eb51bf0037b5af4fa7}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
