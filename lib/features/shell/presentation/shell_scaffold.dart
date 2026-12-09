@@ -378,14 +378,18 @@ class ShellScaffold extends StatelessWidget {
             },
           ),
         ),
-        title: Text(
-          appRoutes[st.index].title,
-          style: TextStyle(
-            fontWeight: mobile ? FontWeight.bold : FontWeight.w600,
-            fontSize: mobile ? AppText.sizeXl : AppText.sizeMd,
-            color: mobile ? kInk : kInkMuted,
-          ),
-        ),
+        // الديسكتوب: كل صفحة عندها عنوانها الكبير، فالشريط العلوي بيسيب أيقونة
+        // الطي بس بدل عنوان صغير باهت مكرر. الموبايل لسه محتاج العنوان هنا.
+        title: mobile
+            ? Text(
+                appRoutes[st.index].title,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: AppText.sizeXl,
+                  color: kInk,
+                ),
+              )
+            : null,
       ),
       drawer: mobile ? _drawer(context, st, width) : null,
       body: mobile
