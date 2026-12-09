@@ -176,6 +176,14 @@ child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlign
               title: Text(st.open ? kZoneOpenLabel : kZoneClosedLabel),
               subtitle: Text(kZoneSwitchHint, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.4)),
             ),
+            // الحي من غير مضلع مش بيدخل التغطية، فالمفتاح لوحده مش كفاية — بنقولها
+            // في الفورم قبل الحفظ بدل ما الأدمن يفتحه ويسأل ليه التوصيل لسه مقفول.
+            if (pts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(kZoneNoPolygonWarn,
+                    style: const TextStyle(fontSize: AppText.sizeXs, color: kWarn, height: 1.45)),
+              ),
           ]));
   }
 }
