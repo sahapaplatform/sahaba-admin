@@ -92,7 +92,19 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn -o dist
+      # 2026-12-09: main بيتبنى على الإنتاج (الافتراضى فى config.dart)، والفرع بيتبنى على الستيدج
+      # عشان شاشة مناطق التشغيل بمفتاحين تتجرب قبل النشر. أى بناء تانى مايتأثرش.
+      - name: Build web — الإنتاج
+        if: github.ref == 'refs/heads/main'
+        run: flutter build web --release --no-web-resources-cdn -o dist
+      - name: Build web — الستيدج (قناة preview-verify)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          flutter build web --release --no-web-resources-cdn -o dist \
+            --dart-define=SUPABASE_URL=https://pwwixjkpgworyhprkakh.supabase.co \
+            --dart-define=API_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/api \
+            --dart-define=MERCHANT_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/merchant \
+            --dart-define=ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3d2l4amtwZ3dvcnlocHJrYWtoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTA2NDgsImV4cCI6MjExMjA4NjY0OH0.3YvmBV80-oNBXz9hWDAk_z9BG5TQyV-JT70cDUjA07U
       - name: Verify the build output before deploying
         run: |
           ls -l dist | head -20

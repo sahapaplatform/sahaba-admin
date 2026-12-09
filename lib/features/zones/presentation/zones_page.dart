@@ -6,9 +6,12 @@ import '../domain/zones_repo.dart';
 import '../state/zones_cubit.dart';
 import 'zone_form.dart';
 
-/// مناطق التشغيل (٧ ديسمبر ٢٠٢٦): تغطية سحابة نفسها، مش تغطية متجر.
-/// المنطقة مضلع بيرسمه الأدمن بكورنرز على الخريطة. العميل جوه أي منطقة مفتوحة بيطلب عادي،
-/// وبره كل المناطق المفتوحة بيشوف رسالة إننا مش بنوصّل منطقته لسه، والسيرفر بيرفض الطلب والاقتباس.
+/// مناطق التشغيل (٩ ديسمبر ٢٠٢٦): شاشة واحدة، مفتاحين.
+///
+/// المحافظة = المفتاح الكبير. مقفولة ⇒ مفيش توصيل في أى حي جواها.
+/// الحي = مفتاح لوحده جوه المحافظة المفتوحة. مقفول ⇒ التوصيل واقف فيه بس.
+/// القفل بيمنع التوصيل، والاستلام من الفرع بيفضل شغال، والمتجر بيظهر للعميل
+/// مكتوب عليه «استلام بس». الطلبات اللى اتعملت قبل القفل مابتتأثرش.
 /// مدى توصيل كل متجر ورسومه زي ما هم بالظبط — الشاشة دي مابتلمسهمش.
 ///
 /// الويدجت بيرسم ZonesState بس، والنداءات كلها فى ZonesCubit.
@@ -27,32 +30,23 @@ class ZonesPage extends StatelessWidget {
 class _ZonesView extends StatelessWidget {
   const _ZonesView();
 
-  Future<void> _openForm(BuildContext context, Map<String, dynamic>? zone) async {
+  Future<void> _openPolygon(BuildContext context, Map<String, dynamic> area) async {
     final cubit = context.read<ZonesCubit>();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => ZoneForm(zone: zone, repo: cubit.repo),
+      builder: (_) => ZoneForm(zone: area, repo: cubit.repo),
     );
     if (ok == true) cubit.reload();
   }
 
-  Future<void> _toggle(BuildContext context, Map<String, dynamic> z, bool v) async {
-    final (msg, isError) = await context.read<ZonesCubit>().setOpen(z, v);
+  Future<void> _toggleGov(BuildContext context, Map<String, dynamic> g, bool v) async {
+    final (msg, isError) = await context.read<ZonesCubit>().setGovernorateOpen(g, v);
     if (!context.mounted || msg.isEmpty) return;
     toast(context, msg, error: isError);
   }
 
-  Future<void> _delete(BuildContext context, Map<String, dynamic> z) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => FormDialog(
-title: '$kZoneDelete "${z['name_ar']}"؟',
-cancelLabel: kAuditActionCancel,
-confirmLabel: kDeleteIt,
-child: Text(kZoneDeleteBody)),
-    );
-    if (ok != true || !context.mounted) return;
-    final (msg, isError) = await context.read<ZonesCubit>().remove(z);
+  Future<void> _toggleArea(BuildContext context, Map<String, dynamic> a, bool v) async {
+    final (msg, isError) = await context.read<ZonesCubit>().setAreaOpen(a, v);
     if (!context.mounted || msg.isEmpty) return;
     toast(context, msg, error: isError);
   }
@@ -65,41 +59,112 @@ child: Text(kZoneDeleteBody)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PageHeader(kNavZones, actions: [
           IconButton(onPressed: cubit.reload, icon: const Icon(Icons.refresh), tooltip: kRefresh),
-          const SizedBox(width: AppSpacing.sm),
-          FilledButton.icon(onPressed: () => _openForm(context, null), icon: const Icon(Icons.add_location_alt_outlined), label: const Text(kZoneNew)),
         ]),
         Expanded(
           child: Loader<List<Map<String, dynamic>>>(
             future: cubit.state.future,
             onRetry: cubit.load,
             builder: (list) {
-              if (list.isEmpty) return emptyPage(kZonesEmpty);
+              if (list.isEmpty) return emptyPage(kCoverageNoGovernorates);
               return ListView(padding: pagePad(context), children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: Text(kZonesTip, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
+                  child: Text(kCoverageTip, style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
                 ),
-                for (final z in list)
-                  Card(
-                    child: ResTile(
-                      leading: Icon(Icons.map_outlined, color: z['is_open'] == true ? kBrand : kInkMuted),
-                      title: Text('${z['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text([
-                        '${((z['polygon'] as List?) ?? const []).length} $kZoneCorners',
-                        if (z['is_open'] == true) kZoneOpenLabel else kZoneClosedLabel,
-                      ].join('  •  ')),
-                      actions: [
-                        Switch(value: z['is_open'] == true, onChanged: (v) => _toggle(context, z, v)),
-                        IconButton(onPressed: () => _openForm(context, z), icon: const Icon(Icons.edit_outlined), tooltip: kEdit),
-                        IconButton(onPressed: () => _delete(context, z), icon: const Icon(Icons.delete_outline), tooltip: kClear),
-                      ],
-                    ),
-                  ),
+                for (final g in list) _GovernorateCard(
+                  g: g,
+                  onToggleGov: (v) => _toggleGov(context, g, v),
+                  onToggleArea: (a, v) => _toggleArea(context, a, v),
+                  onEditPolygon: (a) => _openPolygon(context, a),
+                ),
               ]);
             },
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// كارت المحافظة: المفتاح الكبير فوق، وتحته أحياؤها بمفاتيحها.
+class _GovernorateCard extends StatelessWidget {
+  final Map<String, dynamic> g;
+  final ValueChanged<bool> onToggleGov;
+  final void Function(Map<String, dynamic> area, bool v) onToggleArea;
+  final void Function(Map<String, dynamic> area) onEditPolygon;
+  const _GovernorateCard({required this.g, required this.onToggleGov, required this.onToggleArea, required this.onEditPolygon});
+
+  @override
+  Widget build(BuildContext context) {
+    final open = g['governorate_open'] == true;
+    final areas = ((g['areas'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final visible = (g['stores_visible'] as num?)?.toInt() ?? 0;
+    final total = (g['stores_total'] as num?)?.toInt() ?? 0;
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(open ? Icons.check_circle : Icons.lock_outline, color: open ? kBrand : kInkMuted),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${g['governorate_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.sizeMd)),
+                Text(
+                  '$visible / $total $kCoverageStores',
+                  style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                ),
+              ]),
+            ),
+            Text(open ? kZoneOpenLabel : kZoneClosedLabel, style: TextStyle(fontWeight: FontWeight.bold, color: open ? kBrand : kInkMuted)),
+            const SizedBox(width: AppSpacing.sm),
+            Switch(value: open, onChanged: onToggleGov),
+          ]),
+          if (!open)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(kCoverageGovClosedHint, style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted, height: 1.5)),
+            ),
+          const Divider(height: AppSpacing.lg),
+          if (areas.isEmpty)
+            Text(kCoverageNoAreas, style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft))
+          else
+            for (final a in areas)
+              Builder(builder: (_) {
+                final areaOpen = a['is_open'] == true;
+                // الحي مش شغال دلوقت لو المحافظة مقفولة، حتى لو مفتاحه هو مفتوح:
+                // الحالة الداخلية محفوظة، بس العرض بيوضّح إنها واقفة مع المحافظة.
+                final running = open && areaOpen;
+                final stateText = !open
+                    ? kCoverageAreaGovClosed
+                    : (areaOpen ? kZoneOpenLabel : kZoneClosedLabel);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: ResTile(
+                    leading: Icon(Icons.map_outlined, color: running ? kBrand : kInkMuted),
+                    title: Text('${a['name_ar'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text([
+                      '${((a['polygon'] as List?) ?? const []).length} $kZoneCorners',
+                      stateText,
+                      if (!areaOpen) kCoveragePickupOnly,
+                    ].join('  •  ')),
+                    actions: [
+                      // مقفولة مع المحافظة ⇒ المفتاح باهت ومش بيتضغط.
+                      Opacity(
+                        opacity: open ? 1 : 0.45,
+                        child: Switch(
+                          value: areaOpen,
+                          onChanged: open ? (v) => onToggleArea(a, v) : null,
+                        ),
+                      ),
+                      IconButton(onPressed: () => onEditPolygon(a), icon: const Icon(Icons.edit_outlined), tooltip: kCoverageEditPolygon),
+                    ],
+                  ),
+                );
+              }),
+        ]),
+      ),
     );
   }
 }

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
 import '../domain/zones_repo.dart';
 
-/// حالة قايمة مناطق التشغيل: الـfuture اللى الـLoader بيرسمه + انتظار أثناء كتابة.
+/// حالة شاشة مناطق التشغيل: المحافظات (ومعاها أحياؤها) + انتظار أثناء الكتابة.
 class ZonesState extends Equatable {
   const ZonesState({this.future, this.busy = false});
 
@@ -18,7 +18,7 @@ class ZonesState extends Equatable {
   List<Object?> get props => [future, busy];
 }
 
-/// منطق مناطق التشغيل: القايمة، فتح/قفل المنطقة، والمسح.
+/// منطق الشاشة: القايمة، مفتاح المحافظة، ومفتاح الحي.
 ///
 /// مفيش أى نداء بيانات فى الويدجت: الشاشة بترسم ZonesState بس.
 class ZonesCubit extends Cubit<ZonesState> {
@@ -32,8 +32,6 @@ class ZonesCubit extends Cubit<ZonesState> {
 
   ZonesRepo get repo => _repo;
 
-  /// بناخد الـfuture من الـrepo ونديه للـLoader.
-  /// بلوك مش سطر سهم، عشان setState/emit مايرجعوش Future بالغلط.
   void load() {
     emit(state.copyWith(future: _repo.list(), busy: false));
   }
@@ -43,14 +41,14 @@ class ZonesCubit extends Cubit<ZonesState> {
     load();
   }
 
-  /// بيقفل/بيفتح المنطقة. بيرجّع (رسالة، فيه خطأ؟) بدل ما الويدجت تمسك استثناء.
-  Future<(String, bool)> setOpen(Map<String, dynamic> z, bool open) async {
+  /// مفتاح المحافظة. بيرجّع (رسالة، فيه خطأ؟) بدل ما الويدجت تمسك استثناء.
+  Future<(String, bool)> setGovernorateOpen(Map<String, dynamic> g, bool open) async {
     if (state.busy) return ('', false);
     emit(state.copyWith(busy: true));
     try {
-      await _repo.setOpen('${z['id']}', open);
+      await _repo.setGovernorateOpen((g['governorate_id'] as num).toInt(), open);
       reload();
-      return (open ? kZoneOpened : kZoneClosedMsg, false);
+      return (open ? kCoverageGovOpened : kCoverageGovClosedMsg, false);
     } catch (e) {
       return (errText(e), true);
     } finally {
@@ -58,14 +56,14 @@ class ZonesCubit extends Cubit<ZonesState> {
     }
   }
 
-  /// بيمسح المنطقة بعد تأكيد الشاشة. بيرجّع (رسالة، فيه خطأ؟).
-  Future<(String, bool)> remove(Map<String, dynamic> z) async {
+  /// مفتاح الحي.
+  Future<(String, bool)> setAreaOpen(Map<String, dynamic> a, bool open) async {
     if (state.busy) return ('', false);
     emit(state.copyWith(busy: true));
     try {
-      await _repo.remove('${z['id']}');
+      await _repo.setAreaOpen('${a['id']}', open);
       reload();
-      return (kZoneDeleted, false);
+      return (open ? kCoverageAreaOpened : kCoverageAreaClosedMsg, false);
     } catch (e) {
       return (errText(e), true);
     } finally {
