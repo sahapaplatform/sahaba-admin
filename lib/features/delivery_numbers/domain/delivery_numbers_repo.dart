@@ -25,10 +25,37 @@ class DeliveryNumbersData {
 
 /// الداتا من `GET admin/delivery-pnl`. الشاشة قراءة بس — مفيش أي PUT من هنا.
 abstract class DeliveryNumbersRepo {
+  const DeliveryNumbersRepo();
+
   Future<DeliveryNumbersData> load({String? governorate, int limit = 50, int offset = 0});
+
+  /// كل الصفوف بصفحات. تاب «بالمحافظة» بيجمّع أرقامه من هنا، مش من أول صفحة:
+  /// أول صفحة ٥٠ صف من ٣٠٨ كانت بتطلع مجاميع ناقصة (توصيل ٢٤٧ بدل ٣٦٥٠٫٠٢).
+  ///
+  /// الافتراضي بيلف على [load] لحد ما يجيب [total] صف أو تخلص الصفحات، وبحد
+  /// أقصى [maxPages] عشان أي رد غلط ما يعلّقش الشاشة في لفّة لا نهائية.
+  Future<DeliveryNumbersData> loadAll({int pageSize = 200, int maxPages = 50}) async {
+    final first = await load(limit: pageSize);
+    final rows = <Map<String, dynamic>>[...first.rows];
+    var page = first;
+    var pages = 0;
+    while (rows.length < first.total && page.hasMore && pages < maxPages) {
+      page = await load(limit: pageSize, offset: rows.length);
+      if (page.rows.isEmpty) break;
+      rows.addAll(page.rows);
+      pages++;
+    }
+    return DeliveryNumbersData(
+      rows: rows,
+      total: first.total,
+      hasMore: rows.length < first.total,
+      govNames: first.govNames,
+      dataFixAt: first.dataFixAt,
+    );
+  }
 }
 
-class ApiDeliveryNumbersRepo implements DeliveryNumbersRepo {
+class ApiDeliveryNumbersRepo extends DeliveryNumbersRepo {
   const ApiDeliveryNumbersRepo();
 
   @override

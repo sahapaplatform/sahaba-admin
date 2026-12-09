@@ -1577,6 +1577,8 @@ const kDeliveryNumbersFailed = 'مقدرناش نجيب أرقام التوصي�
 const kDeliveryNumbersEmpty = 'مفيش أوردرات في الفترة دي';
 const kDeliveryNumbersNoGov = 'من غير محافظة';
 const kDeliveryNumbersOrders = 'أوردر';
+/// سطر فوق تاب «بالمحافظة»: المجاميع على كل الأوردرات، مش على أول صفحة.
+const kDeliveryNumbersGovBasis = 'المجاميع على كل الأوردرات';
 const kDeliveryNumbersCustomerPaid = 'العميل دفع';
 const kDeliveryNumbersCourierPay = 'أجر المندوب';
 const kDeliveryNumbersStoreCharged = 'اللي على المتجر';
