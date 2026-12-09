@@ -80,6 +80,8 @@ const kNavOverview = 'نظرة عامة';
 // ===== features/shell =====
 const kShellMfa = 'التحقق بخطوتين';
 const kLogout = 'خروج';
+const kShellNavShow = 'إظهار القايمة';
+const kShellNavHide = 'إخفاء القايمة';
 
 // ===== features/overview =====
 const kOverviewLatestOrders = 'آخر الطلبات';

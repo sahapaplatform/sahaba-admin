@@ -6,28 +6,42 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/routes.dart';
 
 /// حالة الشل: الشاشة الحالية، رقم الجيل (بيتغيّر لما ننتقل عشان الشاشة تحمّل
-/// داتا جديدة)، والأقسام المقفولة فى القايمة الجانبية.
+/// داتا جديدة)، والأقسام المقفولة فى القايمة الجانبية، والقايمة نفسها
+/// مفتوحة ولا مقفولة.
 class ShellState extends Equatable {
   const ShellState({
     required this.index,
     required this.gen,
     required this.collapsed,
     this.newCampaign = false,
+    this.navOpen = true,
   });
 
   final int index;
   final int gen;
   final Set<String> collapsed;
 
+  /// القايمة الجانبية مفتوحة ولا مقفولة. بتتحفظ في المتصفح فتفضل زي ما
+  /// سابها حتى بعد إعادة تحميل الصفحة. على الموبايل الدرج بيتفتح على الطلب
+  /// وبيقفل بالكامل، فالقيمة دي بتخص الديسكتوب والتابلت.
+  final bool navOpen;
+
   /// الشاشة اتفتحت من `/campaigns/new`: شاشة الإعلانات لازم تفتح حوار حملة جديدة.
   final bool newCampaign;
 
-  ShellState copyWith({int? index, int? gen, Set<String>? collapsed, bool? newCampaign}) =>
+  ShellState copyWith({
+    int? index,
+    int? gen,
+    Set<String>? collapsed,
+    bool? newCampaign,
+    bool? navOpen,
+  }) =>
       ShellState(
         index: index ?? this.index,
         gen: gen ?? this.gen,
         collapsed: collapsed ?? this.collapsed,
         newCampaign: newCampaign ?? this.newCampaign,
+        navOpen: navOpen ?? this.navOpen,
       );
 
   @override
@@ -36,6 +50,7 @@ class ShellState extends Equatable {
     gen,
     (collapsed.toList()..sort()).join('|'),
     newCampaign,
+    navOpen,
   ];
 }
 
@@ -46,6 +61,9 @@ class ShellCubit extends Cubit<ShellState> {
 
   // الأقسام المقفولة في القايمة الجانبية: بتتحفظ في المتصفح فتفضل زي ما سابها
   static const _collapsedKey = 'sahaba.nav.collapsed';
+
+  // القايمة الجانبية نفسها مفتوحة ولا مقفولة (١ مفتوحة / ٠ مقفولة).
+  static const _navOpenKey = 'sahaba.nav.open';
 
   // The screen lives in the address bar and, as a backup, in this tab's
   // sessionStorage: some phone browsers reload the address the tab first
@@ -62,7 +80,13 @@ class ShellCubit extends Cubit<ShellState> {
     // `/campaigns/new` بيفضل في العنوان زي ما هو، فالريفريش يفتح نفس الحوار.
     _writeUrl(newCampaign ? '$kNewCampaignPath/new' : appRoutes[start].path);
     _storePath(appRoutes[start].path);
-    emit(ShellState(index: start, gen: 0, collapsed: collapsed, newCampaign: newCampaign));
+    emit(ShellState(
+      index: start,
+      gen: 0,
+      collapsed: collapsed,
+      newCampaign: newCampaign,
+      navOpen: _loadNavOpen(),
+    ));
     _stopPop = Browser.onPopState(_onPopState);
   }
 
@@ -86,11 +110,36 @@ class ShellCubit extends Cubit<ShellState> {
     emit(state.copyWith(index: k, gen: state.gen + 1, collapsed: collapsed, newCampaign: false));
   }
 
+  /// فتح/قفل القايمة الجانبية. الحالة بتتحفظ في المتصفح على طول، فإعادة
+  /// تحميل الصفحة بترجعها زي ما الأدمن سابها.
+  void toggleNav() => setNavOpen(!state.navOpen);
+
+  void setNavOpen(bool open) {
+    if (open == state.navOpen) return;
+    _saveNavOpen(open);
+    emit(state.copyWith(navOpen: open));
+  }
+
   void toggleGroup(String g) {
     final collapsed = {...state.collapsed};
     if (!collapsed.remove(g)) collapsed.add(g);
     _saveCollapsed(collapsed);
     emit(state.copyWith(collapsed: collapsed));
+  }
+
+  /// القايمة بتفتح افتراضيًا لو مفيش قيمة محفوظة (زي الأول بالظبط).
+  static bool _loadNavOpen() {
+    try {
+      return Browser.readLocal(_navOpenKey) != '0';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static void _saveNavOpen(bool open) {
+    try {
+      Browser.writeLocal(_navOpenKey, open ? '1' : '0');
+    } catch (_) {}
   }
 
   static Set<String> _loadCollapsed() {
