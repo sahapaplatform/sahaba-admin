@@ -54,7 +54,7 @@ jobs:
           FT="firebase-tools@15.38.1"
           attempt=1
           while [ "$attempt" -le 3 ]; do
-            if out=$(npx -y "$FT" hosting:channel:deploy "$CHANNEL" --project "$PROJECT" --expires 7d --non-interactive 2>&1); then
+            if out=$(npx -y "$FT" hosting:channel:deploy "$CHANNEL" --project "$PROJECT" --expires 7d --config firebase.staging.json --non-interactive 2>&1); then
               echo "$out"
               url=$(printf '%s\n' "$out" | grep -oE 'https://[^[:space:]]+\.web\.app' | tail -1)
               echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
