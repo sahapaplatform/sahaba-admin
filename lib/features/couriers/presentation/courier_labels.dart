@@ -136,3 +136,109 @@ const courierNoReasonAr = <String, String>{
   'delivery_by_not_sahaba': 'المتجر بيوصّل بنفسه — مفيش مندوب سحابة',
   'not_eligible': 'مفيش مندوب مطابق لشروط الطلب',
 };
+
+// ===== مستندات المندوب (اختيارية) — 2026-12-10 =====
+// نفس أسماء السيرفر: courier_documents.doc_type و couriers.vehicle_type.
+const kDocNationalId = 'national_id';
+const kDocDrivingLicense = 'driving_license';
+const kDocVehicleLicense = 'vehicle_license';
+
+/// الأنواع الثلاثة بالترتيب اللى بتتعرض بيه.
+const kCourierDocTypes = <String>[
+  kDocNationalId,
+  kDocDrivingLicense,
+  kDocVehicleLicense,
+];
+
+const kVehicleTypes = <String>[
+  'motorcycle',
+  'car',
+  'bicycle',
+  'tricycle',
+  'other',
+];
+
+/// عدد الأيام اللى قبل الانتهاء يبدأ عندها التنبيه.
+const kDocWarnDays = 14;
+
+/// حالة المستند من تاريخ انتهائه.
+enum DocStatus { valid, expiring, expired }
+
+String docTypeLabel(String type) => switch (type) {
+  kDocNationalId => kDocNationalIdLabel,
+  kDocDrivingLicense => kDocDrivingLicenseLabel,
+  kDocVehicleLicense => kDocVehicleLicenseLabel,
+  _ => type,
+};
+
+String vehicleTypeLabel(Object? v) {
+  final s = '${v ?? ''}';
+  return switch (s) {
+    'motorcycle' => kVehicleMotorcycle,
+    'car' => kVehicleCar,
+    'bicycle' => kVehicleBicycle,
+    'tricycle' => kVehicleTricycle,
+    'other' => kVehicleOther,
+    _ => kVehicleNone,
+  };
+}
+
+String docStatusLabel(DocStatus s) => switch (s) {
+  DocStatus.valid => kDocStatusValid,
+  DocStatus.expiring => kDocStatusExpiring,
+  DocStatus.expired => kDocStatusExpired,
+};
+
+Color docStatusColor(DocStatus s) => switch (s) {
+  DocStatus.valid => kSuccess,
+  DocStatus.expiring => kWarn,
+  DocStatus.expired => kDanger,
+};
+
+/// يوم من غير وقت (UTC) — عشان فرق الأيام ما يتأثرش بالتوقيت الصيفى.
+DateTime? _day(Object? raw) {
+  final t = '${raw ?? ''}'.trim();
+  if (t.isEmpty) return null;
+  final d = DateTime.tryParse(t);
+  if (d == null) return null;
+  return DateTime.utc(d.year, d.month, d.day);
+}
+
+/// حالة المستند: null = مفيش تاريخ انتهاء مسجل (مش منتهي ولا ساري).
+DocStatus? docStatus(Object? expiresOn, {DateTime? today}) {
+  final exp = _day(expiresOn);
+  if (exp == null) return null;
+  final now = today ?? DateTime.now();
+  final t = DateTime.utc(now.year, now.month, now.day);
+  final days = exp.difference(t).inDays;
+  if (days < 0) return DocStatus.expired;
+  if (days <= kDocWarnDays) return DocStatus.expiring;
+  return DocStatus.valid;
+}
+
+/// أسوأ حالة في مستندات مندوب — null = مفيش مستندات مسجلة خالص.
+DocStatus? worstDocStatus(List docs, {DateTime? today}) {
+  DocStatus? worst;
+  for (final d in docs) {
+    final st = docStatus((d as Map)['expires_on'], today: today);
+    if (st == null) continue;
+    if (worst == null || st.index > worst.index) worst = st;
+  }
+  return worst;
+}
+
+/// المستندات اللي محتاجة متابعة (منتهية أو قرب تنتهي) — للتنبيه فوق الشاشة.
+List<Map<String, dynamic>> docsNeedingAttention(
+  List docs, {
+  DateTime? today,
+}) => docs
+    .cast<Map<String, dynamic>>()
+    .where((d) {
+      final st = docStatus(d['expires_on'], today: today);
+      return st == DocStatus.expired || st == DocStatus.expiring;
+    })
+    .toList();
+
+/// شريحة حالة المستندات على كارت المندوب: null = مفيش مستندات (مش بنزحم الكارت).
+DocStatus? courierDocsStatus(Map<String, dynamic> k, {DateTime? today}) =>
+    worstDocStatus((k['documents'] as List?) ?? const [], today: today);

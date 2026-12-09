@@ -8,6 +8,13 @@ abstract class CouriersRepo {
   Future<String> newCode(String id);
   Future<Map<String, dynamic>> revokeSessions(String id);
   Future<void> setSystemEnabled(bool enabled);
+
+  /// حفظ مستند مندوب (upsert على النوع): {type, number, expires_on, note}.
+  /// اختياري بالكامل — مفيش أي بلوك على الإسناد.
+  Future<void> saveDocument(String id, Map<String, dynamic> body);
+
+  /// مسح مستند مندوب بالنوع (national_id / driving_license / vehicle_license).
+  Future<void> removeDocument(String id, String type);
   void clearCache();
 }
 
@@ -42,6 +49,14 @@ class ApiCouriersRepo implements CouriersRepo {
   Future<void> setSystemEnabled(bool enabled) async {
     await Api.i.post('courier-toggle', {'enabled': enabled});
   }
+
+  @override
+  Future<void> saveDocument(String id, Map<String, dynamic> body) =>
+      Api.i.post('couriers/$id/documents', body);
+
+  @override
+  Future<void> removeDocument(String id, String type) =>
+      Api.i.delete('couriers/$id/documents/$type');
 
   @override
   void clearCache() => Api.i.clearCache();

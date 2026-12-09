@@ -1733,3 +1733,33 @@ const kReqLogErr = 'فشل';
 const kReqLogInFlight = 'لسه شغال';
 const kReqLogNoActor = 'من غير فاعل';
 const kReqLogRead = 'قراءة بس: السجل بيتكتب أوتوماتيك على السيرفر ومش بيتعدّل من هنا.';
+
+// ===== features/couriers — مستندات المندوب (اختيارية) =====
+// قرار أحمد (١٢/١٠ ١:٠٠ ص): المستندات تتسجل وتتابع صلاحيتها وتنبيه قبل ١٤ يوم،
+// بس **مش شرط** للإسناد ومش بتوقف التوزيع.
+const kCourierDocs = 'المستندات';
+const kCourierDocsOptionalTip = 'المستندات اختيارية: بتتسجل وصلاحيتها بتتابع، بس مش شرط للإسناد ومش بتوقف التوزيع. الأهلية زي ما هي: المندوب المفعّل والمتاح.';
+const kDocNationalIdLabel = 'البطاقة القومي';
+const kDocDrivingLicenseLabel = 'رخصة القيادة';
+const kDocVehicleLicenseLabel = 'رخصة / ملكية المركبة';
+const kDocStatusValid = 'ساري';
+const kDocStatusExpiring = 'قرب ينتهي';
+const kDocStatusExpired = 'منتهي';
+const kDocNoExpiry = 'من غير تاريخ انتهاء';
+const kDocNotRecorded = 'مش مسجل';
+const kDocNumberLabel = 'رقم المستند (اختياري)';
+const kDocExpiryLabel = 'تاريخ الانتهاء';
+const kDocExpiryPick = 'اختار التاريخ';
+const kDocSaved = 'اتحفظ المستند';
+const kDocDeleted = 'اتمسح المستند';
+const kDocDeleteConfirm = 'مسح المستند ده؟ مش هيوقف إسناد المندوب، بس الحالة هتبقى «مش مسجل».';
+const kCourierDocsEmpty = 'مفيش مستندات مسجلة للمندوب ده — وده عادي، المستندات اختيارية.';
+const kCourierDocsAlert = 'مستندات محتاجة متابعة';
+const kCourierDocsAlertBody = 'مستند منتهي أو قرب ينتهي (خلال ١٤ يوم). المستندات اختيارية ومش بتوقف الإسناد.';
+const kCourierVehicleType = 'نوع المركبة (اختياري)';
+const kVehicleNone = 'غير محدد';
+const kVehicleMotorcycle = 'موتوسيكل';
+const kVehicleCar = 'عربية';
+const kVehicleBicycle = 'دراجة';
+const kVehicleTricycle = 'توك توك';
+const kVehicleOther = 'أخرى';

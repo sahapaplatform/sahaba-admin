@@ -5,6 +5,7 @@ import '../../../core/core.dart';
 import '../domain/couriers_repo.dart';
 import '../state/courier_form_cubit.dart';
 import '../state/couriers_cubit.dart';
+import 'courier_documents_dialog.dart';
 import 'courier_labels.dart';
 import 'courier_ledger.dart';
 import 'courier_location.dart';
@@ -67,6 +68,10 @@ child: Column(
     final phone = TextEditingController(text: '${k?['phone'] ?? ''}');
     final notes = TextEditingController(text: '${k?['notes'] ?? ''}');
     final email = TextEditingController(text: '${k?['email'] ?? ''}');
+    // نوع المركبة (اختياري) — قايمة ثابتة، و«غير محدد» معناها null.
+    String? vehicle = k?['vehicle_type'] == null
+        ? null
+        : '${k?['vehicle_type']}';
     final ok = await showDialogChecked(
       () => BlocProvider.of<CourierFormCubit>(context, listen: false).validate(
         CourierFormInputs(
@@ -114,6 +119,28 @@ child: Column(
                         labelText: kNotesOptional,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                    StatefulBuilder(
+                      builder: (ctx, setSt) => DropdownButtonFormField<String?>(
+                        initialValue: vehicle,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: kCourierVehicleType,
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(kVehicleNone),
+                          ),
+                          for (final v in kVehicleTypes)
+                            DropdownMenuItem<String?>(
+                              value: v,
+                              child: Text(vehicleTypeLabel(v)),
+                            ),
+                        ],
+                        onChanged: (v) => setSt(() => vehicle = v),
+                      ),
+                    ),
                   ],
                 )),
         ),
@@ -131,6 +158,7 @@ child: Column(
       'phone': body.phone.trim(),
       'notes': body.notes.trim(),
       'email': body.email.trim(),
+      'vehicle_type': vehicle ?? '',
     }, existing: k);
     if (res == null || !context.mounted) return;
     if (res.$2) {
@@ -142,6 +170,17 @@ child: Column(
     } else {
       toast(context, res.$1);
     }
+  }
+
+  /// نافذة المستندات (اختيارية): تسجيل ومتابعة صلاحية بس، من غير أي بلوك على الإسناد.
+  Future<void> _docs(BuildContext context, Map<String, dynamic> k) async {
+    await showCourierDocuments(
+      context,
+      k,
+      cubit: context.read<CouriersCubit>(),
+      clock: clock,
+    );
+    if (context.mounted) context.read<CouriersCubit>().reload();
   }
 
   Future<void> _newCode(BuildContext context, Map<String, dynamic> k) async {
@@ -214,6 +253,8 @@ child: Column(
     // «متاح» علم من المندوب؛ التوزيع بيسأل كمان على موقع أحدث من ١٠ دقايق.
     final stale = isLocationStale(k['last_location_at'], now: _now());
     final bal = (k['balance'] as Map?)?.cast<String, dynamic>() ?? {};
+    // حالة المستندات: null = مفيش مستندات مسجلة، فمفيش شريحة (المستندات اختيارية).
+    final docsStatus = courierDocsStatus(k, today: _now());
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -258,6 +299,13 @@ child: Column(
                 if (active && avail && stale) infoTip(kStaleLocationTip),
                 if (k['current_order_id'] != null)
                   _chip(kHasOrder, kWarn),
+                if (k['vehicle_type'] != null)
+                  _chip(vehicleTypeLabel(k['vehicle_type']), kInkMuted),
+                if (docsStatus != null)
+                  _chip(
+                    '$kCourierDocs: ${docStatusLabel(docsStatus)}',
+                    docStatusColor(docsStatus),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -301,12 +349,14 @@ child: Column(
                   tooltip: kMore,
                   onSelected: (v) {
                     if (v == 'edit') _edit(context, k);
+                    if (v == 'docs') _docs(context, k);
                     if (v == 'code') _newCode(context, k);
                     if (v == 'revoke') _revokeSessions(context, k);
                     if (v == 'toggle') _toggleActive(context, k);
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'edit', child: Text(kEditData)),
+                    const PopupMenuItem(value: 'docs', child: Text(kCourierDocs)),
                     const PopupMenuItem(
                       value: 'code',
                       child: Text(kNewActivationCode),
@@ -380,6 +430,15 @@ child: Column(
                     .cast<Map<String, dynamic>>();
                 final enabled = j['enabled'] == true;
                 final rows = CouriersCubit.filter(all, s.query);
+                // تنبيه المستندات: منتهية أو قرب تنتهي (١٤ يوم). عرض بس — مفيش أي بلوك.
+                final attention = <Map<String, dynamic>>[
+                  for (final k in all)
+                    for (final d in docsNeedingAttention(
+                      (k['documents'] as List?) ?? const [],
+                      today: _now(),
+                    ))
+                      {...d, 'courier': '${k['name']}'},
+                ];
                 return ListView(
                   padding: pagePad(context, top: 8),
                   children: [
@@ -399,6 +458,49 @@ child: Column(
                         subtitle: Text(enabled ? kOn : kDisabled),
                       ),
                     ),
+                    if (attention.isNotEmpty)
+                      Card(
+                        color: kWarnSoft,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.badge_outlined, color: kWarn, size: 20),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    '$kCourierDocsAlert (${attention.length})',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: kWarn,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                kCourierDocsAlertBody,
+                                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              for (final d in attention.take(6))
+                                Text(
+                                  '${d['courier']} — ${docTypeLabel('${d['type']}')}: '
+                                  '${docStatusLabel(docStatus(d['expires_on'], today: _now()) ?? DocStatus.valid)}'
+                                  '${d['expires_on'] == null ? '' : ' (${dOnly(d['expires_on'])})'}',
+                                  style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                                ),
+                              if (attention.length > 6)
+                                Text(
+                                  '+${attention.length - 6}',
+                                  style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                     if (rows.isEmpty)
                       emptyState(all.isEmpty ? kCouriersEmptyAdd : kNoResults),
                     for (final k in rows) _card(context, k),
