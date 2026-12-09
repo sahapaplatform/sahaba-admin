@@ -1,0 +1,74 @@
+name: Preview channel for PRs (admin web)
+# كل PR بيطلع له قناة preview على Firebase Hosting (٧ أيام) مبنية على الستيدج،
+# عشان أى حد يشوف الشاشات الجديدة بصريًا من غير ما يلمس الإنتاج.
+# نفس الـdart-defines بتاعة بناء الفرع فى firebase-live.yml، ومنها TILES_BASE
+# عشان البلاطات تيجى من مشروع الستيدج مش من الإنتاج.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    # فروع نفس المستودع بس: مابنشغّلش أسرار النشر على PR من fork.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - name: Build web — الستيدج
+        run: |
+          flutter build web --release --no-web-resources-cdn -o dist \
+            --dart-define=SUPABASE_URL=https://pwwixjkpgworyhprkakh.supabase.co \
+            --dart-define=API_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/api \
+            --dart-define=MERCHANT_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/merchant \
+            --dart-define=TILES_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/tiles \
+            --dart-define=ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3d2l4amtwZ3dvcnlocHJrYWtoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTA2NDgsImV4cCI6MjExMjA4NjY0OH0.3YvmBV80-oNBXz9hWDAk_z9BG5TQyV-JT70cDUjA07U
+      - name: Verify the build output before deploying
+        run: |
+          ls -l dist | head -20
+          test -s dist/index.html
+          test -s dist/main.dart.js
+      - name: Deploy credentials
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Deploy preview channel
+        env:
+          PROJECT: sahaba-cloud
+          CHANNEL: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          FT="firebase-tools@15.38.1"
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            if out=$(npx -y "$FT" hosting:channel:deploy "$CHANNEL" --project "$PROJECT" --expires 7d --non-interactive 2>&1); then
+              echo "$out"
+              url=$(printf '%s\n' "$out" | grep -oE 'https://[^[:space:]]+\.web\.app' | tail -1)
+              echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "$out"
+            echo "::warning::محاولة النشر $attempt فشلت — إعادة بعد $((attempt * 20)) ثانية"
+            sleep $((attempt * 20))
+            attempt=$((attempt + 1))
+          done
+          echo "::error::النشر فشل ٣ مرات — راجع اللوج فوق"
+          exit 1
+      - name: Comment the preview URL on the PR
+        if: env.PREVIEW_URL != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body "معاينة الستيدج للـPR: $PREVIEW_URL (تنتهى بعد ٧ أيام)"
