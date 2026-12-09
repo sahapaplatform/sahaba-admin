@@ -1,7 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
+import '../../couriers/presentation/courier_labels.dart';
 import '../domain/courier_box_repo.dart';
+
+// ageLabel و isLocationStale عايشين فى courier_labels: نفس القاعدة فى شاشة المناديب.
+export '../../couriers/presentation/courier_labels.dart' show ageLabel;
 
 const Object _unset = Object();
 
@@ -148,18 +152,17 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
 /// سطر حالة المندوب في قائمة الإسناد: الرقم والاسم، متاح ولا مشغول، وآخر موقع وصله.
 /// دالة نقية (من غير ويدجت) عشان الاختبار يغطيها.
 String courierPickerLabel(Map<String, dynamic> k, {DateTime? now}) {
+  final n = now ?? DateTime.now();
   final at = DateTime.tryParse('${k['last_location_at'] ?? ''}');
-  final where = at == null ? kNoLocationYet : 'آخر موقع ${ageLabel((now ?? DateTime.now()).difference(at))}';
+  final where = at == null ? kNoLocationYet : 'آخر موقع ${ageLabel(n.difference(at))}';
+  // «متاح» بس موقعه قديم: التوزيع مش هيشوفه، فلازم السطر يقول كده بدل «متاح».
   final status = k['current_order_id'] != null
       ? kBusyWithOrder
-      : (k['is_available'] == true ? kAvailable : kUnavailable);
+      : (k['is_available'] != true
+            ? kUnavailable
+            : (isLocationStale(k['last_location_at'], now: n)
+                  ? kAvailableStaleLocation
+                  : kAvailable));
   return '#${k['courier_number'] ?? '-'}  ${k['name'] ?? ''}  •  $status  •  $where';
 }
 
-/// عمر آخر موقع بكلام مفهوم (دلوقتي / قبل ٥ دقيقة / قبل ٣ ساعة / قبل يوم).
-String ageLabel(Duration d) {
-  if (d.inMinutes < 1) return 'دلوقتي';
-  if (d.inMinutes < 60) return 'قبل ${d.inMinutes} دقيقة';
-  if (d.inHours < 24) return 'قبل ${d.inHours} ساعة';
-  return 'قبل ${d.inDays} يوم';
-}

@@ -17,6 +17,13 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      # مؤقت: نرفع صور الفشل عشان ناخد رسم الـCI نفسه للصورة المرجعية.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: test/failures/**
+          if-no-files-found: ignore
 
 
   # بوّابة بتقول هل الـPR لامس الداتابيز/الـAPI ولا لأ. الـdb-tests وdb-e2e بياخدوا

@@ -890,6 +890,11 @@ const kPickCourierHint = 'اضغط «إسناد» جنب المندوب — ال
 const kAssignShort = 'إسناد';
 const kNoLocationYet = 'مفيش موقع مسجّل';
 const kBusyWithOrder = 'مشغول بطلب';
+
+/// «متاح» بس موقعه قديم: التوزيع مش هيشوفه (شرط الـ١٠ دقايق).
+const kAvailableStaleLocation = 'متاح — موقعه قديم';
+const kStaleLocationTip =
+    'التوزيع الأوتوماتيك بيسأل على مندوب آخر موقع بتاعه أحدث من ١٠ دقايق. المندوب ده «متاح» بس موقعه قديم، فمش هيوصله عرض لحد ما يفتح التطبيق ويبعت موقعه.';
 const kNoCourierAssignedYet = 'مفيش مندوب لسه';
 
 /// تفاصيل الطلب: مين بيوصّل، وليه كنترول التعيين ظاهر أو مخفي.
