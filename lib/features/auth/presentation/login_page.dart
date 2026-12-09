@@ -49,11 +49,13 @@ class _LoginBodyState extends State<_LoginBody> {
 
   Future<void> _go() async {
     final c = context.read<LoginCubit>();
-    final step = await c.submit(_e.text, _p.text);
+    // كلمة السر متعيش بعد الضغط: بناخد قيمتها ونفضّي الحقل *قبل* أي نداء،
+    // فمفيش قيمة بتفضل في الـDOM ولا في شجرة الـaccessibility — لا في النجاح
+    // ولا في الفشل (كانت بتفضل بعد الفشل عشان المستخدم يعيد المحاولة).
+    final pw = _p.text;
+    _p.clear();
+    final step = await c.submit(_e.text, pw);
     if (!mounted) return;
-    // The password must not outlive the sign-in: clear the field so the
-    // value is not left in the page (and its accessibility tree) afterwards.
-    if (step is! LoginStepFailed) _p.clear();
     switch (step) {
       case LoginStepFailed():
         return;
