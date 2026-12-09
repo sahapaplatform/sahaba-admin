@@ -16,49 +16,28 @@ class CourierBox extends StatelessWidget {
   final CourierBoxRepo? repo;
   /// زرار تبديل «مين بيوصّل» — بيتفعّل فى تفاصيل الطلب بس (النسخة القديمة للمقارنة تفضل زي ما هي).
   final bool showDeliveryBySwitch;
-  const CourierBox(this.orderId, this.status, {this.repo, this.showDeliveryBySwitch = false, super.key});
+  /// بينادى بعد ما الإسناد أو السحب ينجح، عشان شاشة الطلب تحدّث سطر «مستني مندوب» فورًا
+  /// بدل ما يفضل ظاهر لحد ما الأدمن يقفل الطلب ويفتحه تاني (شوفناه حي على #404).
+  final void Function(bool hasCourier)? onCourierChanged;
+  const CourierBox(this.orderId, this.status,
+      {this.repo, this.showDeliveryBySwitch = false, this.onCourierChanged, super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => CourierBoxCubit(orderId, repo: repo),
-        child: _CourierBoxView(status, showDeliveryBySwitch),
+        child: _CourierBoxView(status, showDeliveryBySwitch, onCourierChanged),
       );
 }
 
 class _CourierBoxView extends StatelessWidget {
-  const _CourierBoxView(this.status, this.showDeliveryBySwitch);
+  const _CourierBoxView(this.status, this.showDeliveryBySwitch, this.onCourierChanged);
   final String status;
   final bool showDeliveryBySwitch;
+  final void Function(bool hasCourier)? onCourierChanged;
 
   void _toastResult(BuildContext context, (String, bool)? r) {
     if (r == null || !context.mounted) return;
     toast(context, r.$1, error: r.$2);
-  }
-
-  /// صف مندوب في قائمة الإسناد: سطر الحالة (متاح/مشغول + آخر موقع) وزرار «إسناد» بيسند
-  /// في نفس الضغطة. قبل كده كان اختيار من dropdown وزرار «تأكيد» مقفول لغاية ما تختار،
-  /// فالضغط على «تأكيد» من غير اختيار مكان مبيعملش أي نداء للسيرفر (أوردر #395).
-  Widget _pickerRow(BuildContext context, CourierBoxCubit c, CourierBoxState s, Map<String, dynamic> k) {
-    final free = k['current_order_id'] == null;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: Row(children: [
-        Expanded(
-          child: Text(courierPickerLabel(k),
-              style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        FilledButton(
-          onPressed: s.busy || !free
-              ? null
-              : () async {
-                  final r = await c.doAssign('${k['id']}');
-                  if (context.mounted) _toastResult(context, r);
-                },
-          child: const Text(kAssignShort),
-        ),
-      ]),
-    );
   }
 
   /// تبديل مين بيوصّل: سبب اختياري، والرفض بيطلع برسالة السيرفر العربي لو بعتها.
@@ -173,7 +152,17 @@ class _CourierBoxView extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     const Text(kPickCourierHint,
                         style: TextStyle(color: kInkMuted, fontSize: AppText.sizeXs)),
-                    for (final k in s.picker!) _pickerRow(context, c, s, k),
+                    const SizedBox(height: AppSpacing.sm),
+                    _CourierPicker(
+                      couriers: s.picker!,
+                      busy: s.busy,
+                      onAssign: (k) async {
+                        final r = await c.doAssign('${k['id']}');
+                        if (!context.mounted) return;
+                        _toastResult(context, r);
+                        if (r == null || !r.$2) onCourierChanged?.call(true);
+                      },
+                    ),
                     TextButton(onPressed: c.cancelPicker, child: const Text(kAuditActionCancel)),
                   ],
                   if (s.confirmRemove) ...[
@@ -192,7 +181,9 @@ class _CourierBoxView extends StatelessWidget {
                                   ? null
                                   : () async {
                                       final r = await c.doRemove();
-                                      if (context.mounted) _toastResult(context, r);
+                                      if (!context.mounted) return;
+                                      _toastResult(context, r);
+                                      if (r == null || !r.$2) onCourierChanged?.call(false);
                                     },
                               style: FilledButton.styleFrom(backgroundColor: kDanger),
                               child: const Text(kWithdraw)),
@@ -246,4 +237,88 @@ class _CourierBoxView extends StatelessWidget {
           );
         },
       );
+}
+
+/// فلتر قائمة الإسناد: بيطابق الاسم أو التليفون أو رقم المندوب (أي جزء من أي واحد فيهم).
+/// دالة نقية عشان الاختبار يغطيها من غير ويدجت.
+List<Map<String, dynamic>> filterCouriers(List<Map<String, dynamic>> all, String query) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return all;
+  return all.where((k) {
+    final hay = [
+      k['name'],
+      k['phone'],
+      k['courier_number'],
+      k['number'],
+      k['id'],
+    ].where((v) => v != null).join(' ').toLowerCase();
+    return hay.contains(needle);
+  }).toList();
+}
+
+/// قائمة اختيار المندوب جوه الطلب: بحث فوري فوق القايمة اللي السيرفر رجّعها
+/// (نفس سلوك بحث صفحة المناديب)، ولو مفيش نتيجة بنقولها بسطر واضح.
+class _CourierPicker extends StatefulWidget {
+  const _CourierPicker({required this.couriers, required this.busy, required this.onAssign});
+
+  final List<Map<String, dynamic>> couriers;
+  final bool busy;
+  final Future<void> Function(Map<String, dynamic> courier) onAssign;
+
+  @override
+  State<_CourierPicker> createState() => _CourierPickerState();
+}
+
+class _CourierPickerState extends State<_CourierPicker> {
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = filterCouriers(widget.couriers, _q.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _q,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            labelText: kCourierSearchHint,
+            prefixIcon: Icon(Icons.search, size: 18),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Text(kCourierSearchEmpty,
+                style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
+          )
+        else
+          for (final k in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Row(children: [
+                Expanded(
+                  child: Text(courierPickerLabel(k),
+                      style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(
+                  onPressed: widget.busy || k['current_order_id'] != null
+                      ? null
+                      : () => widget.onAssign(k),
+                  child: const Text(kAssignShort),
+                ),
+              ]),
+            ),
+      ],
+    );
+  }
 }

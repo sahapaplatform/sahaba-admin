@@ -895,6 +895,9 @@ const kNoActiveCourier = 'مفيش مندوب مفعّل على المنصة —
 /// سطر فوق قائمة الإسناد: كل مندوب جنبه زرار إسناد، مفيش خطوة تأكيد تانية.
 const kPickCourierHint = 'اضغط «إسناد» جنب المندوب — الإسناد بيتم فورًا';
 const kAssignShort = 'إسناد';
+
+/// سطر «مفيش نتيجة» في بحث قائمة اختيار المندوب جوه الطلب (نفس بحث صفحة المناديب).
+const kCourierSearchEmpty = 'مفيش مندوب مطابق للبحث';
 const kNoLocationYet = 'مفيش موقع مسجّل';
 const kBusyWithOrder = 'مشغول بطلب';
 
