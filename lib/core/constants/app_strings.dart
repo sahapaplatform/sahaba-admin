@@ -846,6 +846,13 @@ const kCancelOrder = 'إلغاء الطلب';
 const kWithdrawnFromCourier = 'اتسحب من المندوب';
 const kAssignedNotified = 'اتسند وبعتنا إشعار للمندوب';
 const kNewCodesDone = 'اتعملت أكواد جديدة';
+
+// إصدار أكواد لمتجر موجود (صف 819b): الزرار بيبان بس لما المتجر ناقصه كود،
+// والحقلين has_merchant_code / has_reception_code هما اللي بيقولوا كده.
+const kIssueCodes = 'إصدار أكواد';
+const kIssueCodesTitle = 'أكواد المتجر';
+const kIssueCodesOnceTip = 'الأكواد دي بتظهر مرة واحدة بس ومش هتظهر تاني. انسخهم وابعتهم للمتجر قبل ما تقفل النافذة.';
+const kIssueCodesConflict = 'المتجر ده عنده أكواد بالفعل — مفيش تدوير. لو محتاج كود جديد استخدم «كود لوحة التاجر» أو «كود الاستقبال».';
 const kOrderCancelled = 'اتلغى الطلب';
 const kPickup = 'استلام';
 const kOpenCustomerMap = 'افتح موقع العميل على الخريطة';

@@ -285,5 +285,8 @@ class RestaurantsCubit extends Cubit<RestaurantsState> {
 
   Future<String> rotateMerchantCode(String id) => Api.i.rotateMerchantCode(id);
 
+  /// إصدار أكواد لمتجر ناقصه كود (صف 819b).
+  Future<Map<String, dynamic>> issueCodes(String id) => Api.i.issueStoreCodes(id);
+
   Future<List<Map<String, dynamic>>> hours(String id) => Api.i.getHours(id);
 }
