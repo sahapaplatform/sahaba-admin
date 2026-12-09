@@ -71,4 +71,6 @@ jobs:
         if: env.PREVIEW_URL != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh pr comment ${{ github.event.pull_request.number }} --body "معاينة الستيدج للـPR: $PREVIEW_URL (تنتهى بعد ٧ أيام)"
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} \
+            --body "معاينة الستيدج للـPR: $PREVIEW_URL (تنتهى بعد ٧ أيام)"
