@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/core.dart';
+import '../../couriers/presentation/courier_labels.dart';
 import '../../couriers/presentation/courier_location.dart';
 import '../../plans/presentation/billing_labels.dart';
 import '../domain/courier_box_repo.dart';
@@ -113,14 +114,28 @@ class _CourierBoxView extends StatelessWidget {
               final k = d['courier'] as Map?;
               final offer = d['offer'] as Map?;
               final can = d['can_change'] == true;
+              // مفيش مندوب: لو السيرفر قال السبب (صف 8118) بنعرضه، ولو آخر إسناد
+              // يدوي اترفض بنعرض نص الرفض هنا نفسه بدل «مفيش مندوب» العامة.
+              final noReason = courierNoReasonAr['${d['no_courier_reason'] ?? ''}'];
+              final none = k == null && offer == null;
               final label = k != null
                   ? 'المندوب: #${k['number']}  ${k['name']}  •  ${k['phone']}'
                   : offer != null
                       ? 'معروض على: #${offer['number']}  ${offer['name']} (مستني رده)'
-                      : kNoCourierAssignedYet;
+                      : (none ? (s.assignError ?? kNoCourierAssignedYet) : kNoCourierAssignedYet);
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Divider(height: 24),
-                Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: none && s.assignError != null ? kDanger : null,
+                    )),
+                if (none && noReason != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text('السبب: $noReason',
+                        style: const TextStyle(fontSize: AppText.sizeXs, color: kInkMuted)),
+                  ),
                 if (!can && (k != null))
                   const Padding(
                       padding: EdgeInsets.only(top: AppSpacing.xs),

@@ -20,6 +20,11 @@ class CourierBoxState extends Equatable {
   final bool confirmCodes;
   final Map<String, dynamic>? newCodes;
 
+  /// نص خطأ الإسناد اليدوي (ORDER_NOT_FOUND · INVALID_REQUEST ·
+  /// INVALID_STATUS_TRANSITION · COURIER_BUSY): بيتعرض مكان «مفيش مندوب»
+  /// بدل رسالة عامة، وبيتمسح مع أي محاولة جديدة أو تحديث.
+  final String? assignError;
+
   const CourierBoxState({
     required this.future,
     this.busy = false,
@@ -29,6 +34,7 @@ class CourierBoxState extends Equatable {
     this.showMap = false,
     this.confirmCodes = false,
     this.newCodes,
+    this.assignError,
   });
 
   CourierBoxState copyWith({
@@ -40,6 +46,7 @@ class CourierBoxState extends Equatable {
     bool? showMap,
     bool? confirmCodes,
     Object? newCodes = _unset,
+    Object? assignError = _unset,
   }) =>
       CourierBoxState(
         future: future ?? this.future,
@@ -50,10 +57,11 @@ class CourierBoxState extends Equatable {
         showMap: showMap ?? this.showMap,
         confirmCodes: confirmCodes ?? this.confirmCodes,
         newCodes: identical(newCodes, _unset) ? this.newCodes : newCodes as Map<String, dynamic>?,
+        assignError: identical(assignError, _unset) ? this.assignError : assignError as String?,
       );
 
   @override
-  List<Object?> get props => [future, busy, picker, pick, confirmRemove, showMap, confirmCodes, newCodes];
+  List<Object?> get props => [future, busy, picker, pick, confirmRemove, showMap, confirmCodes, newCodes, assignError];
 }
 
 /// منطق صندوق المندوب: إسناد/نقل/سحب المندوب وإعادة توليد الأكواد.
@@ -107,8 +115,11 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
   }
 
   Future<(String, bool)?> doAssign(String pick) async {
-    emit(state.copyWith(picker: null));
-    return _run(() => _repo.assign(orderId, pick), kAssignedNotified);
+    emit(state.copyWith(picker: null, assignError: null));
+    final r = await _run(() => _repo.assign(orderId, pick), kAssignedNotified);
+    // رفض السيرفر بيتفضل في الصندوق نفسه كمان، مش في toast بس (صف 8118).
+    if (r != null && r.$2 && !isClosed) emit(state.copyWith(assignError: r.$1));
+    return r;
   }
 
   Future<(String, bool)?> doRemove() async {

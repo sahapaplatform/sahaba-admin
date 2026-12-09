@@ -124,3 +124,15 @@ class BalanceBoxes extends StatelessWidget {
     );
   }
 }
+
+/// سبب إن مفيش مندوب للطلب (صف 8118): الحقل `no_courier_reason` في صف الطلب.
+/// الأكواد من عقد الـAPI؛ أي كود مش هنا بيتجاهل (الشاشة متكسرش).
+const courierNoReasonAr = <String, String>{
+  'stale_location': 'موقع العميل قديم — محتاج تحديث قبل الإسناد',
+  'out_of_range': 'عنوان العميل بره نطاق التوصيل',
+  'low_accuracy': 'دقة موقع العميل ضعيفة',
+  'courier_debt': 'فيه مناديب عليهم مديونية — موقوفين مؤقتًا',
+  'no_online_couriers': 'مفيش مندوب أونلاين دلوقتي',
+  'delivery_by_not_sahaba': 'المتجر بيوصّل بنفسه — مفيش مندوب سحابة',
+  'not_eligible': 'مفيش مندوب مطابق لشروط الطلب',
+};

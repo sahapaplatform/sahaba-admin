@@ -1,6 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahaba_admin/core/constants/api_errors.dart';
 import 'package:sahaba_admin/core/constants/app_strings.dart';
+import 'package:sahaba_admin/core/network/api_exception.dart';
+import 'package:sahaba_admin/features/couriers/presentation/courier_labels.dart';
 import 'package:sahaba_admin/features/orders/domain/courier_box_repo.dart';
 import 'package:sahaba_admin/features/orders/state/courier_box_cubit.dart';
 
@@ -46,9 +49,10 @@ List<Map<String, dynamic>> _couriers() => [
     ];
 
 class _FakeRepo implements CourierBoxRepo {
-  _FakeRepo({this.rows = const [], this.failAssign = false});
+  _FakeRepo({this.rows = const [], this.failAssign = false, this.failWith});
   final List<Map<String, dynamic>> rows;
   final bool failAssign;
+  final Object? failWith;
   String? assignedOrder;
   String? assignedCourier;
 
@@ -61,6 +65,7 @@ class _FakeRepo implements CourierBoxRepo {
 
   @override
   Future<void> assign(String orderId, String courierId) async {
+    if (failWith != null) throw failWith!;
     if (failAssign) throw Exception('boom');
     assignedOrder = orderId;
     assignedCourier = courierId;
@@ -162,5 +167,32 @@ void main() {
     expect(busy, contains(kBusyWithOrder));
     final off = courierPickerLabel(_couriers()[2], now: now);
     expect(off, contains(kNoLocationYet));
+  });
+
+  // صف 8118: رفض السيرفر في الإسناد اليدوي بيتعرض بنصه هو في الصندوق، مش برسالة عامة.
+  test('رفض السيرفر في الإسناد بيتفضل مكتوب في الصندوق', () async {
+    final fake = _FakeRepo(rows: _couriers(), failWith: ApiException('COURIER_BUSY', 409));
+    final c = CourierBoxCubit('order-1', repo: fake);
+    final r = await c.doAssign('c-free');
+    expect(r?.$2, isTrue);
+    expect(c.state.assignError, kApiErrorsAr['COURIER_BUSY']);
+    expect(c.state.assignError, isNot(kUnexpectedError));
+    await c.close();
+  });
+
+  // صف 8118: أسباب «مفيش مندوب» من عقد الـAPI، وأي كود تاني بيتجاهل.
+  test('كل أكواد no_courier_reason ليها نص عربي', () {
+    for (final code in [
+      'stale_location',
+      'out_of_range',
+      'low_accuracy',
+      'courier_debt',
+      'no_online_couriers',
+      'delivery_by_not_sahaba',
+      'not_eligible',
+    ]) {
+      expect(courierNoReasonAr[code], isNotNull, reason: code);
+    }
+    expect(courierNoReasonAr['code_unknown'], isNull);
   });
 }
