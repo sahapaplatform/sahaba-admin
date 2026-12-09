@@ -99,7 +99,7 @@ class Api {
     }
     if (_refresh != null) {
       try {
-        await _doRefresh();
+        await _refreshWithinBudget();
       } on ApiException {
         // session rejected: _doRefresh already logged out
       } catch (_) {
@@ -389,6 +389,21 @@ class Api {
   /// token is never used twice (which would end the session).
   Future<void> _doRefresh() => _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
 
+  /// تجديد الجلسة بميزانية: النداء مايستناش التجديد أكتر من `refreshBudget`.
+  /// مش بنرمي على المهلة ولا بنقفل الجلسة — التجديد بيكمّل في الخلفية، ولو
+  /// التوكن خلص فعلاً أول 401 بيدخل المسار العادي.
+  /// بترجع true لو التجديد خلص (نجح أو اترفض)، وfalse لو لسه معلّق بعد الميزانية.
+  /// الفرق مهم عند نقطة الاستخدام: «لسه معلّق» مهلة، مش رفض — فممنوع يطرد الجلسة برة.
+  Future<bool> _refreshWithinBudget() async {
+    try {
+      await _doRefresh().timeout(refreshBudget);
+      return true;
+    } on TimeoutException {
+      // التجديد لسه ماشي في الخلفية: النداء بيمشي بالتوكن الحالي.
+      return false;
+    }
+  }
+
   // ---- shared session storage between tabs ---------------------------------
 
   static const _mirrorKey = 'sahaba.rt';
@@ -400,6 +415,14 @@ class Api {
   /// النداء كان بيفضل مستني قبل ما أي تايم أوت تاني (٢٠ ثانية للطلبات) يشتغل.
   /// قابلة للتغيير في الاختبارات.
   static Duration refreshTimeout = const Duration(seconds: 15);
+
+  /// أقصى وقت يستناه **النداء** للتجديد قبل ما يمشي بالتوكن الحالي.
+  /// `refreshTimeout` بتحمي المحاولة الواحدة، بس التجديد بيعيد ٣ مرات
+  /// (٣ × ١٥ ثانية + انتظار بينهم) — والنداء بيدخل حلقة مهلته بعد التجديد،
+  /// فقايمة زي /admin/bundle كانت تفضل تدور دقيقة كاملة لو GoTrue سكت.
+  /// الميزانية دي سقف للتجديد ككل: بعده النداء يبعت بالتوكن الحالي، ولو رد
+  /// 401 المسار العادي بياخد دوره. قابلة للتغيير في الاختبارات.
+  static Duration refreshBudget = const Duration(seconds: 20);
 
   /// Reads a key straight out of shared browser storage, past this tab's prefs
   /// cache. Set in main() on the web; null elsewhere.
@@ -722,7 +745,7 @@ class Api {
   Future<dynamic> _reqRaw(String method, String path,
       {Map<String, String>? query, Object? body, Duration? timeout, int? attempts}) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
-    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    if (_token == null || DateTime.now().isAfter(_exp)) await _refreshWithinBudget();
     // تثبيت منطقة الدالة على منطقة قاعدة البيانات (eu-west-1): من غير كده سوبابيز بتشغّل الدالة عند
     // أقرب نقطة للمستخدم، فكل مستخدم بيدفع مسافة مختلفة على كل استعلام. (query parameter مش هيدر
     // لأن الهيدر المخصص بيحتاج preflight على الويب.)
@@ -764,6 +787,8 @@ class Api {
     final getTimeout = timeout ?? NetworkLimits.get;
     http.Response? r;
     var timedOut = false;
+    // التجديد كان لسه معلّق بعد الميزانية ورد السيرفر 401 برضه: مهلة، مش رفض للجلسة.
+    var refreshPending = false;
     for (var a = 0; a < tries; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
@@ -774,8 +799,9 @@ class Api {
         try {
           resp = await send().timeout(getTimeout);
           if (resp.statusCode == 401) {
-            await _doRefresh();
+            final refreshed = await _refreshWithinBudget();
             resp = await send().timeout(getTimeout);
+            if (resp.statusCode == 401 && !refreshed) refreshPending = true;
           }
         } finally {
           gate.release();
@@ -810,6 +836,9 @@ class Api {
         onMfaRequired?.call();
         throw ApiException('MFA_REQUIRED', 401);
       }
+      // التجديد لسه معلّق بعد الميزانية: مهلة مش رفض، فممنوع sign-out. النداء بيرجع
+      // «السيرفر ماردّش» والجلسة بتفضل، وأول ما التجديد يوصل النداء اللي بعده بيعدي.
+      if (refreshPending) throw ApiException('timeout', 0, waitSeconds: getTimeout.inSeconds);
       // The token was rejected even after a refresh: the session is dead, so go back to the login screen.
       await _expire();
       throw ApiException('UNAUTHENTICATED', 401);
@@ -891,7 +920,7 @@ class Api {
   /// هناك؛ الصلاحية بتتأكد بنفس توكن الأدمن، وبترجع الكود مرة واحدة بس.
   Future<String> rotateMerchantCode(String restaurantId) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
-    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    if (_token == null || DateTime.now().isAfter(_exp)) await _refreshWithinBudget();
     final uri = Uri.parse('$merchantBase/admin/rotate-code')
         .replace(queryParameters: {'forceFunctionRegion': 'eu-west-1'});
     Future<http.Response> send() => http
@@ -905,7 +934,7 @@ class Api {
         .timeout(const Duration(seconds: 45));
     var r = await send();
     if (r.statusCode == 401) {
-      await _doRefresh();
+      await _refreshWithinBudget();
       r = await send();
     }
     dynamic j;
