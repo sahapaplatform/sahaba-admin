@@ -80,13 +80,21 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
 
   void dismissCodes() => emit(state.copyWith(newCodes: null));
 
-  /// بيجيب المندوبين الفاضيين ويفتح الاختيار. بيرجع رسالة لو مفيش ولا واحد.
+  /// بيجيب كل المندوبين المفعّلين ويفتح الاختيار — الفاضي الأول والمشغول بعده بسطر بيقول مشغول.
+  /// قبل كده كان بيستبعد المشغول، فلو كل المندوبين معاهم طلبات كان بيطلع «مفيش مندوب فاضي»
+  /// من غير أي مخرج للأدمن (أوردر #395، 2026-12-09).
   Future<(String, bool)?> assign(String? currentId) async {
     try {
       final list = (await _repo.couriers())
-          .where((k) => k['is_active'] == true && k['current_order_id'] == null && k['id'] != currentId)
-          .toList();
-      if (list.isEmpty) return (kNoFreeCourier, true);
+          .where((k) => k['is_active'] == true && k['id'] != currentId)
+          .toList()
+        ..sort((a, b) {
+          final fa = a['current_order_id'] == null ? 0 : 1;
+          final fb = b['current_order_id'] == null ? 0 : 1;
+          if (fa != fb) return fa - fb;
+          return '${a['courier_number'] ?? ''}'.compareTo('${b['courier_number'] ?? ''}');
+        });
+      if (list.isEmpty) return (kNoActiveCourier, true);
       emit(state.copyWith(picker: list, pick: null, confirmRemove: false));
       return null;
     } catch (e) {
@@ -135,4 +143,23 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
       reload();
     }
   }
+}
+
+/// سطر حالة المندوب في قائمة الإسناد: الرقم والاسم، متاح ولا مشغول، وآخر موقع وصله.
+/// دالة نقية (من غير ويدجت) عشان الاختبار يغطيها.
+String courierPickerLabel(Map<String, dynamic> k, {DateTime? now}) {
+  final at = DateTime.tryParse('${k['last_location_at'] ?? ''}');
+  final where = at == null ? kNoLocationYet : 'آخر موقع ${ageLabel((now ?? DateTime.now()).difference(at))}';
+  final status = k['current_order_id'] != null
+      ? kBusyWithOrder
+      : (k['is_available'] == true ? kAvailable : kUnavailable);
+  return '#${k['courier_number'] ?? '-'}  ${k['name'] ?? ''}  •  $status  •  $where';
+}
+
+/// عمر آخر موقع بكلام مفهوم (دلوقتي / قبل ٥ دقيقة / قبل ٣ ساعة / قبل يوم).
+String ageLabel(Duration d) {
+  if (d.inMinutes < 1) return 'دلوقتي';
+  if (d.inMinutes < 60) return 'قبل ${d.inMinutes} دقيقة';
+  if (d.inHours < 24) return 'قبل ${d.inHours} ساعة';
+  return 'قبل ${d.inDays} يوم';
 }

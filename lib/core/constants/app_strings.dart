@@ -881,6 +881,15 @@ const kLoadMore = 'عرض المزيد';
 const kChangeStatus = 'غيّر الحالة';
 const kAllStatuses = 'كل الحالات';
 const kNoFreeCourier = 'مفيش مندوب فاضي دلوقتي';
+
+/// مفيش ولا مندوب مفعّل على المنصة أصلاً (مش نفس «مفيش مندوب فاضي»).
+const kNoActiveCourier = 'مفيش مندوب مفعّل على المنصة — فعّل مندوب من قسم المناديب';
+
+/// سطر فوق قائمة الإسناد: كل مندوب جنبه زرار إسناد، مفيش خطوة تأكيد تانية.
+const kPickCourierHint = 'اضغط «إسناد» جنب المندوب — الإسناد بيتم فورًا';
+const kAssignShort = 'إسناد';
+const kNoLocationYet = 'مفيش موقع مسجّل';
+const kBusyWithOrder = 'مشغول بطلب';
 const kNoCourierAssignedYet = 'مفيش مندوب لسه';
 
 /// تفاصيل الطلب: مين بيوصّل، وليه كنترول التعيين ظاهر أو مخفي.
