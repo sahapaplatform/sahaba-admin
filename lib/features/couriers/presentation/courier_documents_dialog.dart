@@ -48,7 +48,9 @@ class _DocsDialogState extends State<_DocsDialog> {
   String? _editing;
   final _number = TextEditingController();
   final _note = TextEditingController();
+  final _expiryCtrl = TextEditingController();
   DateTime? _expiry;
+  String? _expiryError;
 
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
@@ -66,6 +68,30 @@ class _DocsDialogState extends State<_DocsDialog> {
       _number.text = '${d?['number'] ?? ''}';
       _note.text = '${d?['note'] ?? ''}';
       _expiry = DateTime.tryParse('${d?['expires_on'] ?? ''}');
+      _expiryCtrl.text = _expiry == null ? '' : formatDateInput(_expiry!);
+      _expiryError = null;
+    });
+  }
+
+  /// التقويم للاختيار بس. الإدخال اليدوي بقى في خانة التاريخ نفسها، لأن
+  /// إدخال التاريخ بتاع Material كان بيعرض يوم/شهر/سنة ويقبل شهر/يوم/سنة.
+  void _onExpiryChanged(String v) {
+    final t = v.trim();
+    if (t.isEmpty) {
+      setState(() {
+        _expiry = null;
+        _expiryError = null;
+      });
+      return;
+    }
+    final d = parseDateInput(t);
+    final outOfRange =
+        d != null && (d.year < _now.year - 10 || d.year > _now.year + 20);
+    setState(() {
+      _expiry = (d == null || outOfRange) ? null : d;
+      _expiryError = d == null
+          ? kDocExpiryInvalid
+          : (outOfRange ? kDocExpiryOutOfRange : null);
     });
   }
 
@@ -75,11 +101,33 @@ class _DocsDialogState extends State<_DocsDialog> {
       initialDate: _expiry ?? _now,
       firstDate: DateTime(_now.year - 10),
       lastDate: DateTime(_now.year + 20),
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
     );
-    if (d != null) setState(() => _expiry = d);
+    if (d == null || !mounted) return;
+    setState(() {
+      _expiry = d;
+      _expiryCtrl.text = formatDateInput(d);
+      _expiryError = null;
+    });
   }
 
   Future<void> _save(String type) async {
+    // التاريخ اللي المستخدم كاتبه بنفسه هو المصدر: لو مش مفهوم أو برّه المدى
+    // بنوقف ونوريه السبب، بدل ما نحفظ تاريخ تاني.
+    final typed = _expiryCtrl.text.trim();
+    if (typed.isEmpty) {
+      _expiry = null;
+    } else {
+      final d = parseDateInput(typed);
+      final outOfRange =
+          d != null && (d.year < _now.year - 10 || d.year > _now.year + 20);
+      if (d == null || outOfRange) {
+        setState(() => _expiryError =
+            d == null ? kDocExpiryInvalid : kDocExpiryOutOfRange);
+        return;
+      }
+      _expiry = d;
+    }
     final body = <String, dynamic>{
       'type': type,
       'number': _number.text.trim(),
@@ -196,22 +244,21 @@ class _DocsDialogState extends State<_DocsDialog> {
               decoration: const InputDecoration(labelText: kDocNumberLabel),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _expiry == null
-                        ? kDocExpiryPick
-                        : '$kDocExpiryLabel: ${dOnly(_ymd(_expiry!))}',
-                  ),
+            TextField(
+              controller: _expiryCtrl,
+              onChanged: _onExpiryChanged,
+              keyboardType: TextInputType.datetime,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: kDocExpiryLabel,
+                hintText: kDocExpiryHint,
+                errorText: _expiryError,
+                suffixIcon: IconButton(
+                  onPressed: _pickDate,
+                  tooltip: kPickDate,
+                  icon: const Icon(Icons.calendar_today, size: 18),
                 ),
-                TextButton(onPressed: _pickDate, child: const Text(kPickDate)),
-                if (_expiry != null)
-                  IconButton(
-                    onPressed: () => setState(() => _expiry = null),
-                    icon: const Icon(Icons.close, size: 18),
-                  ),
-              ],
+              ),
             ),
             TextField(
               controller: _note,
