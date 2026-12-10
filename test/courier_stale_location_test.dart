@@ -52,6 +52,16 @@ class _Fake implements CouriersRepo {
   Future<void> setSystemEnabled(bool enabled) async {}
 
   @override
+
+  Future<void> saveDocument(String id, Map<String, dynamic> body) async {}
+
+
+  @override
+
+  Future<void> removeDocument(String id, String type) async {}
+
+
+  @override
   void clearCache() {}
 }
 

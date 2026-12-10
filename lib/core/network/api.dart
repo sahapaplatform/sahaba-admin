@@ -962,6 +962,8 @@ class Api {
   /// (admin/couriers/:id answers {courier: ...}); update() would cast null and throw.
   Future<dynamic> patch(String path, Map<String, dynamic> body) => _req('PATCH', path, body: body);
   Future<dynamic> put(String path, Map<String, dynamic> body) => _req('PUT', path, body: body);
+
+  Future<dynamic> delete(String path) => _req('DELETE', path);
   Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
 
   /// Uploads image bytes to the menu-media bucket and returns the public URL.

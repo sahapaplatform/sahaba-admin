@@ -123,6 +123,42 @@ class CouriersCubit extends Cubit<CouriersState> {
     }
   }
 
+  /// حفظ مستند مندوب. المستندات اختيارية: الحفظ هنا مش بيغيّر أي حالة إسناد.
+  Future<(String, bool)> saveDocument(
+    Map<String, dynamic> k,
+    Map<String, dynamic> body,
+  ) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.saveDocument('${k['id']}', body);
+      _repo.clearCache();
+      reload();
+      return (kDocSaved, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
+  /// مسح مستند مندوب — بيرجّع الحالة لـ«مش مسجل» وبس.
+  Future<(String, bool)> removeDocument(
+    Map<String, dynamic> k,
+    String type,
+  ) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.removeDocument('${k['id']}', type);
+      _repo.clearCache();
+      reload();
+      return (kDocDeleted, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
   Future<(String, bool)> setSystemEnabled(bool v) async {
     emit(state.copyWith(busy: true));
     try {
