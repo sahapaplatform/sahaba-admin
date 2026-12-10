@@ -1750,6 +1750,10 @@ const kDocNotRecorded = 'مش مسجل';
 const kDocNumberLabel = 'رقم المستند (اختياري)';
 const kDocExpiryLabel = 'تاريخ الانتهاء';
 const kDocExpiryPick = 'اختار التاريخ';
+const kDocExpiryHint = 'مثال: 15/11/2026 أو 2026-11-15';
+const kDocExpiryInvalid =
+    'تاريخ غير صحيح — اكتبه يوم/شهر/سنة (15/11/2026) أو سنة/شهر/يوم (2026-11-15).';
+const kDocExpiryOutOfRange = 'التاريخ برّه المدى المسموح — من ١٠ سنين فاتوا لـ٢٠ سنة جايين.';
 const kDocSaved = 'اتحفظ المستند';
 const kDocDeleted = 'اتمسح المستند';
 const kDocDeleteConfirm = 'مسح المستند ده؟ مش هيوقف إسناد المندوب، بس الحالة هتبقى «مش مسجل».';
