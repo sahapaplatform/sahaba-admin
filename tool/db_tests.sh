@@ -19,12 +19,14 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v76 (١٠ ديسمبر ٢٠٢٦): أرشيف جديد فيه ميجريشن 20261210030000_couriers_session_epoch («جهاز واحد للمندوب»:
+# couriers.session_epoch + courier_me ترجّع ep) · المانيفست و120 مولّدين منه — عشان db-archive-guard على sahaba-db.
 # v75 (١٠ ديسمبر ٢٠٢٦): أرشيف جديد فيه ميجريشن 20261210020000 (اللى كان ناقص فى v74) — عشان db-archive-guard على sahaba-db main 70ebc44.
 # v74 (١٠ ديسمبر ٢٠٢٦): الأرشيف بقى فيه 20261209190000_merchant_reports_exclude_test_orders و 20261210010000_courier_documents،
 # والمانيفست اتولّد من main عند 210 دالة (شيل private.stamp_is_test_from_restaurant اللي مش موجود على الستيدج).
 # v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-10-v75.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-9bbdab8abf426f30e8964bb3f7101a19391c15740f829a1df970e45ab4396e15}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-10-v76.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-b038205c1a7e1c5361a9c33880bd920d76d0b96b02b0efe9c3fb4d4dff82e655}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
