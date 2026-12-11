@@ -206,7 +206,7 @@ child: FutureBuilder<Map<String, dynamic>>(
                   // فالتاجر كان بيقراهم كتناقض في نفس الشهر.
                   if (numOf(d['partner_delivered_orders']) > 0)
                     HelpText(
-                      'طلبات متجر شريك: ${d['partner_delivered_orders']} • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
+                      'طلبات المتجر وصّل بنفسه: ${d['partner_delivered_orders']} • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
                     ),
                   if (numOf(d['platform_delivered_orders']) > 0)
                     HelpText(
