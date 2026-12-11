@@ -1,7 +1,20 @@
-# رصد إصدارات الـActions (صف 80ea). المستودع ده Deno مش npm/pub، فالسكوب هنا هو الـworkflows.
-# إعدادات بس — مفيش أي توكن أو سر جواه.
+# رصد التبعيات والثغرات تلقائيًا (صف 80ea). إعدادات بس — مفيش أي توكن أو سر جواه.
+# التطبيق Flutter، فالسكوب هنا pub + إصدارات الـActions.
 version: 2
 updates:
+  - package-ecosystem: pub
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 5
+    groups:
+      patch-and-minor:
+        patterns: ["*"]
+        update-types: ["patch", "minor"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
