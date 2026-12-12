@@ -110,8 +110,9 @@ jobs:
         run: |
           ls -l dist | head -20
           test -s dist/index.html
-          test -s dist/main.dart.js
-          sha256sum dist/main.dart.js | tee dist-sha.txt
+          # 2026-12-12: البناء بيطلع entrypoint مسمّى بالهاش (main.dart.<hash>.js) مع --no-web-resources-cdn
+          ls dist/main.dart*.js >/dev/null
+          sha256sum dist/main.dart*.js | tee dist-sha.txt
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
