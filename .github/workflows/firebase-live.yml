@@ -110,8 +110,13 @@ jobs:
         run: |
           ls -l dist | head -20
           test -s dist/index.html
-          test -s dist/main.dart.js
-          sha256sum dist/main.dart.js | tee dist-sha.txt
+          # 2026-12-12: مع --web-content-hash الملف اسمه main.dart.<hash>.js مش main.dart.js،
+          # فالفحص القديم كان بيفشل والبيلد سليم. بناخد الاسم اللي طلع فعلًا.
+          entry="$(ls dist/main.dart.*.js 2>/dev/null | head -1)"
+          if [ -z "$entry" ]; then echo "::error::مفيش main.dart.<hash>.js في dist — البناء مش بالـweb-content-hash"; exit 1; fi
+          echo "entrypoint: $entry"
+          test -s "$entry"
+          sha256sum "$entry" | tee dist-sha.txt
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
