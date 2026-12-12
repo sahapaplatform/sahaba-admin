@@ -19,6 +19,9 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v78 (١٢ ديسمبر ٢٠٢٦): الأرشيف بقى متولّد من sahaba-db main بالكامل — التيستات (٥٠) وrun.sh وseed/staging_seed.sql
+# وstaging_lock.sh بقوا في الريبو (PR #143 · merge 596187f)، فمفيش تيست بيعيش بره الريبو خلاص. الـ10 اللي كانوا
+# فاشلين اتظبطوا على سلوك ١١ ديسمبر (أكواد الهاش · أسباب عدم الترشيح المحددة)، ونتيجة التشغيل على الستيدج: ok=50 fail=0.
 # v77 (١٢ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 481e5a9 — +7 ميجريشنز (20261209030000 courier_pay_parts_from_ledger
 # · 20261209054000 store_codes_reception_unique · 20261210100000 audit_restaurant_identity_fields · 20261210110000 revoke_execute_private_guard
 # · 20261210120000 courier_release_closed_order · 20261211000000 set_order_status_cash_no_courier · 20261211050000 order_codes_hash)،
@@ -30,8 +33,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v74 (١٠ ديسمبر ٢٠٢٦): الأرشيف بقى فيه 20261209190000_merchant_reports_exclude_test_orders و 20261210010000_courier_documents،
 # والمانيفست اتولّد من main عند 210 دالة (شيل private.stamp_is_test_from_restaurant اللي مش موجود على الستيدج).
 # v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-12-v77.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-51cffa53257d655e9f1afdef75e9791327a60c9faad708b44f97eaaba2df5753}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-12-v78.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-c74f6ec5b6dc694b46905bdab924252222958a162c931570b596f456cce137fe}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
