@@ -96,11 +96,11 @@ jobs:
       # عشان شاشة مناطق التشغيل بمفتاحين تتجرب قبل النشر. أى بناء تانى مايتأثرش.
       - name: Build web — الإنتاج
         if: github.ref == 'refs/heads/main'
-        run: flutter build web --release --no-web-resources-cdn -o dist
+        run: flutter build web --release --no-web-resources-cdn --web-content-hash -o dist
       - name: Build web — الستيدج (قناة preview-verify)
         if: github.ref != 'refs/heads/main'
         run: |
-          flutter build web --release --no-web-resources-cdn -o dist \
+          flutter build web --release --no-web-resources-cdn --web-content-hash -o dist \
             --dart-define=SUPABASE_URL=https://pwwixjkpgworyhprkakh.supabase.co \
             --dart-define=API_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/api \
             --dart-define=MERCHANT_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/merchant \
