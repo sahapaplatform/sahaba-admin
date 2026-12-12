@@ -77,14 +77,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: نزّل أرشيف الاختبارات من Supabase Storage
-        env:
-          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
-        run: bash tool/db_tests.sh fetch
+      # التيستات بقت تتشغّل من مستودع sahaba-db نفسه (tests/*.sql + db/tools/staging_tests.py)
+      # بدل أرشيف Drive اللي كان بيبقى قديم عن الريبو. الأرشيف اتشال من الـjob ده بالكامل:
+      # مفيش fetch ولا تحقق sha256 ولا نسخة مخزّنة — اللي بيتشغّل هو اللي على main النهارده.
+      - name: checkout sahaba-db
+        uses: actions/checkout@v4
+        with:
+          repository: sahapaplatform/sahaba-db
+          path: sahaba-db
+          token: ${{ secrets.SAHABA_DB_TOKEN }}
       - name: شغّل اختبارات قاعدة البيانات على الـstaging
         env:
-          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
-        run: bash tool/db_tests.sh run
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+        run: python3 sahaba-db/db/tools/staging_tests.py
   db-e2e:
     # قفل على مشروع الـstaging: الاختبارات والسيناريوهات بيكتبوا على نفس المتجر، فأكتر من
     # run (أو PR) بيشتغلوا فى نفس الوقت بيدوسوا على بعض. الـgroup ده بيخلى الـruns تصطف
