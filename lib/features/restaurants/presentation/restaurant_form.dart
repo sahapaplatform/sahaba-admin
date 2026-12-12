@@ -282,6 +282,21 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   const Divider(height: 28),
                   _sub(kAd),
+                  // الوصف كان جوه الـSwitchListTile فبيطوّل صف الإعلان لـ٣ سطور
+                  // (١٠٨px مقابل ٦٤px لصف الشارة). بقى سطر فوق الصف زي باقي الأقسام،
+                  // والصف نفسه بقى زي صف الشارة بالحرف: title + value + onChanged.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(kAdsEnabledSwitchTip,
+                        style: const TextStyle(
+                            fontSize: AppText.sizeXs, height: 1.5, color: kInkMuted, fontWeight: FontWeight.w600)),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(kAdsEnabledSwitch, style: TextStyle(fontWeight: FontWeight.w700)),
+                    value: s.adsEnabled,
+                    onChanged: (v) => c.setAdsEnabled(v),
+                  ),
                   BadgeStyleControls(
                     textAr: _chipAr,
                     textArLabel: kAdTextAr,
@@ -303,7 +318,9 @@ class _FormBodyState extends State<_FormBody> {
                   ),
                   _dt(kAdStart, s.chipStart, kAdStartsTip, c.setChipStart),
                   _dt(kAdEnd, s.chipEnd, kAdEndsTip, c.setChipEnd),
-                ], step: 6, hint: kBadgeAndAdTip, open: s.isOpen(kOnStoreCard, collapsed: !isNew), onToggle: () => c.toggleSection(kOnStoreCard, collapsed: !isNew)),
+                ], step: 6, hint: kBadgeAndAdTip, // قسم ٦ بيتفتح تلقائيًا لما مفتاح الإعلانات يبقى مقفول، عشان المفتاح
+                // مايفضلش مستخبي جوه قسم مقفول.
+                open: s.isOpen(kOnStoreCard, collapsed: !isNew), onToggle: () => c.toggleSection(kOnStoreCard, collapsed: !isNew)),
               ]),
             ),
           ),

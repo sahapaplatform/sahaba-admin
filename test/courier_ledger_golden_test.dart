@@ -20,7 +20,7 @@ class _FakeRepo implements CourierLedgerRepo {
       };
 
   @override
-  Future<void> addEntry(String courierId, {required String type, required num amount, required String note}) async {}
+  Future<void> addEntry(String courierId, {required String type, required num amount, required String reason, required String reference}) async {}
 
   @override
   void clearCache() {}

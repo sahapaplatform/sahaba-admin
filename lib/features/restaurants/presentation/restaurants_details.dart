@@ -204,11 +204,15 @@ child: TextField(
                   sw(kAcceptingOrders, 'is_accepting_orders'),
                   sw(kHideAccountsCard, 'accounts_card_hidden'),
                   sw(kHideSubscriptionCard, 'subscription_card_hidden'),
-                  sw(kAdsEnabled, 'ads_enabled'),
-                  AdsStateLine(
-                    enabled: r['ads_enabled'] == true,
-                    restaurantId: '${r['id']}',
-                  ),
+                  // مفتاح «الإعلانات مفعّلة» اتشال: بعد migration 105 بقى مش
+                  // بيفلتر عرض الإعلان، فكان بيعرض «مغلق» وفيه حملة شغالة
+                  // بتتخصم. اللي بيتحكم في العرض هو حالة الحملة (active).
+                  AdsStateLine(restaurantId: '${r['id']}'),
+                  // المفتاح مش بيفلتر عرض الإعلان، بس هو اللي بيسمح بإنشاء حملة
+                  // جديدة — فبيتعرض سطر قراءة فقط ومعاه مكان تغييره.
+                  _info(Icons.campaign_outlined,
+                      '${r['ads_enabled'] == true ? kAdsKeyStateOn : kAdsKeyStateOff} — $kAdsKeyWhereToChange'),
+                  _info(Icons.info_outline, kAdsEnabledNote),
                 ]),
                 card(kNavGroupOps, [
                   _info(
@@ -342,6 +346,11 @@ child: TextField(
                   onMerchantCode: () => then(() => _rotateMerchant(r)),
                   onReceptionCode: () => then(() => _rotateReception(r)),
                 ),
+                // المتجر اللي ناقصه كود: زرار واحد بيطلع الكودين مع بعض (صف 819b).
+                if (storeNeedsCodes(r)) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  btn(Icons.key_outlined, kIssueCodes, () => then(() => _issueCodes(r))),
+                ],
                 row2(
                   btn(
                     Icons.link,
@@ -425,7 +434,6 @@ child: TextField(
 /// للعميل ما دام المتجر مستقبل طلبات وفاتح — فالسطر بيقول الاتنين مع بعض.
 /// الأرقام من `GET admin/ads/campaigns?restaurant_id=&status=active`.
 class AdsStateLine extends StatefulWidget {
-  final bool enabled;
   final String restaurantId;
 
   /// حقن البيانات في التست/المعاينة. `null` = بينده الـAPI الحقيقي.
@@ -433,7 +441,6 @@ class AdsStateLine extends StatefulWidget {
 
   const AdsStateLine({
     super.key,
-    required this.enabled,
     required this.restaurantId,
     this.loader,
   });
@@ -455,8 +462,9 @@ class _AdsStateLineState extends State<AdsStateLine> {
   Future<void> _load() async {
     try {
       final l = await (widget.loader ??
-          () => AdsApi.i.campaigns(
-              restaurantId: widget.restaurantId, status: 'active'))();
+          // من غير فلتر حالة: السطر بيفرّق بين حملة شغالة وحملة موقوفة،
+          // و«مفيش حملة» تبقى للناس اللي فعلاً ملهاش حملات.
+          () => AdsApi.i.campaigns(restaurantId: widget.restaurantId))();
       if (mounted) setState(() => _campaigns = l);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -466,7 +474,6 @@ class _AdsStateLineState extends State<AdsStateLine> {
   @override
   Widget build(BuildContext context) {
     final text = adsStateLine(
-      enabled: widget.enabled,
       campaignText: adsCampaignText(campaigns: _campaigns, failed: _failed),
     );
     return Padding(

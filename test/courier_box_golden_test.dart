@@ -24,6 +24,8 @@ class _FakeRepo implements CourierBoxRepo {
   Future<Map<String, dynamic>> reissueCodes(String orderId) async =>
       {'pickup_code': '1111', 'delivery_code': '2222'};
   @override
+  Future<void> setDeliveryBy(String orderId, String deliveryBy, {String? reason}) async {}
+  @override
   void clearCache() {}
 }
 

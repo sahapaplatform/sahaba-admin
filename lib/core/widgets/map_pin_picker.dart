@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import '../config/config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -55,7 +56,7 @@ class MapPinPickerState extends State<MapPinPicker> {
               TileLayer(
                 // our own tile proxy (Supabase function `tiles`): the browser never talks to a public tile host,
                 // which Egyptian mobile carriers throttle. Direct OSM France is only the automatic fallback.
-                urlTemplate: 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/tiles/{z}/{x}/{y}.png',
+                urlTemplate: '$tilesBase/{z}/{x}/{y}.png',
                 fallbackUrl: 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
                 userAgentPackageName: 'eg.sahaba.admin',
                 maxZoom: 19,

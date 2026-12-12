@@ -50,6 +50,7 @@ dependencies:
   qr_flutter: ^4.1.0
   flutter_bloc: ^9.1.2
   equatable: ^3.0.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

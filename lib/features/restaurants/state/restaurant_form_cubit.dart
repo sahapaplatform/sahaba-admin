@@ -46,16 +46,20 @@ class SaveResult {
   /// أخطاء مربوطة بحقل معيّن (مفتاح الحقل ← الرسالة) عشان الشاشة تعلّم الحقل نفسه.
   /// `error` بيفضل أول رسالة بنفس ترتيب التحقق القديم، فالنص اللي بيتعرض ما اتغيرش.
   final Map<String, String> fields;
-  const SaveResult.ok([this.warnings = const []])
+  /// أكواد المتجر الجديد (لوحة التاجر + الاستقبال) — بترجع مرة واحدة بس مع الإنشاء.
+  final Map<String, dynamic>? codes;
+  const SaveResult.ok([this.warnings = const [], this.codes])
       : error = null,
         fields = const {};
   const SaveResult.fail(this.error)
       : warnings = const [],
-        fields = const {};
+        fields = const {},
+        codes = null;
   SaveResult.fields(Map<String, String> f)
       : error = f.isEmpty ? null : f.values.first,
         warnings = const [],
-        fields = Map.unmodifiable(f);
+        fields = Map.unmodifiable(f),
+        codes = null;
   bool get ok => error == null;
 }
 
@@ -77,6 +81,11 @@ class RestaurantFormState extends Equatable {
   final String deliveryBy;
   final bool isPartner;
   final bool hideAccounts;
+
+  /// المتجر يقدر ينشئ حملة إعلانية (ads_enabled). الدالة `ads_create_campaign`
+  /// بترفض بـADS_NOT_ENABLED لو مقفول. مش بيوقف حملة شغالة — بيمنع إنشاء واحدة
+  /// جديدة بس (ads_pick مش بتقرأ العمود ده).
+  final bool adsEnabled;
 
   /// حقول التوصيل (الرسم الثابت/سعر الكيلو/أقصى مسافة) ظاهرة للتاجر في تطبيقه
   /// (show_delivery_to_merchant). مقفول = التاجر مش بيشوفهم ومش بيقدر يعدّلهم،
@@ -113,6 +122,7 @@ class RestaurantFormState extends Equatable {
     this.deliveryBy = 'restaurant',
     this.isPartner = false,
     this.hideAccounts = false,
+    this.adsEnabled = true,
     this.acceptsDelivery = true,
     this.showDeliveryToMerchant = false,
     this.hideSubscription = false,
@@ -150,6 +160,7 @@ class RestaurantFormState extends Equatable {
     String? deliveryBy,
     bool? isPartner,
     bool? hideAccounts,
+    bool? adsEnabled,
     bool? acceptsDelivery,
     bool? showDeliveryToMerchant,
     bool? hideSubscription,
@@ -179,6 +190,7 @@ class RestaurantFormState extends Equatable {
         deliveryBy: deliveryBy ?? this.deliveryBy,
         isPartner: isPartner ?? this.isPartner,
         hideAccounts: hideAccounts ?? this.hideAccounts,
+        adsEnabled: adsEnabled ?? this.adsEnabled,
         acceptsDelivery: acceptsDelivery ?? this.acceptsDelivery,
         showDeliveryToMerchant: showDeliveryToMerchant ?? this.showDeliveryToMerchant,
         hideSubscription: hideSubscription ?? this.hideSubscription,
@@ -210,6 +222,10 @@ class RestaurantFormState extends Equatable {
         deliveryBy,
         isPartner,
         hideAccounts,
+        // `adsEnabled` كان ناقص من هنا، فـ`copyWith(adsEnabled:)` كان بيرجّع حالة
+        // مساوية للحالة القديمة و`Cubit.emit` بيرجع بدري من غير ما يبعت حاجة —
+        // فسويتش الإعلانات ما كانش بيتقلب على الشاشة، والحفظ كان بيبعت القيمة القديمة.
+        adsEnabled,
         acceptsDelivery,
         showDeliveryToMerchant,
         hideSubscription,
@@ -228,6 +244,11 @@ class RestaurantFormState extends Equatable {
 class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   RestaurantFormCubit(Map<String, dynamic>? existing) : super(_initial(existing));
 
+  /// محافظات ومناطق المنصة، بتتحمّل مع الـtaxonomy عشان الحفظ يربط
+  /// المحافظة/المنطقة بالـid مش بالاسم بس.
+  List<Map<String, dynamic>> _govs = const [];
+  List<Map<String, dynamic>> _areas = const [];
+
   /// نفس قيم البداية اللى كانت فى initState بالحرف.
   static RestaurantFormState _initial(Map<String, dynamic>? r) {
     if (r == null) {
@@ -238,11 +259,18 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     }
     DateTime? at(String k) => DateTime.tryParse('${r[k] ?? ''}')?.toLocal();
     return RestaurantFormState(
+      // قسم «على كارت المتجر» بيتفتح مرة واحدة من الأول لما مفتاح الإعلانات
+      // يبقى مقفول، عشان المفتاح مايفضلش مستخبي جوه قسم مقفول. بعد كده
+      // المستخدم يفتحه ويقفله براحته.
+      openSections: r['ads_enabled'] == true ? const <String>{} : const <String>{kOnStoreCard},
       badgeOn: r['badge_enabled'] == true,
       showPlanBadge: r['show_plan_badge'] == true,
       deliveryBy: r['delivery_by'] == 'sahaba' ? 'sahaba' : 'restaurant',
       isPartner: r['is_partner'] == true,
       hideAccounts: r['accounts_card_hidden'] == true,
+      // العمود not null في الداتابيز وجاي من الـAPI (admin.ts) — بنقراه زي ما هو
+      // ومابنغيّرش قيمة أي متجر موجود.
+      adsEnabled: r['ads_enabled'] == true,
       // العمود في الداتابيز افتراضيه true؛ أي قيمة غير false معناها بيوصّل.
       acceptsDelivery: r['accepts_delivery'] != false,
       // مفيش افتراضي من عندنا: العمود في الداتابيز not null default false،
@@ -267,6 +295,14 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     try {
       final types = await Api.i.list('store-types').catchError((_) => <Map<String, dynamic>>[]);
       final cats = await Api.i.list('food-categories');
+      try {
+        final g = await Api.i.get('governorates') as Map;
+        _govs = (g['governorates'] as List).cast<Map<String, dynamic>>();
+      } catch (_) {}
+      try {
+        final a = await Api.i.get('areas') as Map;
+        _areas = ((a['items'] ?? a['areas'] ?? []) as List).cast<Map<String, dynamic>>();
+      } catch (_) {}
       var sel = <String>{};
       if (existing != null) {
         final links = await Api.i.restaurantCategoryLinks(existing['id'] as String);
@@ -324,6 +360,8 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
   void setChipOpacity(double v) => emit(state.copyWith(chipOpacity: v));
   void setBadgeWeight(int v) => emit(state.copyWith(badgeWeight: v));
   void setChipWeight(int v) => emit(state.copyWith(chipWeight: v));
+  void setAdsEnabled(bool v) => emit(state.copyWith(adsEnabled: v));
+
   void setHideAccounts(bool v) => emit(state.copyWith(hideAccounts: v));
 
   void setAcceptsDelivery(bool v) => emit(state.copyWith(acceptsDelivery: v));
@@ -414,6 +452,22 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
     final finalColor = BadgeStyleControls.finalBg(d.badgeColor, state.badgeOpacity, defaultBadgeHex);
     final finalBadgeFg = BadgeStyleControls.finalFg(d.badgeFg)?.toUpperCase();
     String? nz(String v) => v.trim().isEmpty ? null : v.trim();
+    // ربط المحافظة/المنطقة: بنحلّل الاسم لـid من قوايم المنصة. لو الاسم مش
+    // متطابق، بنحتفظ بالـid المخزّن بدل ما نصفّره: تصفيره كان بيرجّع سعر
+    // التوصيل لأعلى قيمة بصمت (باج اتصلّح 2026-12-08).
+    final prevGovText = (existing?['governorate_text'] ?? '').toString().trim();
+    final prevAreaText = (existing?['area_text'] ?? '').toString().trim();
+    final govId = governorateIdFor(
+      _govs,
+      d.gov,
+      fallback: (d.gov.trim() == prevGovText) ? ((existing?['governorate_id'] as num?)?.toInt()) : null,
+    );
+    final areaId = areaIdFor(
+      _areas,
+      d.area,
+      governorateId: govId,
+      fallback: (d.area.trim() == prevAreaText) ? (existing?['area_id'] as String?) : null,
+    );
     final body = {
       'badge_enabled': state.badgeOn,
       'show_plan_badge': state.showPlanBadge,
@@ -444,6 +498,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'is_partner': state.isPartner,
       'accepts_delivery': state.acceptsDelivery,
       'show_delivery_to_merchant': state.showDeliveryToMerchant,
+      'ads_enabled': state.adsEnabled,
       'accounts_card_hidden': state.hideAccounts,
       'subscription_card_hidden': state.hideSubscription,
       'gateway_fee_pct': num.tryParse(d.gwFeePct.trim()),
@@ -458,15 +513,16 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
       'logo_url': nz(d.logoUrl),
       'governorate_text': nz(d.gov),
       'area_text': nz(d.area),
-      'governorate_id': null,
-      'area_id': null,
+      'governorate_id': govId,
+      'area_id': areaId,
       'cover_url': nz(d.coverUrl),
     };
     emit(state.copyWith(busy: true));
     final warnings = <String>[];
+    Map<String, dynamic>? newCodes;
     try {
       if (existing == null) {
-        final created = await Api.i.create('restaurants', body);
+        final created = await Api.i.create('restaurants', body, onCodes: (c) => newCodes = c);
         final id = created['id'] as String;
         final up = <String, dynamic>{};
         try {
@@ -485,7 +541,7 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
         await Api.i.update('restaurants', existing['id'] as String, body);
         if (!await _syncCats(existing['id'] as String)) warnings.add(kStoreSavedCategoriesFailed);
       }
-      return SaveResult.ok(warnings);
+      return SaveResult.ok(warnings, newCodes);
     } catch (e) {
       emit(state.copyWith(busy: false));
       return SaveResult.fail(errText(e));
@@ -513,3 +569,41 @@ class RestaurantFormCubit extends Cubit<RestaurantFormState> {
 const String defaultChipBgHex = '#F0F1F0';
 const String defaultChipFgHex = '#121514';
 const String defaultBadgeHex = '#E4570F';
+
+/// بيدوّر على محافظة بالاسم العربي أو الإنجليزي ويرجّع الـid بتاعها.
+/// مش لاقيها = يرجّع [fallback] (القيمة المخزّنة) بدل ما يرجّع null.
+int? governorateIdFor(List<Map<String, dynamic>> govs, String text, {int? fallback}) {
+  final t = text.trim();
+  if (t.isEmpty) return fallback;
+  for (final g in govs) {
+    final ar = (g['name_ar'] ?? '').toString().trim();
+    final en = (g['name_en'] ?? '').toString().trim();
+    if (ar == t || (en.isNotEmpty && en.toLowerCase() == t.toLowerCase())) {
+      final id = g['id'];
+      return id is num ? id.toInt() : fallback;
+    }
+  }
+  return fallback;
+}
+
+/// نفس الحكاية للمنطقة، وبيفضّل المنطقة اللي تحت نفس المحافظة.
+String? areaIdFor(
+  List<Map<String, dynamic>> areas,
+  String text, {
+  int? governorateId,
+  String? fallback,
+}) {
+  final t = text.trim();
+  if (t.isEmpty) return fallback;
+  Map<String, dynamic>? loose;
+  for (final a in areas) {
+    final ar = (a['name_ar'] ?? '').toString().trim();
+    final en = (a['name_en'] ?? '').toString().trim();
+    final match = ar == t || (en.isNotEmpty && en.toLowerCase() == t.toLowerCase());
+    if (!match) continue;
+    final gid = a['governorate_id'];
+    if (governorateId != null && gid is num && gid.toInt() == governorateId) return a['id'] as String?;
+    loose ??= a;
+  }
+  return loose?['id'] as String? ?? fallback;
+}

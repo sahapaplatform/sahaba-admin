@@ -14,6 +14,10 @@ class OrdersState extends Equatable {
     this.rid,
     this.status,
     this.limit = 50,
+    this.older = const [],
+    this.hasMore = false,
+    this.loadingMore = false,
+    this.moreError = false,
   });
 
   final Future<List<Map<String, dynamic>>>? future;
@@ -27,8 +31,20 @@ class OrdersState extends Equatable {
   /// فلتر الحالة (null = كل الحالات).
   final String? status;
 
-  /// عدد الطلبات المطلوبة؛ «عرض المزيد» بيزوّدها ٥٠.
+  /// حجم الصفحة الواحدة (الـAPI سقفه ٥٠٠).
   final int limit;
+
+  /// الصفحات الأقدم اللى اتجابت بـ«حمّل الأقدم»، بتترسم تحت الصفحة الأولى.
+  final List<Map<String, dynamic>> older;
+
+  /// فيه أقدم من اللي معروض؟ (من `next_cursor`).
+  final bool hasMore;
+
+  /// صفحة أقدم بتتحمّل دلوقتى.
+  final bool loadingMore;
+
+  /// آخر محاولة لتحميل الأقدم فشلت.
+  final bool moreError;
 
   OrdersState copyWith({
     Future<List<Map<String, dynamic>>>? future,
@@ -38,6 +54,10 @@ class OrdersState extends Equatable {
     String? status,
     bool clearStatus = false,
     int? limit,
+    List<Map<String, dynamic>>? older,
+    bool? hasMore,
+    bool? loadingMore,
+    bool? moreError,
   }) =>
       OrdersState(
         future: future ?? this.future,
@@ -45,10 +65,14 @@ class OrdersState extends Equatable {
         rid: clearRid ? null : (rid ?? this.rid),
         status: clearStatus ? null : (status ?? this.status),
         limit: limit ?? this.limit,
+        older: older ?? this.older,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+        moreError: moreError ?? this.moreError,
       );
 
   @override
-  List<Object?> get props => [future, restaurants, rid, status, limit];
+  List<Object?> get props => [future, restaurants, rid, status, limit, older, hasMore, loadingMore, moreError];
 }
 
 /// منطق الطلبات: التحميل، الفلاتر، التحديث كل ٣٠ ثانية فى السكوت،
@@ -78,19 +102,65 @@ class OrdersCubit extends Cubit<OrdersState> {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _fetch() => _repo.orders(
+  /// مؤشر الصفحة اللي بعدها من `next_cursor` (`<created_at>|<id>`).
+  String? _cursor;
+
+  /// الصفحة الأولى: بتحدّد المؤشر و`hasMore` وبترجّع الصفوف للـLoader.
+  Future<List<Map<String, dynamic>>> _fetchFirstPage() async {
+    final p = await _repo.ordersPage(
+      limit: state.limit,
+      restaurantId: state.rid,
+      status: state.status,
+    );
+    _cursor = p.nextCursor;
+    if (!isClosed) emit(state.copyWith(hasMore: p.nextCursor != null));
+    return p.rows;
+  }
+
+  void load() {
+    _cursor = null;
+    emit(state.copyWith(
+      future: _fetchFirstPage(),
+      older: const [],
+      hasMore: false,
+      loadingMore: false,
+      moreError: false,
+    ));
+  }
+
+  /// «حمّل الأقدم»: صفحة تانية بـ`before`، بتتضاف تحت اللي ظاهر.
+  Future<void> loadOlder() async {
+    final c = _cursor;
+    if (c == null || state.loadingMore) return;
+    emit(state.copyWith(loadingMore: true, moreError: false));
+    try {
+      final p = await _repo.ordersPage(
         limit: state.limit,
+        before: c,
         restaurantId: state.rid,
         status: state.status,
       );
+      if (isClosed) return;
+      _cursor = p.nextCursor;
+      emit(state.copyWith(
+        older: [...state.older, ...p.rows],
+        hasMore: p.nextCursor != null,
+        loadingMore: false,
+      ));
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(loadingMore: false, moreError: true));
+    }
+  }
 
-  void load() => emit(state.copyWith(future: _fetch()));
-
-  /// تحديث فى السكوت: لو نجح بنستبدل النتيجة من غير لودر، ولو فشل بنسيب
+  /// تحديث فى السكوت: لو نجح بنستبدل الصفحة الأولى من غير لودر، ولو فشل بنسيب
   /// اللى معروض زى ما هو.
   void silentLoad() {
-    _fetch().then((v) {
-      if (!isClosed) emit(state.copyWith(future: Future.value(v)));
+    _repo
+        .ordersPage(limit: state.limit, restaurantId: state.rid, status: state.status)
+        .then((p) {
+      if (isClosed) return;
+      _cursor = p.nextCursor;
+      emit(state.copyWith(future: Future.value(p.rows), hasMore: p.nextCursor != null));
     }).catchError((_) {});
   }
 
@@ -101,12 +171,6 @@ class OrdersCubit extends Cubit<OrdersState> {
 
   void setStatus(String? status) {
     emit(status == null ? state.copyWith(clearStatus: true) : state.copyWith(status: status));
-    load();
-  }
-
-  /// «عرض المزيد»: ٥٠ كمان.
-  void loadMore() {
-    emit(state.copyWith(limit: state.limit + 50));
     load();
   }
 

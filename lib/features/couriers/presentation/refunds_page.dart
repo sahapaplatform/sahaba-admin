@@ -25,7 +25,15 @@ const _statusAr = {
   'processing': kInProgress,
   'succeeded': kRefundedDone,
   'failed': kFailed,
+  'closed': kRefundClosed,
 };
+
+/// اسم المتجر مش بيرجع من الـAPI لحد دلوقتي: لو موجود بنعرضه، ولو مش موجود الشاشة شغالة عادي.
+String _orderLine(Map<String, dynamic> r) {
+  final store = '${r['restaurant_name'] ?? ''}'.trim();
+  final num = '#${r['order_number']}';
+  return 'طلب ${store.isEmpty ? num : '$num — $store'}';
+}
 
 class _RefundsView extends StatelessWidget {
   const _RefundsView();
@@ -40,7 +48,7 @@ class _RefundsView extends StatelessWidget {
     final failed = st == 'failed';
     return Card(
       child: ListTile(
-        title: Text('طلب #${r['order_number']}  •  ${money(r['amount'])}'),
+        title: Text('${_orderLine(r)}  •  ${money(r['amount'])}'),
         subtitle: Text(
           '${_statusAr[st] ?? st}${failed && r['error'] != null ? ' (${r['error']})' : ''}  •  محاولات: ${r['attempts']}',
         ),
@@ -71,25 +79,53 @@ class _RefundsView extends StatelessWidget {
             child: Loader<List<Map<String, dynamic>>>(
               future: s.future,
               onRetry: c.load,
-              builder: (rows) => rows.isEmpty
-                  ? emptyState(kRefundsEmpty)
-                  : ListView(
-                      padding: pagePad(context, top: 8),
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: Text(
-                            '$kRefundsTotal: ${money(rows.fold<num>(0, (a, r) => a + numOf(r['amount'])))}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+              builder: (rows) {
+                final all = [...rows, ...s.older];
+                return all.isEmpty
+                    ? emptyState(kRefundsEmpty)
+                    : ListView(
+                        padding: pagePad(context, top: 8),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Text(
+                              '$kRefundsTotal: ${money(all.fold<num>(0, (a, r) => a + numOf(r['amount'])))}',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
                           ),
-                        ),
-                        for (final r in rows) _card(context, r, s.busy),
-                      ],
-                    ),
+                          for (final r in all) _card(context, r, s.busy),
+                          if (s.hasMore || s.moreError)
+                            _LoadOlder(s: s, onTap: c.loadOlder, shown: all.length),
+                        ],
+                      );
+              },
             ),
           ),
         ],
       );
     },
+  );
+}
+
+/// «حمّل الأقدم»: نفس زرار سجل المدفوعات والسجل والطلبات بالظبط (عدد المعروض + الزر + الفشل).
+class _LoadOlder extends StatelessWidget {
+  const _LoadOlder({required this.s, required this.onTap, required this.shown});
+  final RefundsState s;
+  final VoidCallback onTap;
+  final int shown;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+    child: Column(
+      children: [
+        if (s.moreError)
+          Text(kAuditLoadOlderFailed, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+        Text('$kAuditShownRows$shown', style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+        const SizedBox(height: AppSpacing.xs),
+        s.loadingMore
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
+      ],
+    ),
   );
 }

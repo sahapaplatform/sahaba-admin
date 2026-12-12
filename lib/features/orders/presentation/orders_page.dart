@@ -5,6 +5,7 @@ import '../../../core/core.dart';
 import '../domain/orders_repo.dart';
 import '../state/orders_cubit.dart';
 import 'blocked_phones.dart';
+import 'cancel_order_dialog.dart';
 import 'order_dialog.dart';
 
 /// الطلبات: القايمة مع فلاتر المتجر والحالة، وتحديث صامت كل ٣٠ ثانية.
@@ -46,19 +47,12 @@ class _OrdersView extends StatelessWidget {
     }
   }
 
+  /// إلغاء الطلب: السبب إجبارى — الحوار نفسه في [showCancelOrderDialog].
   Future<void> _cancelWithReason(BuildContext context, Map<String, dynamic> o) async {
     final cubit = context.read<OrdersCubit>();
-    final ctl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => FormDialog(
-title: kCancelOrder,
-cancelLabel: kBack,
-confirmLabel: kCancelOrder,
-child: TextField(controller: ctl, decoration: const InputDecoration(labelText: kCancelReasonOptional))),
-    );
-    if (ok != true) return;
-    final res = await cubit.cancelOrder(o['id'] as String, ctl.text);
+    final reason = await showCancelOrderDialog(context);
+    if (reason == null) return;
+    final res = await cubit.cancelOrder(o['id'] as String, reason);
     if (context.mounted) toast(context, res.$1, error: res.$2);
   }
 
@@ -107,19 +101,17 @@ child: TextField(controller: ctl, decoration: const InputDecoration(labelText: k
               future: s.future,
               onRetry: cubit.load,
               builder: (os) {
-                if (os.isEmpty) return emptyPage(kNoOrders);
+                final all = [...os, ...s.older];
+                if (all.isEmpty) return emptyPage(kNoOrders);
                 return ListView.separated(
                   padding: pagePad(context),
-                  itemCount: os.length + (os.length >= s.limit ? 1 : 0),
+                  itemCount: all.length + (s.hasMore || s.moreError ? 1 : 0),
                   separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (c, i) {
-                    if (i == os.length) {
-                      return Center(
-                          child: OutlinedButton(
-                              onPressed: cubit.loadMore,
-                              child: const Text(kLoadMore)));
+                    if (i == all.length) {
+                      return _LoadOlder(s: s, onTap: cubit.loadOlder, shown: all.length);
                     }
-                    final o = os[i];
+                    final o = all[i];
                     return Card(
                       child: ListTile(
                         onTap: () => _open(context, o),
@@ -127,9 +119,16 @@ child: TextField(controller: ctl, decoration: const InputDecoration(labelText: k
                           Text('#${o['order_number']}', style: const TextStyle(fontWeight: FontWeight.bold)),
                           Text('${o['customer_name'] ?? ''}'),
                           StatusChip('${o['status']}'),
+                          // الدفعة بتترد والطلب لسه على حاله — لازم يبان مش «ملغي».
+                          if ('${o['payment_status']}' == 'refund_pending')
+                            StatusChip('refund_pending'),
                         ]),
                         subtitle: Text([
                           _rname(s.restaurants, o['restaurant_id'] as String?),
+                          // نفس الحقل اللي شاشة التفاصيل بتقراه (`governorate_name_snapshot`،
+                          // snapshot وقت الطلب). الفاضى = طلب قديم قبل الترحيل، وبيبان «—»
+                          // بدل النص الطويل اللي بيكسر سطر القايمة.
+                          o['governorate_name_snapshot'] ?? kEmptyDash,
                           dt(o['created_at']),
                           o['order_type'] == 'delivery' ? kDeliveryType : kPickup,
                           payMethodAr['${o['payment_method']}'] ?? '${o['payment_method']}',
@@ -146,4 +145,25 @@ child: TextField(controller: ctl, decoration: const InputDecoration(labelText: k
       ),
     );
   }
+}
+
+/// «حمّل الأقدم»: نفس زرار شاشة السجل بالظبط (عدد المعروض + الزر + الفشل).
+class _LoadOlder extends StatelessWidget {
+  const _LoadOlder({required this.s, required this.onTap, required this.shown});
+  final OrdersState s;
+  final VoidCallback onTap;
+  final int shown;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(children: [
+          if (s.moreError)
+            Text(kAuditLoadOlderFailed, style: const TextStyle(fontSize: 12, color: kInkSoft)),
+          Text('$kAuditShownRows$shown', style: const TextStyle(fontSize: 11.5, color: kInkMuted)),
+          const SizedBox(height: AppSpacing.xs),
+          s.loadingMore
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : OutlinedButton(onPressed: onTap, child: const Text(kAuditLoadOlder)),
+        ]),
+      );
 }

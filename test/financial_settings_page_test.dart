@@ -15,6 +15,11 @@ class FakeFinancialSettingsRepo implements FinancialSettingsRepo {
     return snapshot;
   }
 
+  final saved = <Map<String, String>>[];
+
+  @override
+  Future<void> save(Map<String, String> body) async => saved.add(body);
+
   @override
   void clearCache() {}
 }
@@ -67,7 +72,7 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text(kNavFinancialSettings), findsOneWidget);
-    expect(find.text(kFinReadOnlyNote), findsOneWidget);
+    expect(find.text(kFinNote), findsOneWidget);
     for (final g in [
       kFinGroupFees,
       kFinGroupGateway,
@@ -93,7 +98,7 @@ void main() {
     final repo = FakeFinancialSettingsRepo(buildFinancialSettings(_vals, _govs));
     await _open(tester, repo);
 
-    expect(find.text(kFinNoEditor), findsNWidgets(5));
+    expect(find.text(kFinEditedHere), findsNWidgets(5));
     // مفيش أي أيقونة تعديل جنب أي صف — الشاشة قراءة بس
     expect(find.byIcon(AppIcons.edit), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -115,6 +120,28 @@ void main() {
     await tester.tap(find.text('$kFinGoEdit · $kNavCourierPay').first);
     await tester.pump();
     expect(opened, ['settings', 'customer-delivery', 'courier-pay']);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('الحفظ بيرفض الرقم السالب ويحفظ الرقم الصح', (tester) async {
+    final repo = FakeFinancialSettingsRepo(buildFinancialSettings(_vals, _govs));
+    await _open(tester, repo);
+
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, '-5');
+    await tester.tap(find.byIcon(Icons.check_circle_outline).first);
+    await tester.pump();
+    expect(find.text(kFinErrNegative), findsOneWidget);
+    expect(repo.saved, isEmpty);
+
+    await tester.enterText(field, '20');
+    await tester.tap(find.byIcon(Icons.check_circle_outline).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(repo.saved, [
+      {'ads.daily_price': '20'}
+    ]);
+    // توست «اتحفظ» عنده مؤقت ٣.٥ ثانية — بيتفضّى قبل ما التست يقفل.
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox());
   });
 }

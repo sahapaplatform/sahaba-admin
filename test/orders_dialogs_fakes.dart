@@ -15,6 +15,9 @@ const kOrderSample = <String, dynamic>{
   'building_number': '12',
   'floor_number': '3',
   'apartment_number': '8',
+  'governorate_name_snapshot': 'الإسكندرية',
+  'commission_amount': 20.25,
+  'commission_base': 405.0,
   'customer_notes': 'من غير بصل',
   'payment_method': 'cash',
   'payment_status': 'pending',
@@ -52,6 +55,8 @@ class FakeCourierBoxRepo implements CourierBoxRepo {
   Future<void> unassign(String orderId) async {}
   @override
   Future<Map<String, dynamic>> reissueCodes(String orderId) async => {};
+  @override
+  Future<void> setDeliveryBy(String orderId, String deliveryBy, {String? reason}) async {}
   @override
   void clearCache() {}
 }

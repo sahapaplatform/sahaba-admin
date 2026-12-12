@@ -108,6 +108,7 @@ void main() {
       'delivery_time_min': 20,
       'delivery_time_max': 40,
       'min_order': 50,
+      'ads_enabled': true,
       'badge_enabled': true,
       'badge_text_ar': 'جديد',
       'badge_color': '#E4570FFF',

@@ -59,17 +59,17 @@ extension on _FormBodyState {
         ],
         onChanged: (s.busy || s.isPartner) ? null : c.setDeliveryBy,
       ),
-      // السويتش ده بيتكلم عن إتاحة التوصيل أصلًا، و«مين بيوصل» بيتكلم عن مين
-      // بينفّذه. لو التوصيل مش من المتجر (سحابة/شريك) السويتش بيختفي عشان
-      // مايبقاش في وش التاجر سويتشين بيقولوا نفس الكلام ويختلفوا.
-      if (!s.isPartner && s.deliveryBy == 'restaurant')
-        SwitchListTile(
-          value: s.acceptsDelivery,
-          onChanged: s.busy ? null : c.setAcceptsDelivery,
-          contentPadding: EdgeInsets.zero,
-          title: Text(kStoreAcceptsDelivery),
-          subtitle: Text(kStoreAcceptsDeliveryTip),
-        ),
+      // السويتش ده «المتجر بيقبل توصيل؟ false = استلام فقط» وده مستقل عن
+      // «مين بيوصّل» (قرار أحمد 2026-12-07، والعمود في الداتابيز معلَّم كده:
+      // `accepts_delivery` مستقل عن `delivery_by`). كان بيتخفي لما التوصيل
+      // يكون بسحابة/شراكة، فكان بيبان كأن المتجر ملوش إعداد توصيل أصلًا.
+      SwitchListTile(
+        value: s.acceptsDelivery,
+        onChanged: s.busy ? null : c.setAcceptsDelivery,
+        contentPadding: EdgeInsets.zero,
+        title: Text(kStoreAcceptsDelivery),
+        subtitle: Text(kStoreAcceptsDeliveryTip),
+      ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(kShowDeliveryToMerchant),
@@ -77,6 +77,10 @@ extension on _FormBodyState {
         value: s.showDeliveryToMerchant,
         onChanged: s.busy ? null : c.setShowDeliveryToMerchant,
       ),
+      Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Text(kShowDeliveryToMerchantAdminNote,
+              style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft))),
       _h(s.isPartner
           ? kPartnerTip
           : s.deliveryBy == 'sahaba'
@@ -104,10 +108,11 @@ extension on _FormBodyState {
                   fontWeight: FontWeight.w600,
                   color: pin == null ? kAmberInk : kInkSoft))),
       // الحقول التلاتة دي بتظهر للتاجر في تطبيقه لما show_delivery_to_merchant
-      // مفتوح. لما يكون مقفول، تطبيق التاجر مش بيشوفهم ولا بيقدر يعدّلهم (الـAPI
-      // بيرد 403 ADMIN_ONLY_FIELD)، فبنخفيهم هنا كمان بدل ما اللوحة تعرض حقول
-      // مش موجودة في التطبيق.
-      if (s.showDeliveryToMerchant) ...[
+      // مفتوح، والـAPI بيرد 403 ADMIN_ONLY_FIELD لما يكون مقفول. السويتش ده
+      // بيتحكم في تطبيق التاجر بس — الأدمن هو اللي بيضبط الأرقام دي، فبتظهر
+      // هنا في كل الحالات. (كانت متخبية ورا السويتش، فمتجر زي #11 كان الأدمن
+      // نفسه مش شايف الحقول اللي بيضبطها.)
+      ...[
         _sub(kDeliveryPriceAndRange),
         const Padding(
             padding: EdgeInsets.only(bottom: AppSpacing.md),

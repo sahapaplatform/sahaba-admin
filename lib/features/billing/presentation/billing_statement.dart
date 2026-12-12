@@ -6,6 +6,8 @@ import '../../merchant_money/domain/merchant_money.dart';
 import '../../merchant_money/presentation/merchant_money_section.dart';
 import '../../plans/presentation/billing_labels.dart';
 import '../domain/billing_statement_repo.dart';
+import '../domain/merchant_due.dart';
+import 'merchant_due_block.dart';
 import '../state/billing_statement_cubit.dart';
 
 class BillingStatement extends StatelessWidget {
@@ -209,7 +211,7 @@ child: FutureBuilder<Map<String, dynamic>>(
             final sub = d['subscription'] as Map<String, dynamic>?;
             final totals = (d['month_totals'] as Map).cast<String, dynamic>();
             final entries = (d['entries'] as List).cast<Map<String, dynamic>>();
-            return SingleChildScrollView(
+            return _StatementBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -228,6 +230,7 @@ child: FutureBuilder<Map<String, dynamic>>(
                         ? kSahabaPaysStoreTip
                         : kStoreBalanceTotalTip,
                   ),
+                  MerchantDueBlock(MerchantDue.from(d['merchant_due'])),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -287,13 +290,16 @@ child: FutureBuilder<Map<String, dynamic>>(
                     HelpText(
                       'خصومات المطعم: ${money(d['restaurant_discount_total'])} (بيتحملها المطعم) • خصومات سحابة: ${money(d['platform_discount_total'])} (بترجع للمطعم كاملة) • أساس العمولة: ${money(d['commission_base_total'])}',
                     ),
+                  // السطرين تحت مجموعتين مختلفتين (شريك مقابل توصيل سحابة)، والنص
+                  // لازم يفرّقهم — قبل كده الاتنين كانوا بيقولوا «توصيل سحابة»
+                  // فالتاجر كان بيقراهم كتناقض في نفس الشهر.
                   if (numOf(d['partner_delivered_orders']) > 0)
                     HelpText(
-                      'متجر شريك: ${d['partner_delivered_orders']} طلب بتوصيل سحابة • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
+                      'طلبات المتجر وصّل بنفسه: ${d['partner_delivered_orders']} • مبيعات الأكل المتجمعة للمتجر: ${money(d['partner_food_total'])} • تتحول له آخر الشهر ناقص العمولة',
                     ),
                   if (numOf(d['platform_delivered_orders']) > 0)
                     HelpText(
-                      'توصيل سحابة الشهر ده: ${d['platform_delivered_orders']} طلب • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب',
+                      'طلبات توصيل سحابة: ${d['platform_delivered_orders']} • رسوم التوصيل بتاعتها ${money(d['platform_delivery_fee_total'])} لسحابة • فلوس الأكل اتدفعت للمتجر عند الاستلام من المندوب',
                     ),
                   if (totals.isEmpty) const HelpText(kBillingEmptyMonth),
                   for (final e in totals.entries)
@@ -321,6 +327,7 @@ child: FutureBuilder<Map<String, dynamic>>(
         ));
   }
 }
+
 
 /// سداد صف تسوية موجود: الطريقة والمرجع والتاريخ. المبلغ جاي من الصف ومش بيتعدّل هنا.
 class _SettleDialog extends StatefulWidget {
@@ -443,4 +450,70 @@ class _SettleDialogState extends State<_SettleDialog> {
       FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
     ],
   );
+
+/// جسم الكشف: بيسكرول، ولما يفضل محتوى تحت بيظهر تلاشي وسهم صغير —
+/// صف مقطوع في نص كلمة على شاشة فلوس بيبان كأنه عيب.
+class _StatementBody extends StatefulWidget {
+  final Widget child;
+  const _StatementBody({required this.child});
+
+  @override
+  State<_StatementBody> createState() => _StatementBodyState();
+}
+
+class _StatementBodyState extends State<_StatementBody> {
+  final _scroll = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  void _sync() {
+    if (!mounted || !_scroll.hasClients) return;
+    final more = _scroll.position.pixels < _scroll.position.maxScrollExtent - 4;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_sync);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // لون الحوار نفسه: تلاشي من نفس اللون مش من شفاف، وإلا Gradient بيطلع رمادي.
+    final bg = Theme.of(context).dialogTheme.backgroundColor ??
+        Theme.of(context).colorScheme.surfaceContainerHigh;
+    return Stack(
+      children: [
+        SingleChildScrollView(controller: _scroll, child: widget.child),
+        if (_more)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.only(top: 20, bottom: 2),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [bg.withValues(alpha: 0), bg],
+                  ),
+                ),
+                child: const Icon(Icons.keyboard_arrow_down, size: 20),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+ origin/main
 }

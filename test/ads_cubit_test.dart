@@ -4,6 +4,16 @@ import 'package:sahaba_admin/features/ads/domain/ads_repo.dart';
 import 'package:sahaba_admin/features/ads/state/ads_cubit.dart';
 
 class _FakeRepo implements AdsRepo {
+
+  @override
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
   final List<String?> statusCalls = [];
   _FakeRepo({this.failWrites = false});
   final bool failWrites;

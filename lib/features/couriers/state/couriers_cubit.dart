@@ -93,6 +93,22 @@ class CouriersCubit extends Cubit<CouriersState> {
     }
   }
 
+  /// «اقفل كل الجلسات»: السيرفر بيزوّد نسخة كود المندوب، فكل توكن قديم بيترفض (401)
+  /// والكود نفسه بيفضل شغال: المندوب يدخل بيه ويطلع توكن جديد.
+  Future<(String, bool)> revokeSessions(Map<String, dynamic> k) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.revokeSessions('${k['id']}');
+      _repo.clearCache();
+      reload();
+      return (kCourierRevokeDone, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
   Future<(String, bool)> setActive(Map<String, dynamic> k, bool active) async {
     emit(state.copyWith(busy: true));
     try {
@@ -100,6 +116,42 @@ class CouriersCubit extends Cubit<CouriersState> {
       _repo.clearCache();
       reload();
       return (active ? kActivated : kStoppedDone, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
+  /// حفظ مستند مندوب. المستندات اختيارية: الحفظ هنا مش بيغيّر أي حالة إسناد.
+  Future<(String, bool)> saveDocument(
+    Map<String, dynamic> k,
+    Map<String, dynamic> body,
+  ) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.saveDocument('${k['id']}', body);
+      _repo.clearCache();
+      reload();
+      return (kDocSaved, false);
+    } catch (e) {
+      return (errText(e), true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: false));
+    }
+  }
+
+  /// مسح مستند مندوب — بيرجّع الحالة لـ«مش مسجل» وبس.
+  Future<(String, bool)> removeDocument(
+    Map<String, dynamic> k,
+    String type,
+  ) async {
+    emit(state.copyWith(busy: true));
+    try {
+      await _repo.removeDocument('${k['id']}', type);
+      _repo.clearCache();
+      reload();
+      return (kDocDeleted, false);
     } catch (e) {
       return (errText(e), true);
     } finally {

@@ -9,6 +9,8 @@ const orderStatuses = [
 ];
 
 const statusAr = {
+  // دفعة اتعملها استرداد ولسه شغال: الأوردر نفسه مش ملغي، الاسترداد بس قيد التنفيذ.
+  'refund_pending': 'استرداد قيد التنفيذ',
   'new': 'جديد',
   'confirmed': 'تم التأكيد',
   'preparing': 'جاري التحضير',
@@ -20,7 +22,7 @@ const statusAr = {
   'upcoming': kOfferNotStarted,
 };
 
-const kPayRefundPending = 'مستني استرداد';
+const kPayRefundPending = 'استرداد قيد التنفيذ';
 
 const payMethodAr = {'cash': 'كاش', 'card': 'كارت', 'wallet': 'محفظة'};
 const payStatusAr = {
@@ -57,6 +59,7 @@ const kNavGroupOps = 'التشغيل';
 const kNavStoreTypes = 'التصنيفات الرئيسية';
 const kNavFoodCategories = 'التصنيفات الفرعية';
 const kNavReports = 'التقارير';
+const kNavPayments = 'سجل المدفوعات';
 const kNavDiscounts = 'الخصومات';
 const kNavPlans = 'الخطط والاشتراكات';
 const kNavGroupHome = 'الرئيسية';
@@ -77,6 +80,8 @@ const kNavOverview = 'نظرة عامة';
 // ===== features/shell =====
 const kShellMfa = 'التحقق بخطوتين';
 const kLogout = 'خروج';
+const kShellNavShow = 'إظهار القايمة';
+const kShellNavHide = 'إخفاء القايمة';
 
 // ===== features/overview =====
 const kOverviewLatestOrders = 'آخر الطلبات';
@@ -123,6 +128,47 @@ const kPayReceived = 'اتقبض';
 const kPayAmountMismatch = 'المبلغ المستلم مختلف عن المبلغ المطلوب';
 const kPayCurrencyMismatch = 'عملة الدفع مختلفة عن عملة الطلب';
 
+// ---- أسباب فشل بوابة الدفع: العربي أولًا، والكود الأصلي في تفاصيل الدفعة ----
+/// أسباب الفشل الشائعة من بوابة الدفع (Paymob وغيرها). أي كود مش هنا بيطلع
+/// [kPayFailUnknown] — نص مفهوم بدل الرمز الإنجليزي الخام — والكود الأصلي
+/// بيفضل ظاهر في تفاصيل الدفعة عشان الدعم يقدر يتتبعه.
+const Map<String, String> kPayFailAr = {
+  'customer_cancelled': kPayCustomerCancelled,
+  'expired': kPayTimeout,
+  'method_switched': kPayCustomerChangedMethod,
+  'amount_mismatch': kPayAmountMismatch,
+  'currency_mismatch': kPayCurrencyMismatch,
+  // كارت/بنك
+  'AUTHENTICATION_NOT_SUPPORTED': 'البنك رفض التحقق بخطوتين (3DS) للكارت ده',
+  'AUTHENTICATION_FAILED': 'فشل التحقق بخطوتين (3DS) على الكارت',
+  'AUTHENTICATION_REQUIRED': 'البنك طالب تحقق بخطوتين (3DS) والعميل ما كمّلوش',
+  'CARD_DECLINED': 'الكارت مرفوض من البنك',
+  'DECLINED': 'العملية مرفوضة من البنك',
+  'REJECTED': 'العملية مرفوضة من البنك',
+  'DO_NOT_HONOR': 'البنك رفض العملية من غير سبب واضح — جرّب كارت تاني',
+  'INSUFFICIENT_FUNDS': 'الرصيد مش كفاية',
+  'INVALID_CARD': 'بيانات الكارت غير صحيحة',
+  'INVALID_NUMBER': 'رقم الكارت غير صحيح',
+  'EXPIRED_CARD': 'الكارت منتهي',
+  'CARD_EXPIRED': 'الكارت منتهي',
+  'CALL_ISSUER': 'البنك طالب إن العميل يتصل بيه',
+  'RESTRICTED_CARD': 'الكارت مش مسموح له بالدفع أونلاين',
+  'TIMEOUT': 'انتهت مهلة الاتصال ببوابة الدفع',
+  'PROCESSING_ERROR': 'بوابة الدفع رجّعت خطأ في المعالجة',
+  // محافظ
+  'Receiver is not registered': 'رقم المحفظة مش مسجّل عند مزوّد الدفع',
+  'INVALID_WALLET_NUMBER': 'رقم المحفظة غير صحيح',
+  'WALLET_NOT_FOUND': 'المحفظة مش موجودة عند مزوّد الدفع',
+  // إدارة المحاولات
+  'superseded': 'العملية اتلغت لأن فيه محاولة أحدث على نفس الطلب',
+};
+
+/// أي كود فشل مش في [kPayFailAr]: نص مفهوم بدل الكود الإنجليزي الخام.
+const kPayFailUnknown = 'رفض من مزوّد الدفع';
+
+/// بادئة الكود الأصلي في تفاصيل الدفعة (tooltip).
+const kPayFailCodeTip = 'كود بوابة الدفع: ';
+
 // ---- أسعار الإعلانات (٧ ديسمبر ٢٠٢٦): سعر يومى لكل تصنيف + سعر «كل التصنيفات» ----
 const kNavAdsPrices = 'أسعار الإعلانات';
 const kAdsPricesTitle = 'أسعار الإعلانات';
@@ -137,6 +183,12 @@ const kAdsPriceEmptyHint = 'السعر العام';
 const kAdsPerDay = 'ج.م/يوم';
 const kAdsPricePerDay = 'سعر اليوم';
 const kAdsPriceUnknown = 'السعر مش متاح دلوقتي — راجع شاشة أسعار الإعلانات';
+const kAdsPriceUnavailableBlock = 'مش هنعمل الحملة قبل ما نعرف سعر اليوم — السعر مش راجع من السيرفر. راجع شاشة أسعار الإعلانات وبعدين جرّب تاني.';
+/// مفتاح الإعلانات: بيتحكم في **إنشاء** حملة جديدة بس. العرض للعميل بيمشي على
+/// حالة الحملة (`ads_pick` مش بتقرأ العمود)، فمفتاح مقفول مش بيوقف حملة شغالة.
+/// (قبل migration 20261208041000 كان بيتشال من الشاشة لأنه كان بلا أثر.)
+const kAdsEnabledNote =
+    'الإعلانات بتظهر للعميل حسب حالة الحملة: حملة نشطة = بتظهر. سويتش «المتجر يقدر ينشئ حملة إعلانية» في فورم المتجر بيتحكم في إنشاء حملة جديدة (مقفول = الإنشاء بيترفض)، وإقفاله بيوقف الحملة الشغالة والأيام المتبقية بترجع رصيد.';
 const kAdsPriceSaved = 'السعر اتظبط';
 const kAdsPriceCleared = 'السعر الخاص اتشال — رجع للسعر العام';
 const kAdsPriceInvalid = 'السعر لازم يكون رقم أكبر من صفر';
@@ -146,8 +198,21 @@ const kAdsNoCategories = 'مفيش تصنيفات لسه';
 // لأن ads_pick مش بتشترط ads_enabled فالحملة بتظهر للعميل حتى لو المفتاح مقفول.
 const kAdsSwitchOn = 'مفتاح مفتوح';
 const kAdsSwitchOff = 'مفتاح مقفول';
+
+/// ads_enabled: مفتاح المتجر نفسه. مقفول = إنشاء حملة جديدة بيترفض، والحملة
+/// الشغالة بتتوقف والأيام المتبقية بترجع رصيد للمتجر.
+const kAdsEnabledSwitch = 'المتجر يقدر ينشئ حملة إعلانية';
+const kAdsEnabledSwitchTip =
+    'مقفول = إنشاء حملة جديدة من لوحة المتجر بيترفض، والحملة الشغالة بتتوقف والأيام المتبقية بترجع رصيد للمتجر. مستقل عن الشارة وعن سعر اليوم.';
+/// سطر مفتاح الإعلانات في شيت تفاصيل المتجر: الحالة + منين بيتغيّر.
+const kAdsKeyStateOn = 'إنشاء حملات جديدة: مسموح';
+const kAdsKeyStateOff = 'إنشاء حملات جديدة: مقفول';
+const kAdsKeyWhereToChange =
+    'بيتغيّر من «تعديل المتجر» ← «على كارت المتجر» ← «الإعلان».';
 const kAdsActiveCampaign = 'حملة شغالة';
 const kAdsNoActiveCampaign = 'مفيش حملة';
+/// حملة موجودة بس موقوفة: البطاقة كانت بتقول «مفيش حملة» والفلوس والأيام لسه فيها.
+const kAdsPausedCampaign = 'حملة موقوفة';
 const kAdsCampaignChecking = 'بنراجع الحملات…';
 const kAdsCampaignUnknown = 'تعذّر جلب الحملات';
 const kCategoryAdsPrice = 'سعر اليوم';
@@ -186,6 +251,30 @@ const kAuditEntityProduct = 'منتج';
 const kAuditActionFallback = 'عملية إدارية';
 const kAuditStatusChange = 'الحالة: ';
 const kAuditDetailsNote = 'ملاحظة: ';
+// فلتر المتجر في سجل العمليات: صفوف إعدادات المنصة مالهاش متجر، وبتظهر مع أي متجر.
+const kAuditSettingsAlwaysShown =
+    'صفوف إعدادات المنصة (اللي من غير متجر) بتظهر مع المتجر المختار كمان. القايمة محدودة بآخر ١٠٠ صف من السجل.';
+// صف تغيير إعداد: المفتاح + القيمة القديمة والجديدة (platform_settings).
+const kAuditSettingChange = 'الإعدادات: ';
+const kAuditSettingFrom = 'من ';
+// أسماء مفاتيح platform_settings في سجل التغيير: أحمد بيقرا «سعر اليوم لكل
+// التصنيفات» مش `ads.all_daily_price`. أي مفتاح مش هنا بيظهر باسمه التقني.
+const kAuditSetAdsDaily = 'سعر اليوم لتصنيف واحد';
+const kAuditSetAdsAll = 'سعر اليوم لكل التصنيفات';
+const kAuditSetAdsMinDays = 'أقل عدد أيام للإعلان';
+const kAuditSetAdsBlockTitle = 'عنوان بلوك الإعلانات';
+const kAuditSetCourierMaxKm = 'أقصى مسافة لأجر المندوب';
+const kAuditSetCourierMissingKm = 'المسافة الناقصة لأجر المندوب';
+const kAuditSetCustomerPct = 'نسبة رسوم العميل';
+const kAuditSetCustomerFixed = 'رسوم العميل الثابتة';
+const kAuditSetGatewayPct = 'نسبة رسوم بوابة الدفع';
+const kAuditSetGatewayFixed = 'رسوم بوابة الدفع الثابتة';
+const kAuditSetTaxPct = 'نسبة الضريبة';
+const kAuditSetDeliveryMaxKm = 'أقصى مسافة لتوصيل العميل';
+const kAuditSetDebtCap = 'سقف مديونية المتجر';
+const kAuditSetGraceDays = 'أيام السماح للاشتراك';
+const kAuditSetCourierEnabled = 'تشغيل المناديب';
+const kAuditSettingTo = 'إلى ';
 
 // ===== features/modifiers =====
 const kModSearchHint = 'ابحث باسم المجموعة أو الإضافة';
@@ -212,6 +301,11 @@ const kSettingsAddGovernorate = 'إضافة محافظة';
 const kSettingsSaved = 'اتحفظت الإعدادات';
 const kSettingsSupportPhoneTip = 'الرقم اللي زر "تواصل مع الدعم" في تطبيق المندوب بيفتحه على واتساب. اكتبه بكود الدولة وأرقام بس. سيبه فاضي عشان تخفي الزر.';
 const kGovernorate = 'المحافظة';
+
+/// طلب قديم اتسجل قبل ما المحافظة تتحفظ عليه — بنقولها صريح بدل ما السطر يختفي.
+const kGovernorateNotSnapshotted = 'مش مسجّلة وقت الطلب';
+/// فاضى في سطر قايمة: شرطة قصيرة بدل نص طويل بيكسر السطر (التفاصيل فيها النص الكامل).
+const kEmptyDash = '—';
 const kSettingsOfferSecondsLabel = 'المدة بالثواني (30 - 900)';
 const kSettingsOfferSecondsTip = 'المندوب بيشوف العرض ويرنّ عليه المدة دي بالثواني (180 = 3 دقايق). لو ما قبلش أو ما ردش، العرض بيروح للمندوب اللي بعده.';
 const kPercentLabelFull = 'النسبة %';
@@ -524,6 +618,8 @@ const kReceptionCode = 'كود الاستقبال';
 const kAppCode = 'كود التطبيق';
 const kMerchantCode = 'كود لوحة التاجر';
 const kMerchantCodeOnceTip = 'الكود بيظهر مرة واحدة بس. انسخه وابعته لصاحب المتجر — بيدخل بيه لوحة التاجر. لو ضاع، اعمل كود جديد.';
+const kNewStoreCodesTitle = 'أكواد المتجر الجديد';
+const kNewStoreCodesTip = 'الكودين دول ظهروا دلوقتى ومرة واحدة بس. انسخهم وسلّمهم لصاحب المتجر: كود لوحة التاجر للوحة الويب، وكود الاستقبال لتطبيق الاستقبال. لو ضاع أى واحد فيهم، اعمله من جديد من إجراءات المتجر.';
 const kKilometer = 'كيلو';
 const kStoreNoLocationYet = 'لسه ما حددتش موقع المتجر. من غير موقع المتجر مش هيظهر للعملاء.';
 const kStoreNoSubCategories = 'لسه مفيش تصنيفات فرعية. ضيفها من شاشة "التصنيفات الفرعية" في القايمة الجانبية وبعدين ارجع اختار منها هنا.';
@@ -602,6 +698,14 @@ const kNoItemsSuffix = 'ومفيش له أصناف لسه.';
 const kCourierPayIntroTip = 'أجر الطلب المسلّم = (كيلو المندوب ← المتجر × السعر) + رسم الاستلام + (كيلو المتجر ← العميل × السعر) + رسم التوصيل. بيتحسب بالمحافظة اللي فيها المتجر وقت إسناد الطلب. أي محافظة ملهاش أجر خاص تحت بتاخد الافتراضي ده. التغيير بيسري على الطلبات الجديدة بس.';
 const kCourierGovernoratePay = 'أجر محافظة';
 const kCourierCustomGovernoratePay = 'أجر مختلف لمحافظة';
+
+/// كل محافظة ظاهرة في شاشة أجر المندوب، والسطر ده بيقول إن الرقم اللي جنبها
+/// هو اللي محفوظ عليها فعلًا في `courier_pay:<id>`.
+const kCourierPaySavedRow = 'الأسعار دي محفوظة على المحافظة دي.';
+
+/// محافظة مالهاش مفتاح محفوظ: الشاشة مابتحسبش رقم بدالها، بتقول الحقيقة.
+const kCourierPayFallsBackToDefault =
+    'المحافظة دي مالهاش رقم محفوظ، فهي بتاخد الأجر الافتراضي دلوقتي. لو حفظت هنا هيتسجل لها رقم لوحدها.';
 const kCourierTotalPay = 'إجمالي الأجر';
 const kAssign = 'إسناد';
 const kReassign = 'إعادة إسناد';
@@ -687,6 +791,9 @@ const kCloseOrder = 'قفل الطلب';
 const kAllCouriersRejected = 'كل المناديب المتاحين رفضوا الطلب أو معدّوا الوقت: محتاج إسناد يدوي';
 const kNewActivationCode = 'كود تفعيل جديد';
 const kNewCode = 'كود جديد';
+const kCourierRevokeSessions = 'اقفل كل الجلسات';
+const kCourierRevokeConfirm = 'ده هيقفل كل أجهزة المندوب ده. الكود بتاعه هيفضل شغال. تكمل؟';
+const kCourierRevokeDone = 'كل جلسات المندوب اتقفلت. الكود لسه شغال — لو دخل بيه هيلاقي توكن جديد.';
 const kStoreToCustomerKm = 'كيلو: المتجر ← العميل';
 const kCourierToStoreKm = 'كيلو: المندوب ← المتجر';
 const kPickupMoment = 'لحظة الاستلام';
@@ -694,6 +801,8 @@ const kDeliveryMoment = 'لحظة التسليم';
 const kNoCourierYet = 'لسه مفيش مندوب';
 const kPickupFeeTip = 'مبلغ ثابت عن الاستلام من المتجر.';
 const kDeliveryFeeTip = 'مبلغ ثابت عن التوصيل للعميل. مبيتدفعش في الطلب الفاشل بعد الاستلام.';
+const kCourierPayRealDeliveryFee = 'رسم التوصيل في أجر المندوب (قراءة بس)';
+const kCourierPayRealDeliveryFeeTip = 'ده الجزء بتاع التوصيل جوّه أجر المندوب (مفتاح courier_pay:<المحافظة> · delivery_fee) — جزء من أجر المندوب، ومش سعر التوصيل اللي العميل بيدفعه. سعر العميل مفتاح تاني خالص (customer_delivery:<المحافظة>) وموجود في شاشة الإعدادات المالية. مفيش أي مقارنة أو طرح بينهم. الخانة القديمة كانت بتكتب governorates.delivery_fee، ومفيش دالة في الداتابيز بتقرا العمود ده.';
 const kOrderFee = 'سعر الأوردر (جنيه)';
 const kOrderFeeTip = 'مبلغ ثابت عن كل أوردر مسلّم، زيادة على سعر المسافة والاستلام والتسليم. صفر = مفيش زيادة.';
 const kAvailable = 'متاح';
@@ -739,6 +848,13 @@ const kCancelOrder = 'إلغاء الطلب';
 const kWithdrawnFromCourier = 'اتسحب من المندوب';
 const kAssignedNotified = 'اتسند وبعتنا إشعار للمندوب';
 const kNewCodesDone = 'اتعملت أكواد جديدة';
+
+// إصدار أكواد لمتجر موجود (صف 819b): الزرار بيبان بس لما المتجر ناقصه كود،
+// والحقلين has_merchant_code / has_reception_code هما اللي بيقولوا كده.
+const kIssueCodes = 'إصدار أكواد';
+const kIssueCodesTitle = 'أكواد المتجر';
+const kIssueCodesOnceTip = 'الأكواد دي بتظهر مرة واحدة بس ومش هتظهر تاني. انسخهم وابعتهم للمتجر قبل ما تقفل النافذة.';
+const kIssueCodesConflict = 'المتجر ده عنده أكواد بالفعل — مفيش تدوير. لو محتاج كود جديد استخدم «كود لوحة التاجر» أو «كود الاستقبال».';
 const kOrderCancelled = 'اتلغى الطلب';
 const kPickup = 'استلام';
 const kOpenCustomerMap = 'افتح موقع العميل على الخريطة';
@@ -760,6 +876,13 @@ const kBack = 'رجوع';
 const kServiceFee = 'رسوم الخدمة';
 const kCancelReason = 'سبب الإلغاء';
 const kCancelReasonOptional = 'سبب الإلغاء (اختياري)';
+const kCancelByPlatform = 'المنصة';
+const kCancelByMerchant = 'المتجر';
+const kCancelByCourier = 'المندوب';
+const kCancelByCustomer = 'العميل';
+const kCancelReasonNote = 'تفاصيل إضافية (اختياري)';
+const kCancelReasonRequired = 'اختار مين السبب الأول — الإلغاء مش بيتم من غير سبب.';
+const kCancelNoRefundNote = 'السبب إجبارى: الاسترداد بيتم على اللي غلط. من غير سبب مفيش استرداد، والسيرفر بيرفض العملية.';
 const kWithdraw = 'سحب';
 const kWithdrawOrderConfirm = 'سحب الطلب من المندوب؟ هيتعرض تلقائي على أقرب مندوب متاح، وتقدر تسنده لمندوب بنفسك.';
 const kWithdrawFromCourier = 'سحب من المندوب';
@@ -767,7 +890,39 @@ const kLoadMore = 'عرض المزيد';
 const kChangeStatus = 'غيّر الحالة';
 const kAllStatuses = 'كل الحالات';
 const kNoFreeCourier = 'مفيش مندوب فاضي دلوقتي';
+
+/// مفيش ولا مندوب مفعّل على المنصة أصلاً (مش نفس «مفيش مندوب فاضي»).
+const kNoActiveCourier = 'مفيش مندوب مفعّل على المنصة — فعّل مندوب من قسم المناديب';
+
+/// سطر فوق قائمة الإسناد: كل مندوب جنبه زرار إسناد، مفيش خطوة تأكيد تانية.
+const kPickCourierHint = 'اضغط «إسناد» جنب المندوب — الإسناد بيتم فورًا';
+const kAssignShort = 'إسناد';
+
+/// سطر «مفيش نتيجة» في بحث قائمة اختيار المندوب جوه الطلب (نفس بحث صفحة المناديب).
+const kCourierSearchEmpty = 'مفيش مندوب مطابق للبحث';
+const kNoLocationYet = 'مفيش موقع مسجّل';
+const kBusyWithOrder = 'مشغول بطلب';
+
+/// «متاح» بس موقعه قديم: التوزيع مش هيشوفه (شرط الـ١٠ دقايق).
+const kAvailableStaleLocation = 'متاح — موقعه قديم';
+const kStaleLocationTip =
+    'التوزيع الأوتوماتيك بيسأل على مندوب آخر موقع بتاعه أحدث من ١٠ دقايق. المندوب ده «متاح» بس موقعه قديم، فمش هيوصله عرض لحد ما يفتح التطبيق ويبعت موقعه.';
 const kNoCourierAssignedYet = 'مفيش مندوب لسه';
+
+/// تفاصيل الطلب: مين بيوصّل، وليه كنترول التعيين ظاهر أو مخفي.
+const kDeliveryByUnset = 'مش محدد — الطلب مش متسجل له مين بيوصّل';
+const kNeedsCourierBadge = 'الطلب مستني مندوب: مفيش مندوب متعيّن عليه';
+const kAssignSahabaOnlyTip =
+    'تعيين المندوب متاح لأوردرات «توصيل سحابة» بس. الأوردر ده مش توصيل سحابة، فمفيش مندوب يتعيّن عليه.';
+
+/// تبديل مين بيوصّل الأوردر (أدمن بس، قبل التسليم).
+const kDeliveryBySwitchToSahaba = 'حوّله لتوصيل سحابة';
+const kDeliveryBySwitchToStore = 'حوّله لتوصيل المتجر';
+const kDeliveryBySwitchTitle = 'تبديل مين بيوصّل';
+const kDeliveryBySwitchTip =
+    'التبديل بيغيّر مين بيوصّل بس — إجمالي العميل ورسوم التوصيل اللي اتدفعت مش بيتغيروا.';
+const kDeliveryByReasonLabel = 'السبب (اختياري)';
+const kDeliveryBySwitched = 'اتغيّر مين بيوصّل';
 const kNotes = 'ملاحظات';
 const kMoveToAnotherCourier = 'نقل لمندوب تاني';
 
@@ -843,6 +998,8 @@ const kCollectionDateHint = 'تاريخ التحصيل (اختيارى) YYYY-MM-
 const kCollect = 'تحصيل';
 const kAdsPriceTip = 'تعديل السعر العام من شاشة الإعدادات، والسعر الخاص من كارت المتجر.';
 const kCampaignNew = 'حملة جديدة';
+/// إجمالي الحملة = عدد الأيام × سعر اليوم (بيتحسب للعرض من نفس رقم السيرفر).
+const kAdsCampaignTotal = 'الإجمالي';
 const kFinished = 'خلصت';
 const kDailyPrice = 'سعر اليوم لكل تصنيف';
 const kRunning = 'شغالة';
@@ -997,6 +1154,10 @@ const kReportCouponsCost = 'تكلفة الكوبونات';
 const kReportOrdersDistributionNote = 'توزيع الطلبات غير الملغية على ساعات اليوم وأيام الأسبوع في الشهر المعروض — يساعد في تخطيط المندوبين والعروض.';
 const kPlatformIncome = 'دخل المنصة';
 const kPlatformIncomeDesc = 'العمولات + رسوم الاشتراكات + رسوم العميل.';
+
+/// الأرقام كلها جاية من private.report_platform_income بالباراميتر الافتراضي
+/// (p_include_test = false)، يعنى المتاجر المعلّمة is_test مستثناة من كل السطور.
+const kExcludesTestStores = 'بدون متاجر التجربة';
 const kIncomeBreakdownDesc = 'دخل سحابة شهر بشهر: العمولات ورسوم الاشتراكات ورسوم التوصيل من دفتر الحسابات المدقق، ورسوم العميل من الطلبات المُسلَّمة. رسوم بوابة الدفع والضريبة معروضة لوحدها لأنها تحصيل لطرف تالت مش دخل.';
 const kIncomeBreakdownDescShort = 'دخل سحابة شهر بشهر: عمولات واشتراكات ورسوم توصيل ورسوم عميل.';
 const kLedgerSubscriptionFeeB = 'رسوم الاشتراكات';
@@ -1047,7 +1208,7 @@ const kSahabaPaysStoreTip = 'سحابة بتدفع للمتجر: فلوس الأ
 const kDeliveredOrdersCount = 'طلبات اتسلّمت';
 const kOwedByYou = 'عليك';
 const kOrdersCommission = 'عمولة الطلبات';
-const kCommissionTip = 'عمولة سحابة من طلبات الشهر المُسلَّمة، محسوبة على مبيعات الأكل بعد خصومات المتجر. خصومات سحابة بترجع للمتجر كاملة ومش بتنقص منه.';
+const kCommissionTip = 'عمولة سحابة من طلبات الشهر المُسلَّمة، محسوبة على مبيعات الأكل بعد خصومات المتجر. خصومات سحابة بترجع للمتجر كاملة ومش بتنقص منه. الرسوم اللي بتتسجل كتسويات يدوية مش داخلة في الرقم ده — بتظهر في رصيد المتجر تحت.';
 const kFebruary = 'فبراير';
 const kOnlineFoodCashTip = 'فلوس الأكل اللي سحابة قبضتها من العملاء (طلبات أونلاين ومتاجر شريكة) في الشهر ده.';
 const kLedgerEntriesTip = 'كل حركة على الحساب من الأحدث للأقدم. الأحمر = مستحق عليه، الأخضر = اتسدد أو اتخصم.';
@@ -1070,6 +1231,8 @@ const kMonthSummary = 'ملخص الشهر';
 // المتاجر التجريبية مستثناة من أرقام finance_overview، والسطر ده بيقولها بالعدد بدل ما الرقم يبان ناقص من غير سبب.
 const kExcludedTestStores = 'مستثنى:';
 const kExcludedTestStoresNote = 'متجر تجريبي — مش محسوبين في الأرقام فوق.';
+const kExcludedTestStoresTip = 'العدد بيتغير مع إضافة متاجر تجريبية — مش رقم ثابت.';
+const kRefundClosed = 'مقفول';
 const kWithoutSubscription = 'من غير اشتراك';
 const kNovember = 'نوفمبر';
 const kJanuary = 'يناير';
@@ -1237,6 +1400,9 @@ const kAdsFilterPending = 'مستنية';
 const kAdsFilterActive = 'شغالة';
 const kAdsFilterRejected = 'مرفوضة';
 const kAdsFilterFinished = 'خلاص';
+/// تابين كانوا ناقصين: الحملة الملغية والموقوفة مالهمش طريق غير «الكل».
+const kAdsFilterCancelled = 'ملغية';
+const kAdsFilterPaused = 'موقوفة';
 const kAdsFilterEmpty = 'مفيش حملات بالحالة دى';
 const kAdsCampaignSearchHint = 'اسم أو رقم أو تليفون';
 const kAdsCampaignNoMatch = 'مفيش حملات بالبحث ده';
@@ -1279,7 +1445,9 @@ const kCourierPayExceptionTitle = 'الحالات غير الناجحة (است�
 const kCourierPayExceptionTip = 'ده أجر المندوب لما الطلب مايكملش: فشل بعد الاستلام، أو إلغاء بعد الإسناد، أو فشل قبل الاستلام. الأرقام دي منفصلة تمامًا عن سعر التوصيل اللي العميل بيدفعه، ومفيش أي مقارنة بينهم.';
 const kCourierPayExceptionDefault = 'الافتراضي لكل المحافظات';
 const kCourierPayExceptionInherit = 'أي محافظة ملهاش استثناء خاص بيها واخدة الافتراضي ده.';
-const kCourierPayExceptionEmpty = 'الـAPI لسه مش بيرجّع مفاتيح الاستثناءات، فمفيش أرقام تتعرض هنا.';
+const kCourierPayExceptionEmpty = 'مفيش صفوف استثناء لسه — احفظ الافتراضي أو ضيف محافظة.';
+const kCourierPayExceptionNumbersInvalid = 'راجع الأرقام الأربعة: لازم 0 أو أكتر في كل خانة.';
+const kCourierPayExceptionAddGov = 'ضيف استثناء لمحافظة';
 const kCourierPayExceptionPickupKm = 'كيلو الاستلام';
 const kCourierPayExceptionPickupFee = 'رسم الاستلام';
 const kCourierPayExceptionOutboundKm = 'كيلو الخروج للعميل';
@@ -1313,14 +1481,23 @@ const kStoreAcceptsDeliveryTip = 'مقفول = استلام من الفرع بس
 // ===== restaurants: show_delivery_to_merchant =====
 const kShowDeliveryToMerchant = 'حقول التوصيل ظاهرة للتاجر';
 const kShowDeliveryToMerchantTip = 'مفتوح = تطبيق التاجر بيعرض الرسم الثابت وسعر الكيلو وأقصى مسافة ويقدر يعدّلهم. مقفول = مش بيشوفهم ولا بيقدر يعدّلهم (بيرد 403)، والتعديل من اللوحة هنا بس.';
+const kShowDeliveryToMerchantAdminNote = 'السويتش ده بيتحكم في تطبيق التاجر بس: مقفول = التاجر مش شايف حقول التوصيل ومش بيقدر يعدّلها. حقول السعر تحت ظاهرة هنا في لوحة الأدمن في كل الحالات، لأنك اللي بتضبطها.';
 
 // ===== features/financial_settings: شاشة الإعدادات المالية (قراءة بس) =====
 const kNavFinancialSettings = 'الإعدادات المالية';
-const kFinReadOnlyNote =
-    'الشاشة دي للقراءة بس. كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه.';
+const kFinNote =
+    'كل رقم مالي هنا مصدره إعداد في المنصة، والتعديل بيحصل من الشاشة اللي جنبه. الخمسة أرقام اللي ملهاش شاشة تانية بتتعدّل من كارت «أرقام ملهاش شاشة تانية» فوق.';
 const kFinKeyLabel = 'المفتاح';
 const kFinGoEdit = 'روح للتعديل';
-const kFinNoEditor = 'مفيش شاشة تعديل لسه';
+const kFinEditedHere = 'بتتعدّل من كارت «أرقام ملهاش شاشة تانية» في نفس الشاشة';
+const kFinEditCardTitle = 'أرقام ملهاش شاشة تانية';
+const kFinEditCardTip =
+    'الخمسة دول مفيش شاشة بتحررهم غير دي، فالتعديل هنا مباشر على platform_settings. كل حفظ بيتسجل في سجل العمليات: مين عدّل وامتى والقيمة القديمة والجديدة.';
+const kFinErrNumber = 'اكتب رقم صحيح';
+const kFinErrNegative = 'الرقم مش ممكن يكون سالب';
+const kFinErrMinDays = 'أقل عدد أيام لازم 1 على الأقل';
+const kFinErrMaxKm = 'أقصى مسافة لازم تكون أكبر من صفر';
+const kFinErrTitleLong = 'العنوان أطول من 60 حرف';
 const kFinInheritsDefault = 'بياخد القيمة الافتراضية';
 const kFinDefaultRate = 'القيمة الافتراضية';
 const kFinMaxKm = 'أقصى مسافة';
@@ -1408,3 +1585,194 @@ const kSettlementPayTip =
 const kSettlementPayAmountLabel = 'قيمة التسوية';
 const kMoneyCarrySaved = 'اتسجل الترحيل';
 const kMoneyNoEditNote = 'الدفتر مش بيتعدّل: التصحيح حركة جديدة في الاتجاه المعاكس';
+
+// ===== أرقام التوصيل =====
+const kNavDeliveryNumbers = 'أرقام التوصيل';
+const kDeliveryNumbersTitle = 'أرقام التوصيل';
+const kDeliveryNumbersNote =
+    'تلات أرقام مستقلة لكل أوردر: اللي العميل دفعه، وأجر المندوب بأجزائه، واللي اتحسب على المتجر. '
+    'كل رقم من السيرفر زي ما هو، والشاشة قراءة بس — مفيش أي حساب بينهم.';
+const kDeliveryNumbersByOrder = 'بالأوردر';
+const kDeliveryNumbersByGov = 'بالمحافظة';
+const kDeliveryNumbersFailed = 'مقدرناش نجيب أرقام التوصيل';
+const kDeliveryNumbersEmpty = 'مفيش أوردرات في الفترة دي';
+const kDeliveryNumbersNoGov = 'من غير محافظة';
+const kDeliveryNumbersOrders = 'أوردر';
+/// سطر فوق تاب «بالمحافظة»: المجاميع على كل الأوردرات، مش على أول صفحة.
+const kDeliveryNumbersGovBasis = 'المجاميع على كل الأوردرات';
+const kDeliveryNumbersCustomerPaid = 'العميل دفع';
+const kDeliveryNumbersCourierPay = 'أجر المندوب';
+const kDeliveryNumbersStoreCharged = 'اللي على المتجر';
+const kDeliveryNumbersDelivery = 'توصيل';
+const kDeliveryNumbersService = 'خدمة';
+const kDeliveryNumbersTotal = 'الإجمالي';
+const kDeliveryNumbersOrderFee = 'رسم الأوردر';
+const kDeliveryNumbersPickupFee = 'رسم الاستلام';
+const kDeliveryNumbersDeliveryFee = 'رسم التسليم';
+const kDeliveryNumbersPickupKm = 'كم للاستلام';
+const kDeliveryNumbersDeliveryKm = 'كم للتسليم';
+const kDeliveryNumbersPartsMissing = 'أجزاء الأجر مش راجعة من السيرفر';
+const kDeliveryNumbersNoPayYet = 'لسه مفيش أجر — الأوردر مش مسلّم';
+const kDeliveryNumbersCommission = 'عمولة';
+const kDeliveryNumbersPlatformDiscount = 'خصم المنصة';
+const kDeliveryNumbersKmMissing = 'كيلومترات ناقصة — الأجر اتحسب بمسافة بديلة';
+const kDeliveryNumbersGovMissing = 'المحافظة ناقصة — الأجر وقع على التسعير الافتراضي';
+const kDeliveryNumbersBeforeFix = 'محسوب قبل تصحيح البيانات — رقمه محفوظ زي ما اتحسب وقت الأوردر';
+const kReload = 'تحديث';
+
+
+// ===== الاسترداد: مين اللي هيتحمّل المبلغ (api v287 بيرفض من غير funded_by) =====
+const kRefundFundedBy = 'مين اللي هيتحمّل المبلغ؟';
+const kRefundFundedByStore = 'المتجر';
+const kRefundFundedBySahaba = 'سحابة';
+const kRefundFundedByRequired = 'اختار مين هيتحمّل المبلغ الأول';
+const kRefundOrderUntouched = 'الأوردر زي ما هو، مفيش حاجة اتغيرت فيه';
+const kRefundInProgress = 'استرداد قيد التنفيذ';
+
+// ===== قيد المندوب: السبب والمرجع إجباريين (api v287) =====
+const kEntryReason = 'السبب (١٠ حروف على الأقل)';
+const kEntryReference = 'المرجع (٣ حروف على الأقل)';
+const kEntryReasonShort = 'السبب لازم ١٠ حروف على الأقل';
+const kEntryReferenceShort = 'المرجع لازم ٣ حروف على الأقل';
+
+// ===== /admin/bundle: قسم فشل تحميله =====
+const kBundleSectionFailed = 'قسم مش محمّل';
+
+/// أسماء الأقسام اللي بتيجي في `missing` (مفاتيح الـAPI) بالعربي.
+/// الشريط بيتكلم عربي، فماينفعش يطبع مفتاح إنجليزي زي `governorates` في نص عربي.
+const Map<String, String> kBundleSectionNames = {
+  'plans': 'الباقات',
+  'governorates': 'المحافظات',
+  'areas': 'المناطق',
+  'store-types': 'أنواع المتاجر',
+  'food-categories': 'تصنيفات الأكل',
+  'restaurant-food-categories': 'تصنيفات المتجر',
+  'restaurants': 'المتاجر',
+  'items-count': 'أعداد الأصناف',
+  'subscriptions': 'الاشتراكات',
+  'settings': 'الإعدادات',
+};
+
+/// اسم عربي عام لأي مفتاح مش في الخريطة — بدل ما يظهر المفتاح الإنجليزي.
+const kBundleSectionUnknown = 'بيانات إضافية';
+
+/// اسم القسم اللي فشل تحميله بالعربي. المفاتيح المركّبة زي `<resource>:<id>`
+/// بتتاخد بالجزء اللي قبل النقطتين، وأي مفتاح مش معروف بيرجع اسم عام.
+String bundleSectionLabel(String key) {
+  final k = key.trim();
+  final direct = kBundleSectionNames[k];
+  if (direct != null) return direct;
+  final head = k.split(':').first.trim();
+  return kBundleSectionNames[head] ?? kBundleSectionUnknown;
+}
+
+
+// ===== عمولة الطلب في تفاصيل الأوردر (API v291: commission_amount / commission_base) =====
+const kOrderCommission = 'عمولة سحابة';
+const kCommissionBaseBeforeCoupon = 'الأساس: قبل الكوبون';
+const kNoCommissionPlan = 'مفيش خطة عمولة على المتجر';
+
+// ===== كشف حساب المتجر — مكوّنات merchant_due (schema=v2) =====
+const kMerchantDueTitle = 'من وين الصافي';
+// 2026-12-08: السطور جوّه الكشف بتتكتب بإشارتها (خصم بالسالب، رصيد بالموجب)،
+// فالصياغة القديمة «ناقص المستقطعات» كانت بتخلي القارئ يحسب عكس الصافي لما
+// المستقطعات تطلع بالموجب (كشف #7: 0 و125.40 والصافي 125.40).
+const kMerchantDueTip = 'مبيعات الأكل المستحقة + المستقطعات (بإشارتها) = الصافي. بالسالب = خصم من مستحقات المتجر، وبالموجب = رصيد لصالحه. كل رقم هنا من رد السيرفر (merchant_due) زي ما هو.';
+const kMerchantDueFoodOwed = 'مبيعات الأكل المستحقة';
+const kMerchantDueDeductions = 'صافي المستقطعات (عمولات ورسوم وغرامات)';
+
+/// بيظهر تحت السطر لما صافي المستقطعات يطلع بالموجب (رصيد لصالح المتجر).
+const kMerchantDueDeductionsCreditNote =
+    'بالموجب = رصيد لصالح المتجر: رصيد الإعلانات/الاستردادات أكبر من الرسوم المستحقة عليه';
+const kMerchantDueAdsCredit = 'رصيد إعلانات';
+const kMerchantDueCancelTrip = 'غرامة إلغاء رحلة';
+const kMerchantDueCancelPenalty = 'غرامة إلغاء';
+const kMerchantDueRefundFood = 'أكل مرتجع';
+const kMerchantDueInsideDeductions = 'جوّه المستقطعات — مش بتتزاد تاني';
+const kMerchantDueNet = 'الصافي';
+const kMerchantDuePayments = 'مدفوعات متسجلة';
+const kMerchantDueCarried = 'مرحّل من شهور سابقة';
+const kMerchantDueNetAfterPayments = 'الصافي بعد المدفوعات';
+const kMerchantDueOrders = 'طلب محسوب';
+/// عدد الطلبات في سطر حالة الدفع — رقم مش مبلغ، وبيتكتب بلافته.
+const kMerchantDueOrdersCount = 'عدد الطلبات';
+const kMerchantDueCases = 'توزيع على حالات الدفع';
+const kMerchantDueCasesNote = 'ده تقسيم تاني لنفس الشهر (حسب حالة الدفع) — مش بيجمع للصافي اللي فوق.';
+const kMerchantDueOther = 'تفاصيل تانية';
+const kMerchantDueOtherNote = 'مش بتتزاد في الصافي — بتتفرج عليها بس.';
+const kMerchantDueMismatch = 'المكوّنات مش مطابقة للصافي — بلّغ عن الرقم ده.';
+const kMerchantDueMissing = 'الرد مش فيه merchant_due (schema=v2). الشاشة مش هتعرض أرقام v1 بدالها — حدّث الصفحة، ولو فضل كده بلّغ.';
+const kMerchantDueCasePartnerCash = 'شريك — كاش';
+const kMerchantDueCaseRegularCash = 'عادي — كاش';
+const kMerchantDueCaseRegularElectronic = 'عادي — إلكتروني';
+const kMerchantDueCaseUnspecified = 'غير محدد';
+const kMerchantDueCaseNet = 'الصافي';
+const kMerchantDueCaseCommission = 'عمولة';
+const kMerchantDueCaseGateway = 'رسوم دفع';
+const kMerchantDueCaseAdjustment = 'تسويات';
+const kMerchantDueCaseFood = 'أكل';
+
+// سجل التغيير: الفاعل (معرّف مختصر لحد ما الـAPI يرجّع الاسم) والحقول المتغيّرة.
+const kAuditActorIdPrefix = 'معرّف الفاعل: ';
+const kAuditChangedFields = 'اتغيّر: ';
+const kAuditLoadOlder = 'حمّل الأقدم';
+const kAuditLoadOlderFailed = 'ماقدرناش نحمّل الأقدم، جرّب تاني';
+const kAuditShownRows = 'الصفوف المعروضة: ';
+
+// أنواع قيود دفتر الإعلانات (ad_ledger.kind) — بتتعرض عربي في اللوحة.
+const kAdKindFunding = 'تحصيل ميزانية إعلانات';
+const kAdKindDailyCharge = 'خصم يومي';
+const kAdKindRefund = 'استرداد';
+const kAdKindAdjustment = 'تسوية';
+const kAuditNoDetails = 'مفيش تفاصيل زيادة على الصف ده.';
+
+// سجل طلبات الأدمن (قراءة بس من admin_request_log).
+const kNavRequestLog = 'سجل طلبات الأدمن';
+const kReqLogFrom = 'من تاريخ';
+const kReqLogTo = 'إلى تاريخ';
+const kReqLogActor = 'الفاعل';
+const kReqLogAllActors = 'كل الفاعلين';
+const kReqLogResult = 'النتيجة (كود الرد)';
+const kReqLogAllResults = 'كل النتايج';
+const kReqLogEmpty = 'مفيش طلبات بالفلاتر دي';
+const kReqLogFailed = 'ماقدرناش نحمّل السجل، جرّب تاني';
+const kReqLogClearDate = 'مسح التاريخ';
+const kReqLogOk = 'ناجح';
+const kReqLogErr = 'فشل';
+const kReqLogInFlight = 'لسه شغال';
+const kReqLogNoActor = 'من غير فاعل';
+const kReqLogRead = 'قراءة بس: السجل بيتكتب أوتوماتيك على السيرفر ومش بيتعدّل من هنا.';
+
+// ===== features/couriers — مستندات المندوب (اختيارية) =====
+// قرار أحمد (١٢/١٠ ١:٠٠ ص): المستندات تتسجل وتتابع صلاحيتها وتنبيه قبل ١٤ يوم،
+// بس **مش شرط** للإسناد ومش بتوقف التوزيع.
+const kCourierDocs = 'المستندات';
+const kCourierDocsOptionalTip = 'المستندات اختيارية: بتتسجل وصلاحيتها بتتابع، بس مش شرط للإسناد ومش بتوقف التوزيع. الأهلية زي ما هي: المندوب المفعّل والمتاح.';
+const kDocNationalIdLabel = 'البطاقة القومي';
+const kDocDrivingLicenseLabel = 'رخصة القيادة';
+const kDocVehicleLicenseLabel = 'رخصة / ملكية المركبة';
+const kDocStatusValid = 'ساري';
+const kDocStatusExpiring = 'قرب ينتهي';
+const kDocStatusExpired = 'منتهي';
+const kDocNoExpiry = 'من غير تاريخ انتهاء';
+const kDocNotRecorded = 'مش مسجل';
+const kDocNumberLabel = 'رقم المستند (اختياري)';
+const kDocExpiryLabel = 'تاريخ الانتهاء';
+const kDocExpiryPick = 'اختار التاريخ';
+const kDocExpiryHint = 'مثال: 15/11/2026 أو 2026-11-15';
+const kDocExpiryInvalid =
+    'تاريخ غير صحيح — اكتبه يوم/شهر/سنة (15/11/2026) أو سنة/شهر/يوم (2026-11-15).';
+const kDocExpiryOutOfRange = 'التاريخ برّه المدى المسموح — من ١٠ سنين فاتوا لـ٢٠ سنة جايين.';
+const kDocSaved = 'اتحفظ المستند';
+const kDocDeleted = 'اتمسح المستند';
+const kDocDeleteConfirm = 'مسح المستند ده؟ مش هيوقف إسناد المندوب، بس الحالة هتبقى «مش مسجل».';
+const kCourierDocsEmpty = 'مفيش مستندات مسجلة للمندوب ده — وده عادي، المستندات اختيارية.';
+const kCourierDocsAlert = 'مستندات محتاجة متابعة';
+const kCourierDocsAlertBody = 'مستند منتهي أو قرب ينتهي (خلال ١٤ يوم). المستندات اختيارية ومش بتوقف الإسناد.';
+const kCourierVehicleType = 'نوع المركبة (اختياري)';
+const kVehicleNone = 'غير محدد';
+const kVehicleMotorcycle = 'موتوسيكل';
+const kVehicleCar = 'عربية';
+const kVehicleBicycle = 'دراجة';
+const kVehicleTricycle = 'توك توك';
+const kVehicleOther = 'أخرى';

@@ -15,6 +15,10 @@ class AdsState extends Equatable {
     this.busy = false,
     this.statusFilter,
     this.query = '',
+    this.ledgerOlder = const [],
+    this.ledgerHasMore = false,
+    this.ledgerLoadingMore = false,
+    this.ledgerMoreError = false,
   });
 
   final Future<List<Map<String, dynamic>>>? campaigns;
@@ -32,6 +36,12 @@ class AdsState extends Equatable {
   /// نص البحث فوق قايمة الحملات: اسم المتجر أو رقمه أو تليفون صاحبه.
   final String query;
 
+  /// الصفحات الأقدم اللي اتحمّلت بزر «حمّل الأقدم» فى تبويب الدفتر.
+  final List<Map<String, dynamic>> ledgerOlder;
+  final bool ledgerHasMore;
+  final bool ledgerLoadingMore;
+  final bool ledgerMoreError;
+
   AdsState copyWith({
     Future<List<Map<String, dynamic>>>? campaigns,
     Future<({List<Map<String, dynamic>> entries, num? balance})>? ledger,
@@ -42,6 +52,10 @@ class AdsState extends Equatable {
     String? statusFilter,
     String? query,
     bool clearFilter = false,
+    List<Map<String, dynamic>>? ledgerOlder,
+    bool? ledgerHasMore,
+    bool? ledgerLoadingMore,
+    bool? ledgerMoreError,
   }) => AdsState(
     campaigns: campaigns ?? this.campaigns,
     ledger: ledger ?? this.ledger,
@@ -51,6 +65,10 @@ class AdsState extends Equatable {
     busy: busy ?? this.busy,
     statusFilter: clearFilter ? null : (statusFilter ?? this.statusFilter),
     query: query ?? this.query,
+    ledgerOlder: ledgerOlder ?? this.ledgerOlder,
+    ledgerHasMore: ledgerHasMore ?? this.ledgerHasMore,
+    ledgerLoadingMore: ledgerLoadingMore ?? this.ledgerLoadingMore,
+    ledgerMoreError: ledgerMoreError ?? this.ledgerMoreError,
   );
 
   @override
@@ -63,6 +81,10 @@ class AdsState extends Equatable {
     busy,
     statusFilter,
     query,
+    ledgerOlder,
+    ledgerHasMore,
+    ledgerLoadingMore,
+    ledgerMoreError,
   ];
 }
 
@@ -101,14 +123,57 @@ class AdsCubit extends Cubit<AdsState> {
   /// اللى محمّلة، فمفيش نداء جديد للسيرفر مع كل حرف.
   void setQuery(String v) => emit(state.copyWith(query: v));
 
+  /// مؤشر الصفحة اللي بعدها من دفتر الإعلانات (`<created_at>|<id>`).
+  String? _ledgerCursor;
+
+  /// صفحة واحدة من الدفتر: الـAPI الحقيقي بيرجّع مؤشر الصفحة اللي بعدها،
+  /// والـfakes القديمة بترجع القايمة كلها كصفحة واحدة (مفيش أقدم).
+  Future<AdsLedgerPageData> _ledgerPage({String? before}) =>
+      _repo.ledgerPage(before: before);
+
+  Future<({List<Map<String, dynamic>> entries, num? balance})>
+  _fetchLedgerPage() async {
+    final p = await _ledgerPage();
+    _ledgerCursor = p.nextCursor;
+    if (!isClosed) emit(state.copyWith(ledgerHasMore: p.nextCursor != null));
+    return (entries: p.entries, balance: p.balance);
+  }
+
   /// بيعيد تحميل التلات تابات (الحملات/الدفتر/الإعدادات) — بعد أى كتابة.
   void reload() => emit(
     state.copyWith(
       campaigns: _repo.campaigns(status: state.statusFilter),
-      ledger: _repo.ledger(),
+      ledger: _fetchLedgerPage(),
       config: _repo.config(),
+      ledgerOlder: const [],
+      ledgerHasMore: false,
+      ledgerLoadingMore: false,
+      ledgerMoreError: false,
     ),
   );
+
+  /// «حمّل الأقدم» في الدفتر: صفحة تانية بـ`before`، بتتضاف تحت اللي ظاهر.
+  Future<void> loadLedgerOlder() async {
+    final c = _ledgerCursor;
+    if (c == null || state.ledgerLoadingMore) return;
+    emit(state.copyWith(ledgerLoadingMore: true, ledgerMoreError: false));
+    try {
+      final p = await _ledgerPage(before: c);
+      if (isClosed) return;
+      _ledgerCursor = p.nextCursor;
+      emit(
+        state.copyWith(
+          ledgerOlder: [...state.ledgerOlder, ...p.entries],
+          ledgerHasMore: p.nextCursor != null,
+          ledgerLoadingMore: false,
+        ),
+      );
+    } catch (_) {
+      if (!isClosed) {
+        emit(state.copyWith(ledgerLoadingMore: false, ledgerMoreError: true));
+      }
+    }
+  }
 
   Future<(String?, bool)> _run(
     Future<void> Function() op, {

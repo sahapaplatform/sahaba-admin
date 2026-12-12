@@ -1,5 +1,8 @@
 import '../data/ads_api.dart';
 
+// نوع صفحة الدفتر بيتعرّف مع الـAPI، وبنعيد تصديره عشان الـcubit والتيستات تشوفه من غير استيراد تاني.
+export '../data/ads_api.dart' show AdsLedgerPageData;
+
 /// الواجهة اللى شاشة الإعلانات بتتكلم بيها مع الـAPI.
 /// كل الأرقام (إجمالى الحملة، المتبقى، الرصيد) جاية من السيرفر زى ما هى.
 abstract class AdsRepo {
@@ -10,6 +13,17 @@ abstract class AdsRepo {
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   });
+
+  /// صفحة من الدفتر + مؤشرها. الافتراضي بيرجّع `ledger()` كصفحة واحدة (مفيش أقدم).
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) async {
+    final r = await ledger(campaignId: campaignId);
+    return AdsLedgerPageData(r.entries, balance: r.balance);
+  }
+
   Future<Map<String, dynamic>> config();
 
   Future<void> createCampaign({
@@ -51,6 +65,17 @@ class ApiAdsRepo implements AdsRepo {
   Future<({List<Map<String, dynamic>> entries, num? balance})> ledger({
     String? campaignId,
   }) => AdsApi.i.ledger(campaignId: campaignId);
+
+  @override
+  Future<AdsLedgerPageData> ledgerPage({
+    String? campaignId,
+    int limit = 500,
+    String? before,
+  }) => AdsApi.i.ledgerPage(
+    campaignId: campaignId,
+    limit: limit,
+    before: before,
+  );
 
   @override
   Future<Map<String, dynamic>> config() => AdsApi.i.config();

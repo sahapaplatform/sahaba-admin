@@ -19,8 +19,25 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-07-v28.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-e8cd3b4f66db449e0183c0bb152d941b323ac4ee2d93e25d8a11291addb5ebd5}"
+# v79 (١٢ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 3fcaea3 — +ميجريشن 20261212100000_money_reports_exclude_test_orders
+# (أوردرات التجربة تخرج من تقارير الفلوس) · المانيفست من main (212 دالة، وproject_ref اتصحّح للإنتاج) · +تيست 136 و120 متولّد من المانيفست الجديد.
+# ده اللي بيرجّع 120_function_manifest_test أخضر: الستيدج كان مطابق للمانيفست الجديد والأرشيف كان لسه على القديم.
+# v78 (١٢ ديسمبر ٢٠٢٦): الأرشيف بقى متولّد من sahaba-db main بالكامل — التيستات (٥٠) وrun.sh وseed/staging_seed.sql
+# وstaging_lock.sh بقوا في الريبو (PR #143 · merge 596187f)، فمفيش تيست بيعيش بره الريبو خلاص. الـ10 اللي كانوا
+# فاشلين اتظبطوا على سلوك ١١ ديسمبر (أكواد الهاش · أسباب عدم الترشيح المحددة)، ونتيجة التشغيل على الستيدج: ok=50 fail=0.
+# v77 (١٢ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 481e5a9 — +7 ميجريشنز (20261209030000 courier_pay_parts_from_ledger
+# · 20261209054000 store_codes_reception_unique · 20261210100000 audit_restaurant_identity_fields · 20261210110000 revoke_execute_private_guard
+# · 20261210120000 courier_release_closed_order · 20261211000000 set_order_status_cash_no_courier · 20261211050000 order_codes_hash)،
+# وdb/migration_versions.txt بقى 190 سطر، والمانيفست من main عند 212 دالة، و+10 تيستات (103 · 124 · 125 · 129–135) وتحديث 126/127/128/120.
+# 126 بقى TEST_OK_ROLLBACK مع احتياطي إحداثيات المتجر — قبل كده كان بيرمي SKIP والجوب بيفشل.
+# v76 (١٠ ديسمبر ٢٠٢٦): أرشيف جديد فيه ميجريشن 20261210030000_couriers_session_epoch («جهاز واحد للمندوب»:
+# couriers.session_epoch + courier_me ترجّع ep) · المانيفست و120 مولّدين منه — عشان db-archive-guard على sahaba-db.
+# v75 (١٠ ديسمبر ٢٠٢٦): أرشيف جديد فيه ميجريشن 20261210020000 (اللى كان ناقص فى v74) — عشان db-archive-guard على sahaba-db main 70ebc44.
+# v74 (١٠ ديسمبر ٢٠٢٦): الأرشيف بقى فيه 20261209190000_merchant_reports_exclude_test_orders و 20261210010000_courier_documents،
+# والمانيفست اتولّد من main عند 210 دالة (شيل private.stamp_is_test_from_restaurant اللي مش موجود على الستيدج).
+# v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-12-v79.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-2ffb93265593fd4012a2c8e087d9581be0db950c3a1c376cf94262d2b9db5c5f}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
@@ -35,6 +52,25 @@ service_role_key() {
     | head -1
 }
 
+
+check_migration_versions() {
+  # 2026-12-08: رقم ميجريشن مكرر = تعارض صامت (حصل فعلاً: ملفين بـ20261208220000).
+  local f="$WORK/src/db/migration_versions.txt" bad="" v
+  [ -f "$f" ] || return 0
+  # 2026-12-08: التعارضان القديمان (20261208170000 · 20261208190000) اترقّموا من جديد،
+  # فمافيش استثناءات: أي رقم متكرر = أحمر.
+  for v in $(cut -f1 "$f" | sort | uniq -d); do
+    bad="$bad $v"
+  done
+  if [ -n "$bad" ]; then
+    for v in $bad; do
+      log "FAILED: رقم ميجريشن مكرر $v: $(awk -F'\t' -v v="$v" '$1==v{printf "%s ", $2}' "$f")"
+    done
+    log "  رقم واحد = ملف واحد. رقّم الملف الجديد على رقم فاضي."
+    return 1
+  fi
+  log "migration versions ok: $(wc -l < "$f") ملف، صفر تعارض جديد"
+}
 
 fetch() {
   : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required to read the archive}"
@@ -63,6 +99,7 @@ fetch() {
   rm -rf "$WORK/src"; mkdir -p "$WORK/src"
   unzip -q -o "$WORK/archive.zip" -d "$WORK/src"
   [ -f "$WORK/src/db/tests/run.sh" ] || { log "archive has no db/tests/run.sh"; return 1; }
+  check_migration_versions || return 1
   log "archive ok: $got ($ARCHIVE_BUCKET/$ARCHIVE_OBJECT)"
   log "  repo:     $(sed -n 's/^Repo: //p' "$WORK/src/MANIFEST.txt")"
   log "  commit:   $(sed -n 's/^Commit: //p' "$WORK/src/MANIFEST.txt")"
@@ -73,6 +110,7 @@ fetch() {
 run() {
   : "${SUPABASE_MANAGEMENT_TOKEN:?SUPABASE_MANAGEMENT_TOKEN is required}"
   [ -f "$WORK/src/db/tests/run.sh" ] || { log "run 'fetch' first (nothing unpacked in $WORK/src)"; return 1; }
+  check_migration_versions || return 1
   # run.sh refuses anything but the staging ref by name, so this cannot reach production.
   SUPABASE_URL="$STAGING_URL" SUPABASE_MANAGEMENT_TOKEN="$SUPABASE_MANAGEMENT_TOKEN" \
     bash "$WORK/src/db/tests/run.sh"

@@ -38,11 +38,27 @@ class OrderDialog extends StatelessWidget {
   );
 }
 
-class _OrderDialogView extends StatelessWidget {
+class _OrderDialogView extends StatefulWidget {
   final Map<String, dynamic> o;
   final CourierBoxRepo? courierBoxRepo;
   final BlockPhoneRepo? blockPhoneRepo;
   const _OrderDialogView(this.o, {this.courierBoxRepo, this.blockPhoneRepo});
+
+  @override
+  State<_OrderDialogView> createState() => _OrderDialogViewState();
+}
+
+class _OrderDialogViewState extends State<_OrderDialogView> {
+  Map<String, dynamic> get o => widget.o;
+  CourierBoxRepo? get courierBoxRepo => widget.courierBoxRepo;
+  BlockPhoneRepo? get blockPhoneRepo => widget.blockPhoneRepo;
+
+  /// بعد أي إسناد/سحب من صندوق المندوب، سطر «الطلب مستني مندوب» لازم يتحدّث في نفس اللحظة.
+  /// قبل كده كان بيفضل ظاهر بعد الإسناد لحد ما الأدمن يقفل الطلب ويفتحه تاني (اتشاف حي على #404).
+  void _onCourierChanged(bool hasCourier) {
+    o['needs_courier'] = !hasCourier;
+    if (mounted) setState(() {});
+  }
 
   Future<void> _set(BuildContext context, String s) async {
     final nav = Navigator.of(context);
@@ -74,6 +90,40 @@ class _OrderDialogView extends StatelessWidget {
             ],
           ),
         );
+
+  /// سطر الصنف. الإضافات (modifiers) بتيجي من الـAPI في مصفوفة لوحدها وفلوسها
+  /// **مش** جوّه `total_price` بتاع الصنف (طلب #332: الصنف 135 + بيكون 15 =
+  /// 150 = subtotal). فالسطر بقى بيعرض فلوس الإضافات جنب اسمها، والمبلغ اللي
+  /// جنبه = الصنف + إضافاته، عشان السطر يجمع مع الإجمالي بدل ما يبان ناقص.
+  Widget _itemRow(Map<String, dynamic> it) {
+    final mods = ((it['modifiers'] as List?) ?? const []).cast<dynamic>();
+    num modsTotal = 0;
+    final modNames = <String>[];
+    for (final m in mods) {
+      if (m is Map) {
+        final p = numOf(m['total_price'] ?? m['unit_price']);
+        modsTotal += p;
+        modNames.add(p > 0 ? '${m['name']} ${money(p)}' : '${m['name']}');
+      } else {
+        modNames.add('$m');
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
+              '${modNames.isNotEmpty ? '\n   + ${modNames.join(kCommaSeparator)}' : ''}'
+              '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}',
+            ),
+          ),
+          Text(money(numOf(it['total_price']) + modsTotal)),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,31 +181,48 @@ child: Column(
                     label: const Text(kOpenCustomerMap),
                   ),
                 ),
+              // المحافظة اللي الطلب اتسجل عليها (snapshot وقت الطلب، مش المحافظة الحالية للمتجر).
+              _row(
+                kGovernorate,
+                o['governorate_name_snapshot'] ?? kGovernorateNotSnapshotted,
+              ),
               _row(kAddress, addr),
               _row(kNotes, o['customer_notes']),
               _row(
                 kPayment,
                 '${payMethodAr['${o['payment_method']}'] ?? o['payment_method']} - ${payStatusAr['${o['payment_status']}'] ?? o['payment_status']}',
               ),
+              // refund_pending: الفلوس راجعة أو في الطريق، والأوردر نفسه زي ما هو.
+              if ('${o['payment_status']}' == 'refund_pending')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    '$kRefundInProgress — $kRefundOrderUntouched',
+                    style: const TextStyle(
+                        fontSize: AppText.sizeXs, color: kOrangeDeep, height: 1.5),
+                  ),
+                ),
+              // عمولة الطلب جاية من الـAPI (v291) — عرض بس، مفيش أي حساب هنا.
+              // null معناها مفيش قيد عمولة على المتجر، مش صفر.
+              if (o['commission_amount'] == null)
+                _row(kOrderCommission, kNoCommissionPlan)
+              else ...[
+                _row(kOrderCommission, money(o['commission_amount'])),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    o['commission_base'] == null
+                        ? kCommissionBaseBeforeCoupon
+                        : '$kCommissionBaseBeforeCoupon — ${money(o['commission_base'])}',
+                    style: const TextStyle(
+                        fontSize: AppText.sizeXs, color: kInkSoft),
+                  ),
+                ),
+              ],
               _row(kTime, dt(o['created_at'])),
               _row(kCancelReason, o['cancellation_reason']),
               const Divider(height: 24),
-              for (final it in items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${it['quantity']} × ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}'
-                          '${((it['modifiers'] as List?) ?? []).isNotEmpty ? '\n   + ${((it['modifiers'] as List).map((m) => m is Map ? (m['name'] ?? m) : m)).join(kCommaSeparator)}' : ''}'
-                          '${it['notes'] != null ? '\n   ملاحظة: ${it['notes']}' : ''}',
-                        ),
-                      ),
-                      Text(money(it['total_price'])),
-                    ],
-                  ),
-                ),
+              for (final it in items) _itemRow(it),
               const Divider(height: 24),
               _row(kSubtotal, money(o['subtotal'])),
               _row(kDelivery, money(o['delivery_fee'])),
@@ -167,7 +234,43 @@ child: Column(
                   '- ${money(o['coupon_discount'])} ${o['coupon_code_snapshot'] ?? ''}',
                 ),
               _row(kTotal, money(o['total'])),
-              CourierBox('${o['id']}', status, repo: courierBoxRepo),
+              _row(
+                kDeliveryBy,
+                o['delivery_by'] == 'sahaba'
+                    ? kDeliveryBySahaba
+                    : o['delivery_by'] == 'restaurant'
+                    ? kDeliveryByStore
+                    : kDeliveryByUnset,
+              ),
+              if (o['needs_courier'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    kNeedsCourierBadge,
+                    style: const TextStyle(
+                      color: kDanger,
+                      fontWeight: FontWeight.w700,
+                      fontSize: AppText.sizeXs,
+                    ),
+                  ),
+                ),
+              if (o['delivery_by'] != 'sahaba' &&
+                  status != 'delivered' &&
+                  status != 'cancelled')
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    kAssignSahabaOnlyTip,
+                    style: const TextStyle(
+                      color: kInkMuted,
+                      fontSize: AppText.sizeXs,
+                    ),
+                  ),
+                ),
+              CourierBox('${o['id']}', status,
+                  repo: courierBoxRepo,
+                  showDeliveryBySwitch: true,
+                  onCourierChanged: _onCourierChanged),
               const SizedBox(height: AppSpacing.lg),
               if (status != 'delivered' && status != 'cancelled') ...[
                 const Text(

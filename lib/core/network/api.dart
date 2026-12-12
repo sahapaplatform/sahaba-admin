@@ -7,6 +7,7 @@ import '../constants/app_strings.dart';
 import '../models/auth_session.dart';
 import 'api_exception.dart';
 export 'api_exception.dart';
+import 'concurrency_gate.dart';
 
 
 
@@ -55,11 +56,22 @@ class NetworkLimits {
   static const int getAttempts = 2;
   static const Duration critical = Duration(seconds: 15);
   static const int criticalAttempts = 1;
+
+  /// ميزانية قوايم الشاشات: قبل كده list كان بياخد الافتراضي 45 ثانية ×
+  /// محاولتين = 90 ثانية سبينر مفتوح قبل ما تظهر أي رسالة.
+  /// 20 × 2 = 40 ثانية أقصى انتظار، وبعدها خطأ واضح فيه رقم المهلة.
+  static const Duration list = Duration(seconds: 20);
+  static const int listAttempts = 2;
 }
 
 class Api {
   Api._();
   static final Api i = Api._();
+
+  /// سقف النداءات المتوازية على الـAPI (پول السيرفر ٨ اتصالات).
+  /// شاشة المتاجر كانت بتضرب ٩ نداءات مرة واحدة، واللي مايلاقيش اتصال كان بيعلّق
+  /// لحد ما الـinvocation يموت — السجل السيرفر بيوريهم `in_flight` والعميل 546.
+  static final ConcurrencyGate gate = ConcurrencyGate(4);
 
   static void Function()? onSessionExpired;
 
@@ -93,7 +105,7 @@ class Api {
     }
     if (_refresh != null) {
       try {
-        await _doRefresh();
+        await _refreshWithinBudget();
       } on ApiException {
         // session rejected: _doRefresh already logged out
       } catch (_) {
@@ -146,7 +158,8 @@ class Api {
     if (r.statusCode != 200) {
       throw ApiException(
           (j['error_code'] ?? j['error'] ?? 'invalid_credentials').toString(),
-          r.statusCode);
+          r.statusCode,
+          hint: (j['message'] ?? j['hint'])?.toString());
     }
     _apply(j);
     email = mail.trim();
@@ -235,13 +248,15 @@ class Api {
     if (r.statusCode >= 500) throw ApiException('SERVER_ERROR', r.statusCode);
     if (r.statusCode >= 400) {
       var c = 'INVALID_REQUEST';
+      String? msg;
       try {
         final j = jsonDecode(r.body) as Map<String, dynamic>;
         c = (j['error_code'] ?? j['error'] ?? c).toString();
+        msg = (j['message'] ?? j['hint'])?.toString();
       } catch (_) {}
-      if (c == 'same_password') throw ApiException('SAME_PASSWORD', r.statusCode);
-      if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode);
-      throw ApiException(c, r.statusCode);
+      if (c == 'same_password') throw ApiException('SAME_PASSWORD', r.statusCode, hint: msg);
+      if (c.contains('password')) throw ApiException('WEAK_PASSWORD', r.statusCode, hint: msg);
+      throw ApiException(c, r.statusCode, hint: msg);
     }
     final j = jsonDecode(r.body) as Map<String, dynamic>;
     final mail = (j['email'] ?? '').toString();
@@ -380,12 +395,40 @@ class Api {
   /// token is never used twice (which would end the session).
   Future<void> _doRefresh() => _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
 
+  /// تجديد الجلسة بميزانية: النداء مايستناش التجديد أكتر من `refreshBudget`.
+  /// مش بنرمي على المهلة ولا بنقفل الجلسة — التجديد بيكمّل في الخلفية، ولو
+  /// التوكن خلص فعلاً أول 401 بيدخل المسار العادي.
+  /// بترجع true لو التجديد خلص (نجح أو اترفض)، وfalse لو لسه معلّق بعد الميزانية.
+  /// الفرق مهم عند نقطة الاستخدام: «لسه معلّق» مهلة، مش رفض — فممنوع يطرد الجلسة برة.
+  Future<bool> _refreshWithinBudget() async {
+    try {
+      await _doRefresh().timeout(refreshBudget);
+      return true;
+    } on TimeoutException {
+      // التجديد لسه ماشي في الخلفية: النداء بيمشي بالتوكن الحالي.
+      return false;
+    }
+  }
+
   // ---- shared session storage between tabs ---------------------------------
 
   static const _mirrorKey = 'sahaba.rt';
   static const _lockKey = 'sahaba.rt.lock';
   static const _lockStale = Duration(seconds: 20);
   static const _refreshTries = 3;
+
+  /// مهلة تحديث الجلسة: قبل كده الـPOST كان من غير مهلة، فلو الاتصال اتعلّق
+  /// النداء كان بيفضل مستني قبل ما أي تايم أوت تاني (٢٠ ثانية للطلبات) يشتغل.
+  /// قابلة للتغيير في الاختبارات.
+  static Duration refreshTimeout = const Duration(seconds: 15);
+
+  /// أقصى وقت يستناه **النداء** للتجديد قبل ما يمشي بالتوكن الحالي.
+  /// `refreshTimeout` بتحمي المحاولة الواحدة، بس التجديد بيعيد ٣ مرات
+  /// (٣ × ١٥ ثانية + انتظار بينهم) — والنداء بيدخل حلقة مهلته بعد التجديد،
+  /// فقايمة زي /admin/bundle كانت تفضل تدور دقيقة كاملة لو GoTrue سكت.
+  /// الميزانية دي سقف للتجديد ككل: بعده النداء يبعت بالتوكن الحالي، ولو رد
+  /// 401 المسار العادي بياخد دوره. قابلة للتغيير في الاختبارات.
+  static Duration refreshBudget = const Duration(seconds: 20);
 
   /// Reads a key straight out of shared browser storage, past this tab's prefs
   /// cache. Set in main() on the web; null elsewhere.
@@ -464,11 +507,13 @@ class Api {
       try {
         http.Response r;
         try {
-          r = await http.post(
-            Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
-            headers: {'apikey': anonKey, 'content-type': 'application/json'},
-            body: jsonEncode({'refresh_token': _refresh}),
-          );
+          r = await http
+              .post(
+                Uri.parse('$supaUrl/auth/v1/token?grant_type=refresh_token'),
+                headers: {'apikey': anonKey, 'content-type': 'application/json'},
+                body: jsonEncode({'refresh_token': _refresh}),
+              )
+              .timeout(refreshTimeout);
         } catch (_) {
           continue; // network hiccup: keep the session and try again
         }
@@ -677,7 +722,7 @@ class Api {
   // GET cache: identical reads share one request and reuse the answer briefly.
   // Reference data (places, plans) lives longer; any write clears everything.
   final Map<String, ({DateTime at, Future<dynamic> f})> _cache = {};
-  static const _stable = {'governorates', 'areas', 'plans', 'store-types'};
+  static const _stable = {'governorates', 'areas', 'plans', 'store-types', 'food-categories', 'restaurant-food-categories'};
 
   void clearCache() => _cache.clear();
 
@@ -706,7 +751,7 @@ class Api {
   Future<dynamic> _reqRaw(String method, String path,
       {Map<String, String>? query, Object? body, Duration? timeout, int? attempts}) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
-    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    if (_token == null || DateTime.now().isAfter(_exp)) await _refreshWithinBudget();
     // تثبيت منطقة الدالة على منطقة قاعدة البيانات (eu-west-1): من غير كده سوبابيز بتشغّل الدالة عند
     // أقرب نقطة للمستخدم، فكل مستخدم بيدفع مسافة مختلفة على كل استعلام. (query parameter مش هيدر
     // لأن الهيدر المخصص بيحتاج preflight على الويب.)
@@ -748,13 +793,24 @@ class Api {
     final getTimeout = timeout ?? NetworkLimits.get;
     http.Response? r;
     var timedOut = false;
+    // التجديد كان لسه معلّق بعد الميزانية ورد السيرفر 401 برضه: مهلة، مش رفض للجلسة.
+    var refreshPending = false;
     for (var a = 0; a < tries; a++) {
       if (a > 0) await Future<void>.delayed(Duration(milliseconds: 400 * a));
       try {
-        var resp = await send().timeout(getTimeout);
-        if (resp.statusCode == 401) {
-          await _doRefresh();
+        // السقف هنا مش في الشاشة: كل نداء شبكة في التطبيق بيعدي من المكان ده،
+        // فالنداء اللي مالوش مكان يستنى دوره بدل ما يعلّق الـfunction في السيرفر.
+        await gate.acquire();
+        http.Response resp;
+        try {
           resp = await send().timeout(getTimeout);
+          if (resp.statusCode == 401) {
+            final refreshed = await _refreshWithinBudget();
+            resp = await send().timeout(getTimeout);
+            if (resp.statusCode == 401 && !refreshed) refreshPending = true;
+          }
+        } finally {
+          gate.release();
         }
         if (resp.statusCode >= 500 && a + 1 < tries) continue;
         r = resp;
@@ -786,20 +842,29 @@ class Api {
         onMfaRequired?.call();
         throw ApiException('MFA_REQUIRED', 401);
       }
+      // التجديد لسه معلّق بعد الميزانية: مهلة مش رفض، فممنوع sign-out. النداء بيرجع
+      // «السيرفر ماردّش» والجلسة بتفضل، وأول ما التجديد يوصل النداء اللي بعده بيعدي.
+      if (refreshPending) throw ApiException('timeout', 0, waitSeconds: getTimeout.inSeconds);
       // The token was rejected even after a refresh: the session is dead, so go back to the login screen.
       await _expire();
       throw ApiException('UNAUTHENTICATED', 401);
     }
     if (r.statusCode >= 400) {
       final c = (j is Map ? j['error'] : null)?.toString() ?? 'HTTP_${r.statusCode}';
-      throw ApiException(c, r.statusCode);
+      // السيرفر بيبعت الرسالة العربية الجاهزة في message (وبعض المسارات في hint) —
+      // بنمرّرها زي ما هي بدل ما اللوحة تترجم الكود من جديد وتضيّع الصياغة الأصلية.
+      final hint = j is Map ? (j['message'] ?? j['hint'])?.toString() : null;
+      throw ApiException(c, r.statusCode, hint: hint);
     }
     return j;
   }
 
   Future<List<Map<String, dynamic>>> list(String res,
       {Map<String, String>? query, Duration? timeout, int? attempts}) async {
-    final j = await _req('GET', res, query: query, timeout: timeout, attempts: attempts);
+    final j = await _req('GET', res,
+        query: query,
+        timeout: timeout ?? NetworkLimits.list,
+        attempts: attempts ?? NetworkLimits.listAttempts);
     final k = res == 'orders'
         ? 'orders'
         : res == 'payments'
@@ -815,8 +880,15 @@ class Api {
 
   /// POST لمسار بيرجع شكل مخصص (مش item)، زى مسارات قسم الإعلانات.
   Future<dynamic> post(String path, Map<String, dynamic> body) => _req('POST', path, body: body);
-  Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body) async =>
-      ((await _req('POST', res, body: body)) as Map)['item'] as Map<String, dynamic>;
+  /// POST لصف جديد. رد إنشاء المتجر بيجيب معاه أكواد المتجر الجديد فى `codes`،
+  /// ودي بتظهر مرة واحدة بس (السيرفر بيحفظ hash)، فبناخدها هنا ونبعتہا لـonCodes.
+  Future<Map<String, dynamic>> create(String res, Map<String, dynamic> body,
+      {void Function(Map<String, dynamic> codes)? onCodes}) async {
+    final j = await _req('POST', res, body: body) as Map;
+    final codes = j['codes'];
+    if (onCodes != null && codes is Map) onCodes(Map<String, dynamic>.from(codes));
+    return j['item'] as Map<String, dynamic>;
+  }
   Future<Map<String, dynamic>> update(String res, String id, Map<String, dynamic> body) async =>
       ((await _req('PATCH', '$res/$id', body: body)) as Map)['item'] as Map<String, dynamic>;
   Future<void> remove(String res, String id) => _req('DELETE', '$res/$id');
@@ -839,6 +911,13 @@ class Api {
   }
 
   /// كود تفعيل تطبيق الاستقبال — منفصل تماماً عن كود المتجر.
+  /// إصدار أكواد لمتجر موجود (صف 819b): بيرجّع merchant_code و reception_code
+  /// نص مرة واحدة، و409 CODE_ALREADY_SET لو المتجر عنده كود بالفعل (مفيش تدوير).
+  Future<Map<String, dynamic>> issueStoreCodes(String restaurantId) async {
+    final j = await post('restaurants/$restaurantId/issue-codes', const {});
+    return Map<String, dynamic>.from(j as Map);
+  }
+
   Future<String> rotateReceptionCode(String restaurantId) async {
     final j = await _req('POST', 'restaurants/$restaurantId/reception-code');
     return (j as Map)['code'] as String;
@@ -850,7 +929,7 @@ class Api {
   /// هناك؛ الصلاحية بتتأكد بنفس توكن الأدمن، وبترجع الكود مرة واحدة بس.
   Future<String> rotateMerchantCode(String restaurantId) async {
     if (_refresh == null) throw ApiException('UNAUTHENTICATED', 401);
-    if (_token == null || DateTime.now().isAfter(_exp)) await _doRefresh();
+    if (_token == null || DateTime.now().isAfter(_exp)) await _refreshWithinBudget();
     final uri = Uri.parse('$merchantBase/admin/rotate-code')
         .replace(queryParameters: {'forceFunctionRegion': 'eu-west-1'});
     Future<http.Response> send() => http
@@ -864,7 +943,7 @@ class Api {
         .timeout(const Duration(seconds: 45));
     var r = await send();
     if (r.statusCode == 401) {
-      await _doRefresh();
+      await _refreshWithinBudget();
       r = await send();
     }
     dynamic j;
@@ -892,6 +971,8 @@ class Api {
   /// (admin/couriers/:id answers {courier: ...}); update() would cast null and throw.
   Future<dynamic> patch(String path, Map<String, dynamic> body) => _req('PATCH', path, body: body);
   Future<dynamic> put(String path, Map<String, dynamic> body) => _req('PUT', path, body: body);
+
+  Future<dynamic> delete(String path) => _req('DELETE', path);
   Future<dynamic> del(String path, Map<String, dynamic> body) => _req('DELETE', path, body: body);
 
   /// Uploads image bytes to the menu-media bucket and returns the public URL.

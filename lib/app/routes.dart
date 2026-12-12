@@ -5,6 +5,7 @@ import '../features/ads/presentation/ads_page.dart';
 import '../features/ads/presentation/ads_prices_page.dart';
 import '../features/audit/presentation/audit_page.dart';
 import '../features/couriers/presentation/courier_pay_page.dart';
+import '../features/delivery_numbers/presentation/delivery_numbers_page.dart';
 import '../features/delivery_pricing/presentation/customer_delivery_page.dart';
 import '../features/couriers/presentation/refunds_page.dart';
 import '../features/couriers/presentation/courier_stuck_page.dart';
@@ -18,7 +19,9 @@ import '../features/modifiers/presentation/modifiers_page.dart';
 import '../features/orders/presentation/orders_page.dart';
 import '../features/overview/presentation/overview_page.dart';
 import '../features/plans/presentation/plans_page.dart';
+import '../features/payments/presentation/payments_page.dart';
 import '../features/reports/presentation/reports_page.dart';
+import '../features/request_log/presentation/request_log_page.dart';
 import '../features/restaurants/presentation/restaurants_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/financial_settings/presentation/financial_settings_page.dart';
@@ -57,14 +60,18 @@ final List<AppRoute> appRoutes = [
   AppRoute('courier-performance', kNavCourierPerformance, kNavGroupOps, AppIcons.navCourierPerformance, (k, _) => CourierPerformancePage(key: k)),
   AppRoute('courier-stuck', kNavCourierStuck, kNavGroupOps, AppIcons.navCourierStuck, (k, go) => CourierStuckPage(key: k, onOpenAds: () => go(routeIndex('ads')))),
   AppRoute('courier-pay', kNavCourierPay, kNavGroupOps, AppIcons.navCourierPay, (k, _) => CourierPayPage(key: k)),
+  AppRoute('delivery-numbers', kNavDeliveryNumbers, kNavGroupMoney, AppIcons.navCourierPay,
+      (k, _) => DeliveryNumbersPage(key: k)),
   AppRoute('customer-delivery', kNavCustomerDelivery, kNavGroupMoney, AppIcons.navCourierPay, (k, _) => CustomerDeliveryPage(key: k)),
   AppRoute('zones', kNavZones, kNavGroupOps, AppIcons.navZones, (k, _) => ZonesPage(key: k)),
   AppRoute('coupons', kNavCoupons, kNavGroupOffers, AppIcons.navCoupons, (k, _) => CouponsPage(key: k)),
   AppRoute('discounts', kNavDiscounts, kNavGroupOffers, AppIcons.navDiscounts, (k, _) => DiscountsPage(key: k)),
   AppRoute('refunds', kNavRefunds, kNavGroupMoney, AppIcons.navRefunds, (k, _) => RefundsPage(key: k)),
+  AppRoute('payments', kNavPayments, kNavGroupMoney, AppIcons.navPayments, (k, _) => PaymentsPage(key: k)),
   AppRoute('reports', kNavReports, kNavGroupMoney, AppIcons.navReports, (k, _) => ReportsPage(key: k)),
   AppRoute('plans', kNavPlans, kNavGroupAdmin, AppIcons.navPlans, (k, _) => PlansPage(key: k)),
   AppRoute('audit', kNavAudit, kNavGroupAdmin, AppIcons.navAudit, (k, _) => AuditPage(key: k)),
+  AppRoute('request-log', kNavRequestLog, kNavGroupAdmin, AppIcons.navRequestLog, (k, _) => RequestLogPage(key: k)),
   AppRoute('ads', kNavGroupAds, kNavGroupAds, AppIcons.navAds, (k, _) => AdsPage(key: k)),
   AppRoute('ads-prices', kNavAdsPrices, kNavGroupAds, AppIcons.navAdsPrices, (k, _) => AdsPricesPage(key: k)),
   AppRoute('financial-settings', kNavFinancialSettings, kNavGroupSettings, AppIcons.navFinancialSettings,
@@ -72,8 +79,22 @@ final List<AppRoute> appRoutes = [
   AppRoute('settings', kNavCustomerFees, kNavGroupSettings, AppIcons.navSettings, (k, _) => SettingsPage(key: k)),
 ];
 
+/// `/campaigns/new` مش شاشة في القايمة: رابط إنشاء حملة، بيفتح شاشة الإعلانات
+/// على حوار «حملة جديدة» على طول بدل ما يروح لآخر شاشة أو للنظرة العامة.
+const kNewCampaignPath = 'campaigns';
+
+bool isNewCampaignPath(String? first) => first == kNewCampaignPath;
+
+/// عناوين بديلة بتفتح نفس الشاشة: `/stores` ← المتاجر (قبل كده كان بيقع على آخر
+/// شاشة مفتوحة في التاب).
+const kPathAliases = <String, String>{'stores': 'restaurants'};
+
+String? canonicalPath(String? p) => p == null ? null : (kPathAliases[p] ?? p);
+
 /// Index of the route for a URL path segment (0 when unknown).
 int routeIndexForPath(String? first) {
-  final k = appRoutes.indexWhere((r) => r.path == first);
+  if (isNewCampaignPath(first)) return routeIndex('ads');
+  final c = canonicalPath(first);
+  final k = appRoutes.indexWhere((r) => r.path == c);
   return k < 0 ? 0 : k;
 }

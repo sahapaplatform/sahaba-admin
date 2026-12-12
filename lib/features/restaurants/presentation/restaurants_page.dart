@@ -11,6 +11,7 @@ import 'restaurant_form.dart';
 import 'subscription_form.dart';
 import 'hours_form.dart';
 import 'store_codes_actions.dart';
+import 'store_codes_issue.dart';
 
 part 'restaurants_actions.dart';
 part 'restaurants_card.dart';
@@ -68,11 +69,35 @@ class _RestaurantsPageState extends State<_RestaurantsBody> {
                   ),
                 ],
               ),
+              // قسم فشل تحميله من الـbundle: بنقولها صريحة بدل ما الشاشة تبان فاضية.
+              if ((st.data?.missing ?? const <String>[]).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: kDanger.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      '$kBundleSectionFailed: '
+                      '${st.data!.missing.map(bundleSectionLabel).join('، ')} — '
+                      'اللي ظاهر فاضي مش معناه مفيش بيانات، اعمل تحديث.',
+                      style: const TextStyle(color: kDanger, fontSize: AppText.sizeXs),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: Loader<RestaurantsData>(
                   future: st.future,
                   onRetry: _load,
-                  builder: (d) {
+                  builder: (d0) {
+                    // الاشتراكات بتوصل في emit تاني بعد أول رسم، فقيمة الـfuture
+                    // القديمة مفيهاش اشتراكات. الكارت لازم يقرا أحدث حالة،
+                    // وإلا كل متجر عنده اشتراك يظهر «مفيش اشتراك».
+                    final d = st.data ?? d0;
                     final rows = v.rows;
                     final chip = Wrap(
                       spacing: 10,

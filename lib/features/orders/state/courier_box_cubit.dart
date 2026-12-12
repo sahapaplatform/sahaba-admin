@@ -1,7 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/core.dart';
+import '../../couriers/presentation/courier_labels.dart';
 import '../domain/courier_box_repo.dart';
+
+// ageLabel و isLocationStale عايشين فى courier_labels: نفس القاعدة فى شاشة المناديب.
+export '../../couriers/presentation/courier_labels.dart' show ageLabel;
 
 const Object _unset = Object();
 
@@ -16,6 +20,11 @@ class CourierBoxState extends Equatable {
   final bool confirmCodes;
   final Map<String, dynamic>? newCodes;
 
+  /// نص خطأ الإسناد اليدوي (ORDER_NOT_FOUND · INVALID_REQUEST ·
+  /// INVALID_STATUS_TRANSITION · COURIER_BUSY): بيتعرض مكان «مفيش مندوب»
+  /// بدل رسالة عامة، وبيتمسح مع أي محاولة جديدة أو تحديث.
+  final String? assignError;
+
   const CourierBoxState({
     required this.future,
     this.busy = false,
@@ -25,6 +34,7 @@ class CourierBoxState extends Equatable {
     this.showMap = false,
     this.confirmCodes = false,
     this.newCodes,
+    this.assignError,
   });
 
   CourierBoxState copyWith({
@@ -36,6 +46,7 @@ class CourierBoxState extends Equatable {
     bool? showMap,
     bool? confirmCodes,
     Object? newCodes = _unset,
+    Object? assignError = _unset,
   }) =>
       CourierBoxState(
         future: future ?? this.future,
@@ -46,10 +57,11 @@ class CourierBoxState extends Equatable {
         showMap: showMap ?? this.showMap,
         confirmCodes: confirmCodes ?? this.confirmCodes,
         newCodes: identical(newCodes, _unset) ? this.newCodes : newCodes as Map<String, dynamic>?,
+        assignError: identical(assignError, _unset) ? this.assignError : assignError as String?,
       );
 
   @override
-  List<Object?> get props => [future, busy, picker, pick, confirmRemove, showMap, confirmCodes, newCodes];
+  List<Object?> get props => [future, busy, picker, pick, confirmRemove, showMap, confirmCodes, newCodes, assignError];
 }
 
 /// منطق صندوق المندوب: إسناد/نقل/سحب المندوب وإعادة توليد الأكواد.
@@ -80,13 +92,21 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
 
   void dismissCodes() => emit(state.copyWith(newCodes: null));
 
-  /// بيجيب المندوبين الفاضيين ويفتح الاختيار. بيرجع رسالة لو مفيش ولا واحد.
+  /// بيجيب كل المندوبين المفعّلين ويفتح الاختيار — الفاضي الأول والمشغول بعده بسطر بيقول مشغول.
+  /// قبل كده كان بيستبعد المشغول، فلو كل المندوبين معاهم طلبات كان بيطلع «مفيش مندوب فاضي»
+  /// من غير أي مخرج للأدمن (أوردر #395، 2026-12-09).
   Future<(String, bool)?> assign(String? currentId) async {
     try {
       final list = (await _repo.couriers())
-          .where((k) => k['is_active'] == true && k['current_order_id'] == null && k['id'] != currentId)
-          .toList();
-      if (list.isEmpty) return (kNoFreeCourier, true);
+          .where((k) => k['is_active'] == true && k['id'] != currentId)
+          .toList()
+        ..sort((a, b) {
+          final fa = a['current_order_id'] == null ? 0 : 1;
+          final fb = b['current_order_id'] == null ? 0 : 1;
+          if (fa != fb) return fa - fb;
+          return '${a['courier_number'] ?? ''}'.compareTo('${b['courier_number'] ?? ''}');
+        });
+      if (list.isEmpty) return (kNoActiveCourier, true);
       emit(state.copyWith(picker: list, pick: null, confirmRemove: false));
       return null;
     } catch (e) {
@@ -95,14 +115,21 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
   }
 
   Future<(String, bool)?> doAssign(String pick) async {
-    emit(state.copyWith(picker: null));
-    return _run(() => _repo.assign(orderId, pick), kAssignedNotified);
+    emit(state.copyWith(picker: null, assignError: null));
+    final r = await _run(() => _repo.assign(orderId, pick), kAssignedNotified);
+    // رفض السيرفر بيتفضل في الصندوق نفسه كمان، مش في toast بس (صف 8118).
+    if (r != null && r.$2 && !isClosed) emit(state.copyWith(assignError: r.$1));
+    return r;
   }
 
   Future<(String, bool)?> doRemove() async {
     emit(state.copyWith(confirmRemove: false));
     return _run(() => _repo.unassign(orderId), kWithdrawnFromCourier);
   }
+
+  /// تبديل مين بيوصّل. الرفض من السيرفر بيرجع برسالته العربي (hint) وبيتعرض زي ما هو.
+  Future<(String, bool)?> doDeliveryBy(String value, {String? reason}) =>
+      _run(() => _repo.setDeliveryBy(orderId, value, reason: reason), kDeliveryBySwitched);
 
   Future<(String, bool)?> doReissue() async {
     emit(state.copyWith(confirmCodes: false, busy: true));
@@ -132,3 +159,21 @@ class CourierBoxCubit extends Cubit<CourierBoxState> {
     }
   }
 }
+
+/// سطر حالة المندوب في قائمة الإسناد: الرقم والاسم، متاح ولا مشغول، وآخر موقع وصله.
+/// دالة نقية (من غير ويدجت) عشان الاختبار يغطيها.
+String courierPickerLabel(Map<String, dynamic> k, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final at = DateTime.tryParse('${k['last_location_at'] ?? ''}');
+  final where = at == null ? kNoLocationYet : 'آخر موقع ${ageLabel(n.difference(at))}';
+  // «متاح» بس موقعه قديم: التوزيع مش هيشوفه، فلازم السطر يقول كده بدل «متاح».
+  final status = k['current_order_id'] != null
+      ? kBusyWithOrder
+      : (k['is_available'] != true
+            ? kUnavailable
+            : (isLocationStale(k['last_location_at'], now: n)
+                  ? kAvailableStaleLocation
+                  : kAvailable));
+  return '#${k['courier_number'] ?? '-'}  ${k['name'] ?? ''}  •  $status  •  $where';
+}
+

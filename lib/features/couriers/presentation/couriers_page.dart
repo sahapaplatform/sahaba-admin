@@ -5,6 +5,7 @@ import '../../../core/core.dart';
 import '../domain/couriers_repo.dart';
 import '../state/courier_form_cubit.dart';
 import '../state/couriers_cubit.dart';
+import 'courier_documents_dialog.dart';
 import 'courier_labels.dart';
 import 'courier_ledger.dart';
 import 'courier_location.dart';
@@ -15,17 +16,24 @@ import 'courier_location.dart';
 class CouriersPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final CouriersRepo? repo;
-  const CouriersPage({super.key, this.repo});
+
+  /// الساعة اللى بيتحسب بيها عمر آخر موقع. الافتراضى الوقت الحقيقى،
+  /// والاختبارات بتثبّتها عشان الـgolden ما يتغيّرش كل يوم.
+  final DateTime Function()? clock;
+  const CouriersPage({super.key, this.repo, this.clock});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => CouriersCubit(repo: repo),
-    child: const _CouriersView(),
+    child: _CouriersView(clock: clock),
   );
 }
 
 class _CouriersView extends StatelessWidget {
-  const _CouriersView();
+  final DateTime Function()? clock;
+  const _CouriersView({this.clock});
+
+  DateTime _now() => (clock ?? DateTime.now)();
 
   Future<void> _showCode(BuildContext context, String name, String code) async {
     await showDialog<void>(
@@ -60,6 +68,10 @@ child: Column(
     final phone = TextEditingController(text: '${k?['phone'] ?? ''}');
     final notes = TextEditingController(text: '${k?['notes'] ?? ''}');
     final email = TextEditingController(text: '${k?['email'] ?? ''}');
+    // نوع المركبة (اختياري) — قايمة ثابتة، و«غير محدد» معناها null.
+    String? vehicle = k?['vehicle_type'] == null
+        ? null
+        : '${k?['vehicle_type']}';
     final ok = await showDialogChecked(
       () => BlocProvider.of<CourierFormCubit>(context, listen: false).validate(
         CourierFormInputs(
@@ -107,6 +119,28 @@ child: Column(
                         labelText: kNotesOptional,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                    StatefulBuilder(
+                      builder: (ctx, setSt) => DropdownButtonFormField<String?>(
+                        initialValue: vehicle,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: kCourierVehicleType,
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(kVehicleNone),
+                          ),
+                          for (final v in kVehicleTypes)
+                            DropdownMenuItem<String?>(
+                              value: v,
+                              child: Text(vehicleTypeLabel(v)),
+                            ),
+                        ],
+                        onChanged: (v) => setSt(() => vehicle = v),
+                      ),
+                    ),
                   ],
                 )),
         ),
@@ -124,6 +158,7 @@ child: Column(
       'phone': body.phone.trim(),
       'notes': body.notes.trim(),
       'email': body.email.trim(),
+      'vehicle_type': vehicle ?? '',
     }, existing: k);
     if (res == null || !context.mounted) return;
     if (res.$2) {
@@ -135,6 +170,17 @@ child: Column(
     } else {
       toast(context, res.$1);
     }
+  }
+
+  /// نافذة المستندات (اختيارية): تسجيل ومتابعة صلاحية بس، من غير أي بلوك على الإسناد.
+  Future<void> _docs(BuildContext context, Map<String, dynamic> k) async {
+    await showCourierDocuments(
+      context,
+      k,
+      cubit: context.read<CouriersCubit>(),
+      clock: clock,
+    );
+    if (context.mounted) context.read<CouriersCubit>().reload();
   }
 
   Future<void> _newCode(BuildContext context, Map<String, dynamic> k) async {
@@ -153,6 +199,24 @@ child: Column(
       return;
     }
     await _showCode(context, '${k['name']}', res.$1);
+  }
+
+  /// «اقفل كل الجلسات» — بيقفل كل أجهزة المندوب من غير ما يغيّر الكود.
+  Future<void> _revokeSessions(
+    BuildContext context,
+    Map<String, dynamic> k,
+  ) async {
+    if (!await confirmDialog(
+      context,
+      kCourierRevokeConfirm,
+      ok: kCourierRevokeSessions,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+    final res = await context.read<CouriersCubit>().revokeSessions(k);
+    if (!context.mounted) return;
+    toast(context, res.$1, error: res.$2);
   }
 
   Future<void> _toggleActive(
@@ -185,7 +249,12 @@ child: Column(
 
   Widget _card(BuildContext context, Map<String, dynamic> k) {
     final active = k['is_active'] == true;
+    final avail = k['is_available'] == true;
+    // «متاح» علم من المندوب؛ التوزيع بيسأل كمان على موقع أحدث من ١٠ دقايق.
+    final stale = isLocationStale(k['last_location_at'], now: _now());
     final bal = (k['balance'] as Map?)?.cast<String, dynamic>() ?? {};
+    // حالة المستندات: null = مفيش مستندات مسجلة، فمفيش شريحة (المستندات اختيارية).
+    final docsStatus = courierDocsStatus(k, today: _now());
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -222,16 +291,26 @@ child: Column(
                 ),
                 if (active)
                   _chip(
-                    k['is_available'] == true ? kAvailable : kUnavailable,
-                    k['is_available'] == true ? kSuccess : kInkMuted,
+                    !avail
+                        ? kUnavailable
+                        : (stale ? kAvailableStaleLocation : kAvailable),
+                    !avail ? kInkMuted : (stale ? kWarn : kSuccess),
                   ),
+                if (active && avail && stale) infoTip(kStaleLocationTip),
                 if (k['current_order_id'] != null)
                   _chip(kHasOrder, kWarn),
+                if (k['vehicle_type'] != null)
+                  _chip(vehicleTypeLabel(k['vehicle_type']), kInkMuted),
+                if (docsStatus != null)
+                  _chip(
+                    '$kCourierDocs: ${docStatusLabel(docsStatus)}',
+                    docStatusColor(docsStatus),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${k['last_location_at'] == null ? kNone : dt(k['last_location_at'])}',
+              'طلبات مسلّمة: ${k['delivered_count'] ?? 0}   •   آخر موقع: ${_lastLocationLine(k)}',
               style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
             ),
             if (bal.isNotEmpty) ...[
@@ -270,14 +349,21 @@ child: Column(
                   tooltip: kMore,
                   onSelected: (v) {
                     if (v == 'edit') _edit(context, k);
+                    if (v == 'docs') _docs(context, k);
                     if (v == 'code') _newCode(context, k);
+                    if (v == 'revoke') _revokeSessions(context, k);
                     if (v == 'toggle') _toggleActive(context, k);
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'edit', child: Text(kEditData)),
+                    const PopupMenuItem(value: 'docs', child: Text(kCourierDocs)),
                     const PopupMenuItem(
                       value: 'code',
                       child: Text(kNewActivationCode),
+                    ),
+                    const PopupMenuItem(
+                      value: 'revoke',
+                      child: Text(kCourierRevokeSessions),
                     ),
                     PopupMenuItem(
                       value: 'toggle',
@@ -291,6 +377,14 @@ child: Column(
         ),
       ),
     );
+  }
+
+  /// «آخر موقع: 2026/12/07 09:12 (قبل يومين)» — العمر هو اللى بيوضّح إن الموقع بايت.
+  String _lastLocationLine(Map<String, dynamic> k) {
+    final raw = k['last_location_at'];
+    final at = DateTime.tryParse('${raw ?? ''}');
+    if (raw == null || at == null) return kNone;
+    return '${dt(raw)} (${ageLabel(_now().difference(at))})';
   }
 
   Widget _chip(String t, Color c) => Container(
@@ -336,6 +430,15 @@ child: Column(
                     .cast<Map<String, dynamic>>();
                 final enabled = j['enabled'] == true;
                 final rows = CouriersCubit.filter(all, s.query);
+                // تنبيه المستندات: منتهية أو قرب تنتهي (١٤ يوم). عرض بس — مفيش أي بلوك.
+                final attention = <Map<String, dynamic>>[
+                  for (final k in all)
+                    for (final d in docsNeedingAttention(
+                      (k['documents'] as List?) ?? const [],
+                      today: _now(),
+                    ))
+                      {...d, 'courier': '${k['name']}'},
+                ];
                 return ListView(
                   padding: pagePad(context, top: 8),
                   children: [
@@ -355,6 +458,49 @@ child: Column(
                         subtitle: Text(enabled ? kOn : kDisabled),
                       ),
                     ),
+                    if (attention.isNotEmpty)
+                      Card(
+                        color: kWarnSoft,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.badge_outlined, color: kWarn, size: 20),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    '$kCourierDocsAlert (${attention.length})',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: kWarn,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                kCourierDocsAlertBody,
+                                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              for (final d in attention.take(6))
+                                Text(
+                                  '${d['courier']} — ${docTypeLabel('${d['type']}')}: '
+                                  '${docStatusLabel(docStatus(d['expires_on'], today: _now()) ?? DocStatus.valid)}'
+                                  '${d['expires_on'] == null ? '' : ' (${dOnly(d['expires_on'])})'}',
+                                  style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                                ),
+                              if (attention.length > 6)
+                                Text(
+                                  '+${attention.length - 6}',
+                                  style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                     if (rows.isEmpty)
                       emptyState(all.isEmpty ? kCouriersEmptyAdd : kNoResults),
                     for (final k in rows) _card(context, k),

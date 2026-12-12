@@ -17,13 +17,20 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      # مؤقت: نرفع صور الفشل عشان ناخد رسم الـCI نفسه للصورة المرجعية.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: test/failures/**
+          if-no-files-found: ignore
 
 
   # بوّابة بتقول هل الـPR لامس الداتابيز/الـAPI ولا لأ. الـdb-tests وdb-e2e بياخدوا
   # قفل على نفس مشروع الـstaging، والـgroup بيسمح بـjob واحد pending بس — فأي push على
   # فرع تاني كان بيلغي الـjob الـpending التاني (شوفنا cancelled متكرر على PRs مش لامسة
-  # داتابيز). الفلتر ده بيخلّيهم يشتغلوا بس لما الكوميتات تلمس supabase/ أو tool/db_*.sh،
-  # وعلى main/التشغيل اليدوي بيشتغلوا دايمًا.
+  # داتابيز). الفلتر ده بيخليهم يشتغلوا بس لما الكوميتات تلمس supabase/ أو tool/db_*.sh،
+  # وعلى main بيشتغلوا دايمًا (والـworkflow_dispatch على فرع تاني مابيشغّلهمش).
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -36,7 +43,14 @@ jobs:
         run: |
           set -e
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "db=true" >> "$GITHUB_OUTPUT"
+            # اختبارات الـDB بتاخد قفل واحد على الـstaging، والـgroup بيسيب job pending
+            # واحد بس: ران يدوي على فرع مش لامس الداتابيز كان بيقف قدام main ويخلي
+            # db-tests بتاعه cancelled (ونشر main يتخطى). فبنشغّلها على main بس.
+            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+              echo "db=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "db=false" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           git fetch --no-tags origin "${{ github.base_ref }}" || true
@@ -96,4 +110,3 @@ jobs:
         env:
           SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
         run: bash tool/db_e2e.sh run
-

@@ -44,7 +44,15 @@ class _FakeRepo implements PaymentsRepo {
   );
 
   @override
-  Future<void> refund(String id) async {}
+  Future<Map<String, dynamic>> refund(String id, {required String fundedBy}) async =>
+      const {'ok': true};
+
+  @override
+  @override
+  Future<PaymentsPageData> paymentsPage({int limit = 100, String? before, String? restaurantId}) async {
+    final p = await payments(restaurantId: restaurantId);
+    return PaymentsPageData(p.rows, reviewCount: p.reviewCount, hasMore: false);
+  }
 
   @override
   void clearCache() {}

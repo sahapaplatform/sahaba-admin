@@ -59,23 +59,13 @@ Widget _card(List<Widget> children) => Container(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
 
-Widget _switchRow(String label, bool on) => Row(children: [
-      Expanded(
-        child: Text(label,
-            style: const TextStyle(fontSize: AppText.sizeMd, color: kInk)),
-      ),
-      Switch(value: on, onChanged: (_) {}),
-    ]);
-
 void main() {
-  testWidgets('صورة سطر الإعلانات في بطاقة المتجر — مفتاح مفتوح وحملة شغالة',
+  testWidgets('صورة سطر الإعلانات في بطاقة المتجر — حملة شغالة',
       (tester) async {
     await _shot(
       tester,
       _card([
-        _switchRow(kAdsEnabled, true),
         AdsStateLine(
-          enabled: true,
           restaurantId: 'demo',
           loader: () async => [
             {
@@ -91,13 +81,11 @@ void main() {
     );
   });
 
-  testWidgets('صورة سطر الإعلانات — مفتاح مقفول ومفيش حملة', (tester) async {
+  testWidgets('صورة سطر الإعلانات — مفيش حملة', (tester) async {
     await _shot(
       tester,
       _card([
-        _switchRow(kAdsEnabled, false),
         AdsStateLine(
-          enabled: false,
           restaurantId: 'demo',
           loader: () async => [],
         ),

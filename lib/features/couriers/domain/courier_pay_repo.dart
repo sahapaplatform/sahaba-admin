@@ -19,6 +19,10 @@ typedef CourierPaySnapshot = ({
 abstract class CourierPayRepo {
   Future<CourierPaySnapshot> load();
   Future<void> save({int? govId, required Map<String, String> pay});
+
+  /// سعر الأرجل غير الناجحة (`courier_pay_exception:<gov>`) — مفتاح مستقل تمامًا
+  /// عن `courier_pay:<gov>`. الـAPI بياخده في نفس الـPUT تحت `exception`.
+  Future<void> saveException({int? govId, required Map<String, String> ex});
   Future<void> remove(int govId);
   void clearCache();
 }
@@ -82,6 +86,19 @@ class ApiCourierPayRepo implements CourierPayRepo {
     await Api.i.put('courier-pay', {
       'governorate': govId == null ? null : '$govId',
       'pay': pay,
+    });
+  }
+
+  @override
+  Future<void> saveException({int? govId, required Map<String, String> ex}) async {
+    await Api.i.put('courier-pay', {
+      'governorate': govId == null ? null : '$govId',
+      'exception': {
+        'per_km_pickup': ex['per_km_pickup'],
+        'pickup_fee': ex['pickup_fee'],
+        'per_km_outbound': ex['per_km_outbound'],
+        'per_km_return': ex['per_km_return'],
+      },
     });
   }
 

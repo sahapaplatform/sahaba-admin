@@ -2,7 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import 'ads_ledger_footer.dart';
 import 'fund_prompt.dart';
+import '../domain/ad_ledger_labels.dart';
 import '../domain/ads_prices_repo.dart';
 import '../domain/ads_repo.dart';
 import '../state/ads_cubit.dart';
@@ -15,17 +17,21 @@ import '../state/ads_cubit.dart';
 class AdsPage extends StatelessWidget {
   /// بيتسجّل بـget_it فى التطبيق، وبيتبدّل بـfake فى الاختبارات.
   final AdsRepo? repo;
-  const AdsPage({super.key, this.repo});
+
+  /// الشاشة اتفتحت من `/campaigns/new`: تفتح حوار «حملة جديدة» أول ما الداتا توصل.
+  final bool openNew;
+  const AdsPage({super.key, this.repo, this.openNew = false});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => AdsCubit(repo: repo),
-    child: const _AdsView(),
+    child: _AdsView(openNew: openNew),
   );
 }
 
 class _AdsView extends StatefulWidget {
-  const _AdsView();
+  final bool openNew;
+  const _AdsView({this.openNew = false});
 
   @override
   State<_AdsView> createState() => _AdsViewState();
@@ -34,6 +40,9 @@ class _AdsView extends StatefulWidget {
 class _AdsViewState extends State<_AdsView>
     with SingleTickerProviderStateMixin {
   late final TabController _t = TabController(length: 3, vsync: this);
+
+  /// الحوار بيفتح مرة واحدة بس، مهما الشاشة اتبنت تاني.
+  bool _openedNew = false;
 
   @override
   void dispose() {
@@ -59,6 +68,8 @@ class _AdsViewState extends State<_AdsView>
         return kCancelledF;
       case 'rejected':
         return kAdsRejected;
+      case 'paused':
+        return kSuspended;
       default:
         return s;
     }
@@ -66,6 +77,15 @@ class _AdsViewState extends State<_AdsView>
 
   @override
   Widget build(BuildContext context) {
+    // `/campaigns/new`: الحوار بيفتح أول ما المتاجر والتصنيفات توصل — قبل كده
+    // `_newCampaign` بيقول «بيجهّز المتاجر» ومحدش بيفتح حاجة.
+    final st = context.watch<AdsCubit>().state;
+    if (widget.openNew && !_openedNew && st.stores.isNotEmpty && st.categories.isNotEmpty) {
+      _openedNew = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _newCampaign();
+      });
+    }
     return BlocBuilder<AdsCubit, AdsState>(
       builder: (context, s) => Column(
         children: [
@@ -94,7 +114,9 @@ class _AdsViewState extends State<_AdsView>
     (null, kAdsFilterAll),
     ('pending', kAdsFilterPending),
     ('active', kAdsFilterActive),
+    ('paused', kAdsFilterPaused),
     ('rejected', kAdsFilterRejected),
+    ('cancelled', kAdsFilterCancelled),
     ('finished', kAdsFilterFinished),
   ];
 
@@ -326,6 +348,9 @@ child: Column(
       toast(context, kLoadingStores, error: true);
       return;
     }
+    // المتجر المحذوف بيتم أرشفته (`archived_at`) وبيعود في نفس الليستة،
+    // فبيتجاهل هنا: مينفعش تعمل حملة على متجر محذوف.
+    final liveStores = st.stores.where((x) => x['archived_at'] == null).toList();
     String? rid;
     // «كل التصنيفات» مفتاح محلى فى الفورم؛ بيتبعت للسيرفر category_id = null
     const allKey = '__all__';
@@ -347,11 +372,18 @@ child: Column(
     num? priceFor(String? id) => id == allKey ? allPrice : (id == null ? null : prices[id]);
     String priceLine(String? id) {
       final v = priceFor(id);
-      return v == null ? kAdsPriceUnknown : '$kAdsPricePerDay: ${money(v)} $kAdsPerDay';
+      return v == null ? kAdsPriceUnknown : '$kAdsPricePerDay: ${money(v)}/يوم';
     }
     if (!mounted) return;
     final days = TextEditingController(text: '3');
     String? err;
+    /// الإجمالي = عدد الأيام × سعر اليوم، من نفس رقم السيرفر (مش رقم تانى).
+    String totalLine(String? id) {
+      final v = priceFor(id);
+      final n = num.tryParse(days.text.trim());
+      if (v == null || n == null || n <= 0) return '$kAdsCampaignTotal: $kAdsPriceUnknown';
+      return '$kAdsCampaignTotal: ${money(v * n)}  ($n × ${money(v)})';
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -368,6 +400,12 @@ onConfirm: () {
                   setLocal(() => err = kDaysInvalid);
                   return;
                 }
+                // مفيش سعر = مفيش حملة. قبل كده كان الحوار بيقفل والحملة
+                // مبتتعملش والرسالة مبتظهرش، فالأدمن كان فاكر إنه عمل حملة.
+                if (priceFor(cid) == null) {
+                  setLocal(() => err = kAdsPriceUnavailableBlock);
+                  return;
+                }
                 Navigator.pop(ctx, true);
               },
 child: Column(
@@ -376,7 +414,7 @@ child: Column(
               DropdownButtonFormField<String>(
                 initialValue: rid,
                 decoration: const InputDecoration(labelText: kStore),
-                items: st.stores
+                items: liveStores
                     .map(
                       (s) => DropdownMenuItem<String>(
                         value: '${s['id']}',
@@ -386,9 +424,11 @@ child: Column(
                     .toList(),
                 onChanged: (v) => setLocal(() => rid = v),
               ),
-              DropdownButtonFormField<String>(
-                initialValue: cid,
-                decoration: const InputDecoration(labelText: kTaxonomySection),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: DropdownButtonFormField<String>(
+                  initialValue: cid,
+                  decoration: const InputDecoration(labelText: kTaxonomySection),
                 items: [
                   const DropdownMenuItem<String>(
                     value: allKey,
@@ -401,11 +441,23 @@ child: Column(
                     ),
                   ),
                 ],
-                onChanged: (v) => setLocal(() => cid = v),
+                  onChanged: (v) => setLocal(() => cid = v),
+                ),
+              ),
+              // كل خانة في سطر لوحدها: قبل كده سطر السعر كان ملزوق فوق ليبل
+              // «عدد الأيام» والنصين كانوا بيراكبوا بعض.
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: TextField(
+                  controller: days,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: const InputDecoration(labelText: kDaysCount),
+                ),
               ),
               // السعر قبل التأكيد، من السيرفر مش محسوب هنا.
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
@@ -414,10 +466,15 @@ child: Column(
                   ),
                 ),
               ),
-              TextField(
-                controller: days,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: kDaysCount),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    totalLine(cid),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
               ),
               if (err != null)
                 Padding(
@@ -448,17 +505,28 @@ child: Column(
         if (snap.hasError) {
           return Center(child: Text(errText(snap.error ?? '')));
         }
-        final l = snap.data?.entries ?? const <Map<String, dynamic>>[];
+        final l = [...?snap.data?.entries, ...s.ledgerOlder];
         if (l.isEmpty) return const Center(child: Text(kLedgerEmpty));
+        // العداد بيفضل آخر صف في القايمة دايمًا، وزرار «حمّل الأقدم» بيظهر
+        // بس لما فيه قيود أقدم (وبيختفي لما القائمة تخلص).
         return ListView.separated(
           padding: const EdgeInsets.all(AppSpacing.md),
-          itemCount: l.length,
+          itemCount: l.length + 1,
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, i) {
+            if (i == l.length) {
+              return AdsLedgerFooter(
+                shown: l.length,
+                hasMore: s.ledgerHasMore,
+                loadingMore: s.ledgerLoadingMore,
+                moreError: s.ledgerMoreError,
+                onLoadOlder: context.read<AdsCubit>().loadLedgerOlder,
+              );
+            }
             final e = l[i];
             return ListTile(
               dense: true,
-              title: Text('${e['kind'] ?? ''}  ${_money(e['amount'])}'),
+              title: Text('${adLedgerKindLabel(e['kind'])}  ${_money(e['amount'])}'),
               subtitle: Text('${e['ref'] ?? ''}  ${e['reason'] ?? ''}'),
               trailing: Text(dOnly(e['created_at'])),
             );
@@ -508,7 +576,7 @@ child: Column(
                         return ListTile(
                           dense: true,
                           title: Text(
-                            '${e['kind'] ?? ''}  ${_money(e['amount'])}',
+                            '${adLedgerKindLabel(e['kind'])}  ${_money(e['amount'])}',
                           ),
                           subtitle: Text(
                             '${e['ref'] ?? ''}  ${e['reason'] ?? ''}',

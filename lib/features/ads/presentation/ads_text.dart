@@ -5,8 +5,9 @@ import '../../../core/utils/format.dart';
 /// واحد في بطاقة المتجر وفي شاشة التصنيفات، وتقدر تتراجع في صورة واحدة.
 
 /// سطر حالة الإعلانات في بطاقة المتجر: مفتاح التاجر + حالة الحملة، سطر واحد.
-String adsStateLine({required bool enabled, required String campaignText}) =>
-    '${enabled ? kAdsSwitchOn : kAdsSwitchOff} · $campaignText';
+/// سطر الإعلانات بقى عن حالة الحملة بس: المفتاح القديم `ads_enabled` مش
+/// بيفلتر العرض بعد migration 105، فذكره كان بيضلّل (بيقول «مغلق» والحملة شغالة).
+String adsStateLine({required String campaignText}) => campaignText;
 
 /// وصف الحملة النشطة. `null` = لسه بنجيب، `failed` = الطلب فشل.
 String adsCampaignText({
@@ -15,9 +16,14 @@ String adsCampaignText({
 }) {
   if (failed) return kAdsCampaignUnknown;
   if (campaigns == null) return kAdsCampaignChecking;
-  if (campaigns.isEmpty) return kAdsNoActiveCampaign;
-  final c = campaigns.first;
-  return '$kAdsActiveCampaign (${money(c['total_amount'])}، '
+  // الشغالة الأول. لو مفيش، بنقول إن فيه حملة موقوفة بدل «مفيش حملة» — الحملة
+  // الموقوفة ليها فلوس وأيام متبقية، والسطر «مفيش حملة» كان بيوهم إن مفيش حاجة.
+  final active = campaigns.where((c) => c['status'] == 'active').toList();
+  final paused = campaigns.where((c) => c['status'] == 'paused').toList();
+  final c = active.isNotEmpty ? active.first : (paused.isNotEmpty ? paused.first : null);
+  if (c == null) return kAdsNoActiveCampaign;
+  final title = active.isNotEmpty ? kAdsActiveCampaign : kAdsPausedCampaign;
+  return '$title (${money(c['total_amount'])}، '
       '${c['days_used'] ?? 0}/${c['days_purchased'] ?? 0})';
 }
 

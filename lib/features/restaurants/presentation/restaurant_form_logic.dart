@@ -56,6 +56,50 @@ extension on _FormBodyState {
     for (final w in res.warnings) {
       toast(context, w, error: true);
     }
+    final codes = res.codes;
+    if (codes != null) {
+      await _showNewStoreCodes(codes);
+      if (!mounted) return;
+    }
     Navigator.pop(context, true);
+  }
+
+  /// أكواد المتجر الجديد: بتظهر مرة واحدة بس بعد الإنشاء، وبنخلى الأدمن ينسخها
+  /// قبل ما النافذة تقفل — بعد كده مفيش طريقة تعرضها تانى غير التدوير.
+  Future<void> _showNewStoreCodes(Map<String, dynamic> codes) async {
+    final merchant = '${codes['merchant_code'] ?? ''}';
+    final reception = '${codes['reception_code'] ?? ''}';
+    final all = '$kMerchantCode: $merchant\n$kReceptionCode: $reception';
+    const codeStyle = TextStyle(
+      fontSize: AppText.sizeXl,
+      fontWeight: FontWeight.bold,
+      letterSpacing: 1,
+    );
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => FormDialog(
+        title: kNewStoreCodesTitle,
+        cancelLabel: kCopy,
+        onCancel: () => copyText(c, all),
+        confirmLabel: kDone,
+        onConfirm: () => Navigator.pop(c),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(kMerchantCode, style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: AppSpacing.xs),
+            SelectableText(merchant, textDirection: TextDirection.ltr, style: codeStyle),
+            const SizedBox(height: AppSpacing.md),
+            const Text(kReceptionCode, style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: AppSpacing.xs),
+            SelectableText(reception, textDirection: TextDirection.ltr, style: codeStyle),
+            const SizedBox(height: AppSpacing.md),
+            const Text(kNewStoreCodesTip, style: TextStyle(color: kInkMuted)),
+          ],
+        ),
+      ),
+    );
   }
 }

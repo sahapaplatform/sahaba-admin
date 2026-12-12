@@ -32,10 +32,17 @@ class _CourierPayViewState extends State<_CourierPayView> {
   /// الـcontrollers بتفضل فى الشاشة، ومربوطة بصفوف الكيوبت بالمفتاح.
   final Map<int, PayRow> _ctrls = {};
   PayRow? _def;
+  /// صفوف الاستثناءات: الافتراضي + صف لكل محافظة ليها استثناء.
+  ExRow? _exDef;
+  final Map<int, ExRow> _exGov = {};
   Future<CourierPayData>? _loaded;
 
   @override
   void dispose() {
+    _exDef?.dispose();
+    for (final r in _exGov.values) {
+      r.dispose();
+    }
     _def?.dispose();
     for (final r in _ctrls.values) {
       r.dispose();
@@ -55,6 +62,17 @@ class _CourierPayViewState extends State<_CourierPayView> {
       _ctrls.clear();
     }
     _def ??= (PayRow(saved: true)..fill(d.def));
+    // الاستثناءات: الافتراضي + الموجود على السيرفر. بنعيد التعبئة من الداتا
+    // الجديدة بعد أي حفظ، فاللي على الشاشة هو اللي على السيرفر.
+    _exDef = (_exDef ?? ExRow())..fill(d.exDef);
+    for (final g in d.exRows.keys.toList()) {
+      _exGov[g] = (_exGov[g] ?? ExRow(govId: g))..fill(d.exRows[g] ?? const {});
+    }
+    for (final g in _exGov.keys.toList()) {
+      if (!d.exRows.containsKey(g)) {
+        _exGov.remove(g)?.dispose();
+      }
+    }
     final keys = {for (final r in d.rows) r.key};
     _ctrls.removeWhere((k, v) {
       if (keys.contains(k)) return false;
@@ -116,9 +134,32 @@ class _CourierPayViewState extends State<_CourierPayView> {
         width: AppSizes.colMd,
         child: numField(r.dk, kStoreToCustomerKm, tip: kStoreToCustomerKmTip),
       ),
+      // «رسم التوصيل»: قراءة بس. الرقم ده شرائح courier_pay اللي الأجر بيتحسب
+      // منها فعلًا، والخانة القديمة كانت بتكتب governorates.delivery_fee اللي
+      // مفيش دالة واحدة في الداتابيز بتقراه — يعني تعديل من غير أي أثر.
       SizedBox(
-        width: AppSizes.col,
-        child: numField(r.df, kDeliveryFee, tip: kDeliveryFeeTip),
+        width: AppSizes.colMd,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(kCourierPayRealDeliveryFee,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+                ),
+                infoTip(kCourierPayRealDeliveryFeeTip),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              r.df.text.trim().isEmpty ? '-' : '${r.df.text.trim()} ج.م',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
       SizedBox(
         width: AppSizes.col,
@@ -128,20 +169,55 @@ class _CourierPayViewState extends State<_CourierPayView> {
   );
 
 
-  /// استثناءات الحالات غير الناجحة — أرقام مستقلة تمامًا عن سعر التوصيل،
-  /// ومفيش أي مقارنة بينهم (قرار أحمد 2026-12-06). بتتعرض للقراءة بس لحد ما
-  /// `PUT admin/courier-pay` يقبل مفاتيح `courier_pay_exception:*`.
-  Widget _exceptionCard(CourierPayData d) {
-    String line(Map<String, String> r) => [
-      '$kCourierPayExceptionPickupKm: ${r['per_km_pickup'] ?? '-'}',
-      '$kCourierPayExceptionPickupFee: ${r['pickup_fee'] ?? '-'}',
-      '$kCourierPayExceptionOutboundKm: ${r['per_km_outbound'] ?? '-'}',
-      '$kCourierPayExceptionReturnKm: ${r['per_km_return'] ?? '-'}',
-    ].join('  •  ');
+  /// استثناءات الحالات غير الناجحة — أربع خانات مستقلة تمامًا عن أرقام
+  /// `courier_pay`، ومالهاش أي مقارنة معاها (قرار ٦ ديسمبر). بتتحفظ في
+  /// `courier_pay_exception:<gov>` عن طريق نفس الـPUT بتاع الشاشة.
+  Widget _exceptionCard(CourierPayData d, bool busy) {
     final govName = {
       for (final g in d.govs) if (g['id'] is int) g['id'] as int: '${g['name_ar'] ?? g['id']}',
     };
+    final free = d.govs.where((g) => g['id'] is int && !_exGov.containsKey(g['id'])).toList();
+
+    Widget saveButton(ExRow r) => FilledButton.icon(
+      onPressed: busy
+          ? null
+          : () async {
+              final res = await context
+                  .read<CourierPayCubit>()
+                  .saveException(govId: r.govId, ex: r.values);
+              if (mounted && res != null) toast(context, res.$1, error: res.$2);
+            },
+      icon: const Icon(Icons.save_outlined, size: 18),
+      label: const Text(kSave),
+    );
+
+    Widget rowBlock(String title, ExRow r) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              SizedBox(width: AppSizes.colMd, child: numField(r.pk, kCourierPayExceptionPickupKm)),
+              SizedBox(width: AppSizes.colMd, child: numField(r.pf, kCourierPayExceptionPickupFee)),
+              SizedBox(width: AppSizes.colMd, child: numField(r.ok, kCourierPayExceptionOutboundKm)),
+              SizedBox(width: AppSizes.colMd, child: numField(r.rk, kCourierPayExceptionReturnKm)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(alignment: AlignmentDirectional.centerStart, child: saveButton(r)),
+        ],
+      ),
+    );
+
     return Card(
+      // مفتاح ثابت عشان الاختبارات تمسك كارت الاستثناءات بنفسه، مش بترتيب
+      // الأزرار على الشاشة (الترتيب بيتغير لما صفوف المحافظات تزيد).
+      key: const Key('courierPayExceptionCard'),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -152,35 +228,37 @@ class _CourierPayViewState extends State<_CourierPayView> {
               children: [
                 const Text(
                   kCourierPayExceptionTitle,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: AppText.sizeLg,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sizeLg),
                 ),
                 infoTip(kCourierPayExceptionTip),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            if (d.exDef.isEmpty && d.exRows.isEmpty)
-              Text(
-                kCourierPayExceptionEmpty,
-                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
-              )
-            else ...[
-              Text(
-                '$kCourierPayExceptionDefault: ${line(d.exDef)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            const SizedBox(height: AppSpacing.md),
+            rowBlock(kCourierPayExceptionDefault, _exDef!),
+            for (final e in _exGov.entries)
+              rowBlock(govName[e.key] ?? '${e.key}', e.value),
+            if (free.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      initialValue: null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: kCourierPayExceptionAddGov),
+                      items: [
+                        for (final g in free)
+                          DropdownMenuItem<int>(value: g['id'] as int, child: Text('${g['name_ar']}')),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (v) {
+                              if (v == null) return;
+                              setState(() => _exGov[v] = ExRow(govId: v));
+                            },
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                kCourierPayExceptionInherit,
-                style: TextStyle(fontSize: AppText.sizeXs, color: kInkSoft),
-              ),
-              for (final e in d.exRows.entries)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text('${govName[e.key] ?? e.key}: ${line(e.value)}'),
-                ),
-            ],
           ],
         ),
       ),
@@ -245,40 +323,26 @@ class _CourierPayViewState extends State<_CourierPayView> {
     ),
   );
 
-  Widget _govCard(CourierPayRowData r, CourierPayData d, bool busy) {
-    final taken = d.rows
-        .where((x) => x.key != r.key && x.govId != null)
-        .map((x) => x.govId)
-        .toSet();
-    final items = d.govs
-        .where((g) => g['id'] == r.govId || !taken.contains(g['id']))
-        .toList();
-    return _card(
-      kCourierGovernoratePay,
-      Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: DropdownButtonFormField<int>(
-          initialValue: r.govId,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: kGovernorate),
-          items: [
-            for (final g in items)
-              DropdownMenuItem<int>(
-                value: g['id'] as int,
-                child: Text('${g['name_ar']}'),
-              ),
-          ],
-          onChanged: r.saved
-              ? null
-              : (v) => context.read<CourierPayCubit>().setGov(r.key, v),
-        ),
+  /// كارت محافظة: كل الـ27 محافظة ظاهرة دايمًا، وكل واحدة مربوطة بمفتاحها
+  /// `courier_pay:<id>`. اللي مالهاش مفتاح محفوظ بيبان فاضي مع سطر بيقول إنها
+  /// بتاخد الافتراضي دلوقتي — مفيش أي رقم بيتحسب هنا، اللي على الشاشة هو
+  /// اللي على السيرفر.
+  Widget _govCard(CourierPayRowData r, CourierPayData d, bool busy, String name) => _card(
+    name,
+    Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Text(
+        r.saved
+            ? kCourierPaySavedRow
+            : kCourierPayFallsBackToDefault,
+        style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft),
       ),
-      _row(r.key),
-      busy,
-      onRemove: () => _remove(r),
-      onSave: () => _save(r.key, r.govId, _row(r.key)),
-    );
-  }
+    ),
+    _row(r.key),
+    busy,
+    onRemove: r.saved ? () => _remove(r) : null,
+    onSave: () => _save(r.key, r.govId, _row(r.key)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -310,19 +374,18 @@ class _CourierPayViewState extends State<_CourierPayView> {
                       help: kCourierPayIntroTip,
                       onSave: () => _save(0, null, _def!),
                     ),
-                    for (final r in d.rows) _govCard(r, d, s.busy),
-                    _exceptionCard(d),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: c.addRow,
-                          icon: const Icon(Icons.add),
-                          label: const Text(kCourierCustomGovernoratePay),
-                        ),
+                    for (final r in d.rows)
+                      _govCard(
+                        r,
+                        d,
+                        s.busy,
+                        {
+                              for (final g in d.govs)
+                                if (g['id'] is int) g['id'] as int: '${g['name_ar'] ?? g['id']}',
+                            }[r.govId] ??
+                            '${r.govId}',
                       ),
-                    ),
+                    _exceptionCard(d, s.busy),
                   ],
                 );
               },
@@ -331,5 +394,36 @@ class _CourierPayViewState extends State<_CourierPayView> {
         ],
       ),
     );
+  }
+}
+
+/// صف استثناء: أربع خانات، مستقلة عن [PayRow] بالكامل.
+class ExRow {
+  ExRow({this.govId});
+  final int? govId; // null = الافتراضي
+  final pk = TextEditingController();
+  final pf = TextEditingController();
+  final ok = TextEditingController();
+  final rk = TextEditingController();
+
+  void fill(Map<String, String> v) {
+    pk.text = v['per_km_pickup'] ?? '';
+    pf.text = v['pickup_fee'] ?? '';
+    ok.text = v['per_km_outbound'] ?? '';
+    rk.text = v['per_km_return'] ?? '';
+  }
+
+  Map<String, String> get values => {
+    'per_km_pickup': pk.text.trim(),
+    'pickup_fee': pf.text.trim(),
+    'per_km_outbound': ok.text.trim(),
+    'per_km_return': rk.text.trim(),
+  };
+
+  void dispose() {
+    pk.dispose();
+    pf.dispose();
+    ok.dispose();
+    rk.dispose();
   }
 }

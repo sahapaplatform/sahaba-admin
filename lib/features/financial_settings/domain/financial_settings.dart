@@ -13,12 +13,13 @@ typedef FinRow = ({String label, String value, String key, String? ownerPath, St
 /// مجموعة صفوف في الشاشة، وليها نفس فكرة [FinRow.ownerPath] على مستوى المجموعة.
 typedef FinSection = ({String title, String tip, String? ownerPath, List<FinRow> rows});
 
-typedef FinancialSettingsSnapshot = ({List<FinSection> sections});
+typedef FinancialSettingsSnapshot = ({List<FinSection> sections, Map<String, String> vals});
 
 const String kFinDash = '—';
 
-/// الشاشة قراءة بس (قرار ٧ ديسمبر ٢١:٠٣): مفيش أي PUT من هنا. المفتاح الواحد
-/// بيتكتب من شاشة واحدة بس، والشاشة دي بتعرض وتودّي عليها.
+/// المفتاح الواحد بيتكتب من شاشة واحدة بس: الشاشة دي بتعرض كل رقم وبتودّي على
+/// الشاشة اللي بتحرّره. الأرقام اللي ملهاش شاشة تانية (ownerPath = null) بتتعدّل
+/// هنا في نفس الشاشة من كارت «أرقام ملهاش شاشة تانية» — مفيش مفتاح من مكانين.
 FinancialSettingsSnapshot buildFinancialSettings(
   Map<String, String> vals,
   List<Map<String, dynamic>> govs,
@@ -75,15 +76,15 @@ FinancialSettingsSnapshot buildFinancialSettings(
     tip: kFinGroupAdsTip,
     ownerPath: 'ads-prices',
     rows: [
-      (label: kFinAdsDailyPrice, value: _egp(v('ads.daily_price')), key: 'ads.daily_price', ownerPath: null, note: kFinNoEditor),
+      (label: kFinAdsDailyPrice, value: _egp(v('ads.daily_price')), key: 'ads.daily_price', ownerPath: null, note: kFinEditedHere),
       (label: kFinAdsAllPrice, value: _egp(v('ads.all_daily_price')), key: 'ads.all_daily_price', ownerPath: 'ads-prices', note: null),
-      (label: kFinAdsMinDays, value: _days(v('ads.min_days')), key: 'ads.min_days', ownerPath: null, note: kFinNoEditor),
+      (label: kFinAdsMinDays, value: _days(v('ads.min_days')), key: 'ads.min_days', ownerPath: null, note: kFinEditedHere),
       (
         label: kFinAdsBlockTitle,
         value: blockTitle.isEmpty ? kFinAdsBlockTitleEmpty : blockTitle,
         key: 'ads.block_title',
         ownerPath: null,
-        note: kFinNoEditor,
+        note: kFinEditedHere,
       ),
     ],
   ));
@@ -112,8 +113,8 @@ FinancialSettingsSnapshot buildFinancialSettings(
   // ---- أجر المندوب، لكل محافظة ----
   final payDef = _jsonMap(v('courier_pay:default'));
   final payRows = <FinRow>[
-    (label: kFinMaxKm, value: _km(v('courier_pay_max_km')), key: 'courier_pay_max_km', ownerPath: null, note: kFinNoEditor),
-    (label: kFinMissingKm, value: _km(v('courier_pay_missing_km')), key: 'courier_pay_missing_km', ownerPath: null, note: kFinNoEditor),
+    (label: kFinMaxKm, value: _km(v('courier_pay_max_km')), key: 'courier_pay_max_km', ownerPath: null, note: kFinEditedHere),
+    (label: kFinMissingKm, value: _km(v('courier_pay_missing_km')), key: 'courier_pay_missing_km', ownerPath: null, note: kFinEditedHere),
     (label: kFinDefaultRate, value: _payRate(payDef), key: 'courier_pay:default', ownerPath: 'courier-pay', note: null),
   ];
   for (final g in govs) {
@@ -142,7 +143,7 @@ FinancialSettingsSnapshot buildFinancialSettings(
     ],
   ));
 
-  return (sections: sections);
+  return (sections: sections, vals: vals);
 }
 
 Map<String, String> _jsonMap(String? raw) {

@@ -15,6 +15,10 @@ class RestaurantsData {
 
   /// أنواع المتاجر (id -> اسم) لعرض نوع كل متجر.
   final List<Map<String, dynamic>> storeTypes;
+
+  /// أقسام الـbundle اللي السيرفر قال إنها فشلت (`__errors`) — الشاشة بتقول
+  /// «قسم مش محمّل» بدل ما تفترض إن القسم فاضي.
+  final List<String> missing;
   RestaurantsData(
     this.restaurants,
     this.subs,
@@ -24,7 +28,21 @@ class RestaurantsData {
     this.itemCount = const {},
     this.foodCats = const {},
     this.storeTypes = const [],
+    this.missing = const [],
   });
+
+  /// نسخة بأعمدة اتغيّرت بعد التحميل الأول (الاشتراكات بتيجي بعد ما الشاشة ترسم).
+  RestaurantsData copyWith({List<Map<String, dynamic>>? subs}) => RestaurantsData(
+    restaurants,
+    subs ?? this.subs,
+    plans,
+    governorates,
+    areas,
+    itemCount: itemCount,
+    foodCats: foodCats,
+    storeTypes: storeTypes,
+    missing: missing,
+  );
 
   /// أسماء التصنيفات المربوطة بالمتجر (فاضية لو لسه مختارش).
   List<String> catsOf(Map<String, dynamic> r) =>

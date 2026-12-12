@@ -1,17 +1,16 @@
 import 'dart:typed_data';
 
-// Deferred: the image codec is a few hundred KB that only matters when someone
-// actually picks a photo, so it stays out of the first download and loads on
-// the first pick.
-import 'compress_impl.dart' deferred as impl;
+// 2026-12-12: كان deferred (الـcodec ينزّل عند أول اختيار صورة)، لكن Flutter 3.50.1 بيرفض
+// --web-content-hash مع أي deferred import — والفلاج ده هو اللي بيخلّي أسماء الملفات متشابهة
+// في الكاش immutable. فبقى import عادي: الـcodec (بضعة مئات ك.ب) بينزل مع أول تحميل.
+import 'compress_impl.dart' as impl;
 import 'prepared_image.dart';
 
 export 'prepared_image.dart';
 
 /// Compresses any picked image so uploads stay small and consistent.
-/// Loads the codec on first use, then hands off to the real implementation.
+/// The codec is part of the main bundle now (see the import note above).
 Future<PreparedImage?> prepareImage(Uint8List input,
     {int maxDim = 1600, int maxBytes = 300 * 1024}) async {
-  await impl.loadLibrary();
   return impl.prepareImage(input, maxDim: maxDim, maxBytes: maxBytes);
 }

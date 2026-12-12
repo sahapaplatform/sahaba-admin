@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahaba_admin/features/shell/state/nav_counts_cubit.dart';
 
@@ -35,6 +36,15 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.pendingAds, 2);
     expect(cubit.state.newOnes, 0);
+  });
+
+  testWidgets('التأجيل: التحميل بيحصل بعد أول إطار', (tester) async {
+    final cubit = NavCountsCubit(repo: _CountingRepo([2]), deferFirstLoad: true);
+    expect(cubit.state.pendingAds, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
+    expect(cubit.state.pendingAds, 2);
   });
 
   test('لما يوصل طلب جديد: newOnes بيسجّل الفرق', () async {

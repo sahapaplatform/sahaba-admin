@@ -17,7 +17,11 @@ class StatCard extends StatelessWidget {
   final Color? color;
   final VoidCallback? onTap;
   final String? tip;
-  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color, this.onTap, this.tip});
+
+  /// سطر صغير تحت الرقم بيقول الرقم ده عن إيه بالظبط (مثلاً: بدون متاجر
+  /// التجربة). اختيارى — أى كارت مش بيمرره شكله ما بيتغيّرش.
+  final String? note;
+  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color, this.onTap, this.tip, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,14 @@ class StatCard extends StatelessWidget {
                   ),
                   if (tip != null && tip!.isNotEmpty) infoTip(tip!),
                 ]),
+                if (note != null && note!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(note!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(color: kInkMuted)),
+                  ),
               ]),
             ),
           ]),

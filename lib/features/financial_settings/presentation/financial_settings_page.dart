@@ -4,11 +4,11 @@ import '../../../core/core.dart';
 import '../domain/financial_settings.dart';
 import '../domain/financial_settings_repo.dart';
 
-/// الإعدادات المالية: كل رقم مالي في اللوحة في مكان واحد — قراءة بس.
+/// الإعدادات المالية: كل رقم مالي في اللوحة في مكان واحد.
 ///
-/// قرار ٧ ديسمبر ٢١:٠٣: الشاشة دي **ممنوع** تعمل PUT. كل صف بيقول مفتاحه في
-/// `platform_settings` والشاشة اللي بتملكه، وزرار «تعديل» بيوديك عليها.
-/// السبب: مفتاح واحد بيتكتب من مكانين = مصدرين للحقيقة وسجل تغييرات ملخبط.
+/// كل صف بيقول مفتاحه في `platform_settings` والشاشة اللي بتملكه، وزرار «تعديل»
+/// بيوديك عليها. مفتاح واحد بيتكتب من مكان واحد بس: الأرقام اللي ليها شاشة
+/// بتتعدّل من شاشتها، والخمسة اللي ملهاش شاشة بتتعدّل هنا من كارت واحد.
 class FinancialSettingsPage extends StatefulWidget {
   const FinancialSettingsPage({
     super.key,
@@ -33,7 +33,9 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
     _future = widget.repo.load();
   }
 
-  void _reload() => setState(() => _future = widget.repo.load());
+  void _reload() => setState(() {
+        _future = widget.repo.load();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +49,7 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
           onRetry: _reload,
           builder: (s) => ListView(padding: pagePad(context, top: 16), children: [
             _noteCard(),
+            _editCard(s),
             for (final sec in s.sections) _sectionCard(context, sec),
             const SizedBox(height: AppSpacing.xl),
           ]),
@@ -63,7 +66,7 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
             const Icon(AppIcons.info, size: 18, color: kInkSoft),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text(kFinReadOnlyNote,
+              child: Text(kFinNote,
                   style: const TextStyle(fontSize: AppText.sizeXs, height: 1.6, color: kInkSoft)),
             ),
           ]),
@@ -134,6 +137,64 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
     );
   }
 
+  /// المفاتيح اللي ملهاش شاشة تحرير غير دي (`ownerPath = null` في
+  /// `buildFinancialSettings`). أي مفتاح جديد بيدخل هنا لازم يكون مسموح في
+  /// whitelist الـ`PUT admin/settings`، وإلا السيرفر بيرد 400 UNKNOWN_SETTING بالاسم.
+  static const _editableKeys = <String>[
+    'ads.daily_price',
+    'ads.min_days',
+    'ads.block_title',
+    'courier_pay_max_km',
+    'courier_pay_missing_km',
+  ];
+
+  FinRow _rowOf(FinancialSettingsSnapshot s, String key) =>
+      s.sections.expand((x) => x.rows).firstWhere((r) => r.key == key);
+
+  Widget _editCard(FinancialSettingsSnapshot s) => Card(
+        margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(kFinEditCardTitle,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sizeMd)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(kFinEditCardTip,
+                style: const TextStyle(fontSize: AppText.sizeXs, height: 1.5, color: kInkSoft)),
+            const Divider(height: AppSpacing.xl),
+            for (final k in _editableKeys)
+              _FinField(
+                  key: ValueKey(k), row: _rowOf(s, k), initial: s.vals[k] ?? '', onSave: _save),
+          ]),
+        ),
+      );
+
+  /// تحقق قبل أي PUT: مفيش سالب، وعدد الأيام ١ على الأقل، وأقصى مسافة أكبر من
+  /// صفر. القيمة بتتبعت نص زي ما `platform_settings.value` بيستنى.
+  Future<String?> _save(String key, String raw) async {
+    final t = raw.trim();
+    if (key == 'ads.block_title') {
+      if (t.length > 60) return kFinErrTitleLong;
+    } else {
+      final n = num.tryParse(t);
+      if (n == null) return kFinErrNumber;
+      if (n < 0) return kFinErrNegative;
+      if (key == 'ads.min_days' && (n != n.roundToDouble() || n < 1)) return kFinErrMinDays;
+      if (key == 'courier_pay_max_km' && n <= 0) return kFinErrMaxKm;
+    }
+    try {
+      await widget.repo.save({key: t});
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return '$e';
+    }
+    if (!mounted) return null;
+    toast(context, kSaved);
+    _reload();
+    return null;
+  }
+
   /// اسم الشاشة اللي بتملك المفتاح زي ما هو في القايمة الجانبية.
   String _ownerName(String path) => switch (path) {
         'settings' => kNavCustomerFees,
@@ -142,4 +203,83 @@ class _FinancialSettingsPageState extends State<FinancialSettingsPage> {
         'courier-pay' => kNavCourierPay,
         _ => path,
       };
+}
+
+/// حقل رقم واحد في كارت «أرقام ملهاش شاشة تانية»: القيمة الحالية في الحقل،
+/// والخطأ بيتكتب تحت الحقل نفسه مش توست عائم، عشان الأدمن يشوفه جنب الرقم
+/// اللي كتبه ويعرف يصلّحه.
+class _FinField extends StatefulWidget {
+  const _FinField({super.key, required this.row, required this.initial, required this.onSave});
+
+  final FinRow row;
+  final String initial;
+  final Future<String?> Function(String key, String raw) onSave;
+
+  @override
+  State<_FinField> createState() => _FinFieldState();
+}
+
+class _FinFieldState extends State<_FinField> {
+  late final TextEditingController _c = TextEditingController(text: widget.initial);
+  bool _busy = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    final err = await widget.onSave(widget.row.key, _c.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _err = err;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.row.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(widget.row.key,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: AppText.sizeXs, color: kInkSoft)),
+              ]),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            SizedBox(
+              width: AppSizes.colMd,
+              child: TextField(
+                controller: _c,
+                enabled: !_busy,
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(isDense: true),
+                onSubmitted: (_) => _save(),
+              ),
+            ),
+            IconButton(
+              onPressed: _busy ? null : _save,
+              icon: _busy
+                  ? const AppSpinner(size: AppSizes.spinnerMd)
+                  : const Icon(Icons.check_circle_outline),
+              tooltip: kSave,
+            ),
+          ]),
+          if (_err != null) ...[
+            const SizedBox(height: 2),
+            Text(_err!, style: const TextStyle(fontSize: AppText.sizeXs, color: kDanger)),
+          ],
+        ]),
+      );
 }

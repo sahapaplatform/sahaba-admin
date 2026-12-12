@@ -1,12 +1,24 @@
 name: Deploy admin web to Firebase Hosting
 # النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test
 # مابيوصلش للـlive. workflow_dispatch لسه بينشر يدوي لما نحتاج.
+#
+# بوابة النشر (اتصلحت ٨/١٢): قبل كده الـDeploy كان بيتفتح من غير ما يتأكد إن
+# الـCI بتاع نفس الـsha خلّص ناجح — ران CI قديم يخلص بنجاح يفتح نشر، والنشر
+# يبني رأس main في اللحظة دي اللي ممكن يكون لسه الـCI بتاعه شغال (أو فاشل بعدها).
+# دلوقتي فيه job اسمه gate بيوقف النشر إلا لو التلاتة دول كلهم صح:
+#   ١. الـsha اللي اتشيك آوت هو نفسه الـsha اللي فتح الران (workflow_run.head_sha).
+#   ٢. فيه على الأقل ران CI واحد completed/success على نفس الـsha (ران فاشل أقدم أو ران لسه شغال مايمنعش).
+#   ٣. الـsha ده هو رأس main دلوقتي — كوميت قديم ماينشرش فوق الأحدث.
+# أي واحد فيهم يفشل: النشر مابيحصلش، والسبب و أرقام الرانات بتتطبع في اللوج.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 # نشر واحد بس في نفس الوقت لكل مستودع، ومابنلغيش نشر شغال: الكوميتات اللي ورا
 # بعض بتصطف ورا بعضها، فآخر كوميت على main بيوصل الـlive بعد ما اللي قبله يخلص
 # (قبل كده كان cancel-in-progress: true، فكل push جديد كان بيلغي النشر الشغال
@@ -15,8 +27,61 @@ concurrency:
   group: firebase-live-${{ github.repository }}
   cancel-in-progress: false
 jobs:
+  gate:
+    # مابنستبعدش ران ملغي/فاشل هنا: البوابة لازم تشتغل وتقول بصوت عالي ليه مفيش نشر.
+    # الحكم كله في الفحص اللي تحت (آخر ران خلص على نفس الـsha لازم success).
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - name: Gate — الـCI بتاع نفس الـsha خلّص ناجح و الـsha هو رأس main
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          echo "checked-out sha: $sha"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # نشر يدوي: صاحبه طلبه بنفسه، فبنعدّي البوابة (الفرع بيحدد القناة تحت).
+            echo "::notice::workflow_dispatch — نشر يدوي، البوابة بتتخطى"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          trig="${{ github.event.workflow_run.head_sha }}"
+          echo "triggering CI run: id=${{ github.event.workflow_run.id }} sha=$trig conclusion=${{ github.event.workflow_run.conclusion }}"
+          if [ "$trig" != "$sha" ]; then
+            echo "::error::الران اللي فتح النشر على $trig لكن اللي اتشيك آوت $sha"
+            exit 1
+          fi
+          api="${{ github.api_url }}/repos/${{ github.repository }}"
+          main=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
+          echo "main head: $main"
+          runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
+          echo "CI runs على $sha:"
+          jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
+          # أي ران CI success على نفس الـsha كفاية، حتى لو فيه ران أقدم فاشل أو ران لسه شغال.
+          # الفشل الصوتي بس لما مفيش ولا ران success على الـsha.
+          ok_id=$(jq -r '[.workflow_runs[] | select(.status=="completed" and .conclusion=="success")] | sort_by(.completed_at) | last | .id // empty' <<<"$runs")
+          echo "ران CI ناجح على $sha: id=${ok_id:-مفيش}"
+          if [ -z "$ok_id" ]; then
+            echo "::error::مفيش ولا ران CI ناجح على $sha (الرانات اللي فوق) — النشر اتمنع"
+            exit 1
+          fi
+          if [ "$sha" != "$main" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$sha مش رأس main ($main) — بنتخطى النشر؛ الـsha الأحدث هينشر لما الـCI بتاعه يخلص"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,13 +92,31 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn -o dist
+      # 2026-12-09: main بيتبنى على الإنتاج (الافتراضى فى config.dart)، والفرع بيتبنى على الستيدج
+      # عشان شاشة مناطق التشغيل بمفتاحين تتجرب قبل النشر. أى بناء تانى مايتأثرش.
+      - name: Build web — الإنتاج
+        if: github.ref == 'refs/heads/main'
+        run: flutter build web --release --no-web-resources-cdn --web-content-hash -o dist
+      - name: Build web — الستيدج (قناة preview-verify)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          flutter build web --release --no-web-resources-cdn --web-content-hash -o dist \
+            --dart-define=SUPABASE_URL=https://pwwixjkpgworyhprkakh.supabase.co \
+            --dart-define=API_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/api \
+            --dart-define=MERCHANT_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/merchant \
+            --dart-define=TILES_BASE=https://pwwixjkpgworyhprkakh.supabase.co/functions/v1/tiles \
+            --dart-define=ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3d2l4amtwZ3dvcnlocHJrYWtoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTA2NDgsImV4cCI6MjExMjA4NjY0OH0.3YvmBV80-oNBXz9hWDAk_z9BG5TQyV-JT70cDUjA07U
       - name: Verify the build output before deploying
         run: |
           ls -l dist | head -20
           test -s dist/index.html
-          test -s dist/main.dart.js
-          sha256sum dist/main.dart.js | tee dist-sha.txt
+          # 2026-12-12: مع --web-content-hash الملف اسمه main.dart.<hash>.js مش main.dart.js،
+          # فالفحص القديم كان بيفشل والبيلد سليم. بناخد الاسم اللي طلع فعلًا.
+          entry="$(ls dist/main.dart.*.js 2>/dev/null | head -1)"
+          if [ -z "$entry" ]; then echo "::error::مفيش main.dart.<hash>.js في dist — البناء مش بالـweb-content-hash"; exit 1; fi
+          echo "entrypoint: $entry"
+          test -s "$entry"
+          sha256sum "$entry" | tee dist-sha.txt
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -46,8 +129,21 @@ jobs:
           # main goes to the live site; any other branch goes to a 7-day preview channel
           CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview-verify' }}
         run: |
-          if [ "$CHANNEL" = "live" ]; then
-            npx -y firebase-tools@latest deploy --only hosting --project "$PROJECT" --non-interactive
-          else
-            npx -y firebase-tools@latest hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --non-interactive
-          fi
+          set -uo pipefail
+          # نسخة مثبّتة بدل @latest: النشر مابيعتمدش على npm في اللحظة دي ولا على نسخة
+          # ممكن تتغير من غير ما نعرف (وقعنا مرة على 404 في googleapis-common@9.4.0
+          # والبيلد كان سليم). الإعادة ٣ مرات بتأخير متزايد بتغطي تعثّر الـregistry.
+          FT="firebase-tools@15.38.1"
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            if [ "$CHANNEL" = "live" ]; then
+              if npx -y "$FT" deploy --only hosting --project "$PROJECT" --non-interactive; then exit 0; fi
+            else
+              if npx -y "$FT" hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --config firebase.staging.json --non-interactive; then exit 0; fi
+            fi
+            echo "::warning::محاولة النشر $attempt فشلت — إعادة بعد $((attempt * 20)) ثانية"
+            sleep $((attempt * 20))
+            attempt=$((attempt + 1))
+          done
+          echo "::error::النشر فشل ٣ مرات — راجع اللوج فوق"
+          exit 1

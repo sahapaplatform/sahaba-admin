@@ -52,7 +52,21 @@ class _FakeRepo implements CouriersRepo {
   Future<String> newCode(String id) async => '654321';
 
   @override
+  Future<Map<String, dynamic>> revokeSessions(String id) async =>
+      {'courier': {'id': id, 'app_code_version': 2}};
+
+  @override
   Future<void> setSystemEnabled(bool enabled) async {}
+
+  @override
+
+  Future<void> saveDocument(String id, Map<String, dynamic> body) async {}
+
+
+  @override
+
+  Future<void> removeDocument(String id, String type) async {}
+
 
   @override
   void clearCache() {}
@@ -64,7 +78,13 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(980, 900));
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(fontFamily: 'Cairo'),
-      home: Scaffold(body: CouriersPage(repo: _FakeRepo())),
+      // ساعة مثبّتة: «قبل 1 يوم» ما تتغيّرش مع التاريخ، فالـgolden يفضل ثابت.
+      home: Scaffold(
+        body: CouriersPage(
+          repo: _FakeRepo(),
+          clock: () => DateTime.utc(2026, 12, 8, 9, 12),
+        ),
+      ),
     ));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
