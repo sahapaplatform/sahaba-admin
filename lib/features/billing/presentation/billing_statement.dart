@@ -450,6 +450,7 @@ class _SettleDialogState extends State<_SettleDialog> {
       FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
     ],
   );
+}
 
 /// جسم الكشف: بيسكرول، ولما يفضل محتوى تحت بيظهر تلاشي وسهم صغير —
 /// صف مقطوع في نص كلمة على شاشة فلوس بيبان كأنه عيب.
