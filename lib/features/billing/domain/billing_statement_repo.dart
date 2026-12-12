@@ -8,6 +8,14 @@ abstract class BillingStatementRepo {
   /// والكوبونات). v1 كانت بتنقص قيد الإعلانات فالصافي يطلع غلط بـ٨٠ على المتجر #11.
   Future<Map<String, dynamic>> statement(String restaurantId);
 
+  /// POST billing/entries/:id/settle — بيسدّد صف تسوية موجود (دفعة + قيد مقابل في دفتر المتجر).
+  Future<void> settle({
+    required String entryId,
+    required String method,
+    required String reference,
+    String? paidAt,
+  });
+
   /// POST billing/settle أو billing/adjust.
   Future<void> record({
     required bool settle,
@@ -40,6 +48,20 @@ class ApiBillingStatementRepo implements BillingStatementRepo {
       'restaurant_id': restaurantId,
       'amount': amount,
       'note': note,
+    });
+  }
+
+  @override
+  Future<void> settle({
+    required String entryId,
+    required String method,
+    required String reference,
+    String? paidAt,
+  }) async {
+    await Api.i.post('billing/entries/$entryId/settle', {
+      'method': method,
+      'reference': reference,
+      if (paidAt != null && paidAt.trim().isNotEmpty) 'paid_at': paidAt.trim(),
     });
   }
 

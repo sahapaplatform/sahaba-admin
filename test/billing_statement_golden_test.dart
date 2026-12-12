@@ -67,6 +67,17 @@ class FakeStatementRepo implements BillingStatementRepo {
   }
 
   @override
+  Future<void> settle({
+    required String entryId,
+    required String method,
+    required String reference,
+    String? paidAt,
+  }) async {
+    calls.add('settle-entry $entryId $method $reference ${paidAt ?? ''}');
+    if (failWith != null) throw failWith!;
+  }
+
+  @override
   void clearCache() => calls.add('clear');
 }
 

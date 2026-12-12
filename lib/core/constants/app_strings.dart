@@ -1574,6 +1574,15 @@ const kMoneyEmpty = 'مفيش حركات مسجلة';
 const kMoneyCarryButton = 'رحّل للشهر الجاي';
 const kMoneyCarryTitle = 'ترحيل رصيد للشهر الجاي';
 const kMoneySaved = 'اتسجلت الحركة';
+
+/// سداد صف تسوية موجود (20261208064000): الطريقة والمرجع والتاريخ على الصف نفسه.
+const kSettlementNotPaid = 'غير مسددة';
+const kSettlementPayButton = 'تسجيل الدفع';
+const kSettlementPaidSaved = 'اتسجل الدفع والتسوية اتقفلت';
+const kLinkedPaymentLabel = 'الدفعة المرتبطة';
+const kSettlementPayTip =
+    'التسوية دي لسه مفتوحة. سجّل الطريقة والمرجع والتاريخ — القيد المقابل بيتكتب في دفتر المتجر أوتوماتيك.';
+const kSettlementPayAmountLabel = 'قيمة التسوية';
 const kMoneyCarrySaved = 'اتسجل الترحيل';
 const kMoneyNoEditNote = 'الدفتر مش بيتعدّل: التصحيح حركة جديدة في الاتجاه المعاكس';
 

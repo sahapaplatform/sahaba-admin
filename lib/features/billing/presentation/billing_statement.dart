@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/core.dart';
+import '../../merchant_money/domain/merchant_money.dart';
 import '../../merchant_money/presentation/merchant_money_section.dart';
 import '../../plans/presentation/billing_labels.dart';
 import '../domain/billing_statement_repo.dart';
@@ -97,6 +98,94 @@ child: Column(
       note: note.text.trim(),
     );
     if (context.mounted) toast(context, res.$1, error: res.$2);
+  }
+
+  /// سداد صف تسوية موجود: المبلغ جاي من الصف، والدالة بتسجّل الدفعة والقيد المقابل.
+  Future<void> _settle(BuildContext context, Map<String, dynamic> e) async {
+    final cubit = context.read<BillingStatementCubit>();
+    final ok = await showDialog<String>(
+      context: context,
+      builder: (c) => _SettleDialog(
+        entry: e,
+        onSave: (method, reference, paidAt) => cubit.settle(
+          entryId: '${e['id']}',
+          method: method,
+          reference: reference,
+          paidAt: paidAt,
+        ),
+      ),
+    );
+    if (ok != null && context.mounted) toast(context, kSettlementPaidSaved);
+  }
+
+  /// صف التسوية لازم يقول مدفوعة ولا لأ، وبإيه وامتى — والدفعة المرتبطة لو موجودة.
+  static bool _needsPay(Map<String, dynamic> e) =>
+      e['kind'] == 'settlement' && e['paid_at'] == null;
+
+  String _entrySub(Map<String, dynamic> e) {
+    final parts = <String>[dt(e['created_at'])];
+    final note = '${e['note'] ?? ''}'.trim();
+    if (note.isNotEmpty) parts.add(note);
+    if (e['kind'] == 'settlement') {
+      if (e['paid_at'] == null) {
+        parts.add(kSettlementNotPaid);
+      } else {
+        final m = moneyMethods['${e['method']}'] ?? '${e['method'] ?? ''}';
+        final ref = '${e['payment_reference'] ?? ''}'.trim();
+        parts.add('$m${ref.isEmpty ? '' : ' • $ref'} • ${dt(e['paid_at'])}');
+      }
+    }
+    return parts.join(' • ');
+  }
+
+  Widget? _linkedPayment(Map<String, dynamic> e) {
+    if (e['kind'] != 'settlement' || e['payment_amount'] == null) return null;
+    final ref = '${e['payment_reference_ref'] ?? ''}'.trim();
+    return Text(
+      '$kLinkedPaymentLabel: ${money(e['payment_amount'])} • ${moneyDirectionLabel('${e['payment_direction'] ?? ''}')}${ref.isEmpty ? '' : ' • $ref'} • ${dt(e['payment_paid_at'])}',
+      style: const TextStyle(fontSize: AppText.sizeXxs, color: kInkSoft),
+    );
+  }
+
+  Widget _entryTile(BuildContext context, Map<String, dynamic> e) {
+    final linked = _linkedPayment(e);
+    final delivery = e['kind'] == 'delivery_fee';
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        '${kEntryKinds[e['kind']] ?? e['kind']}${e['order_number'] != null ? ' • طلب #${e['order_number']}' : ''}',
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _entrySub(e),
+            style: const TextStyle(fontSize: AppText.sizeXxs),
+          ),
+          ?linked,
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_needsPay(e))
+            TextButton(
+              onPressed: () => _settle(context, e),
+              child: const Text(kSettlementPayButton),
+            ),
+          Text(
+            money(delivery ? e['base_amount'] : e['amount']),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: delivery
+                  ? kInkSoft
+                  : (numOf(e['amount']) >= 0 ? kDanger : kBrand),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -230,41 +319,137 @@ child: FutureBuilder<Map<String, dynamic>>(
                   MerchantMoneySection(restaurantId: '${r['restaurant_id']}'),
                   const SectionTitle(kLatestEntries, kLedgerEntriesTip),
                   if (entries.isEmpty) const HelpText(kNoEntriesDot),
-                  for (final e in entries)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${kEntryKinds[e['kind']] ?? e['kind']}${e['order_number'] != null ? ' • طلب #${e['order_number']}' : ''}',
-                      ),
-                      subtitle: Text(
-                        '${dt(e['created_at'])}${e['note'] != null ? ' • ${e['note']}' : ''}',
-                        style: const TextStyle(fontSize: AppText.sizeXxs),
-                      ),
-                      trailing: e['kind'] == 'delivery_fee'
-                          ? Text(
-                              money(e['base_amount']),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: kInkSoft,
-                              ),
-                            )
-                          : Text(
-                              money(e['amount']),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: numOf(e['amount']) >= 0
-                                    ? kDanger
-                                    : kBrand,
-                              ),
-                            ),
-                    ),
+                  for (final e in entries) _entryTile(context, e),
                 ],
               ),
             );
           },
         ));
   }
+}
+
+
+/// سداد صف تسوية موجود: الطريقة والمرجع والتاريخ. المبلغ جاي من الصف ومش بيتعدّل هنا.
+class _SettleDialog extends StatefulWidget {
+  const _SettleDialog({required this.entry, required this.onSave});
+
+  final Map<String, dynamic> entry;
+  final Future<void> Function(String method, String reference, String paidAt)
+  onSave;
+
+  @override
+  State<_SettleDialog> createState() => _SettleDialogState();
+}
+
+class _SettleDialogState extends State<_SettleDialog> {
+  final _reference = TextEditingController();
+  String _method = 'bank_transfer';
+  late final _paidAt = TextEditingController(
+    text: DateTime.now().toIso8601String().substring(0, 10),
+  );
+  Map<String, String> _errs = const {};
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _reference.dispose();
+    _paidAt.dispose();
+    super.dispose();
+  }
+
+  Map<String, String> _check() {
+    final errs = <String, String>{};
+    final ref = _reference.text.trim();
+    if (ref.isEmpty) {
+      errs['reference'] = kMoneyReferenceRequired;
+    } else if (ref.length > 120) {
+      errs['reference'] = kMoneyReferenceTooLong;
+    }
+    final d = _paidAt.text.trim();
+    if (d.isNotEmpty && DateTime.tryParse(d) == null) {
+      errs['paidAt'] = kMoneyDateInvalid;
+    }
+    return errs;
+  }
+
+  Future<void> _save() async {
+    final errs = _check();
+    if (errs.isNotEmpty) {
+      setState(() => _errs = errs);
+      return;
+    }
+    setState(() {
+      _errs = const {};
+      _busy = true;
+    });
+    try {
+      await widget.onSave(_method, _reference.text.trim(), _paidAt.text.trim());
+      if (mounted) Navigator.pop(context, 'ok');
+    } catch (e) {
+      if (!mounted) return;
+      final msg = moneyErrText(e);
+      setState(() {
+        _busy = false;
+        _errs = msg == kMoneyDuplicateReference ? {'reference': msg} : const {};
+      });
+      if (msg != kMoneyDuplicateReference) toast(context, msg, error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text(kSettlementPayButton),
+    content: SizedBox(
+      width: AppSizes.dialog,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const HelpText(kSettlementPayTip),
+            TextField(
+              readOnly: true,
+              controller: TextEditingController(
+                text: money(widget.entry['amount']),
+              ),
+              decoration: const InputDecoration(
+                labelText: kSettlementPayAmountLabel,
+              ),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: _method,
+              decoration: const InputDecoration(labelText: kMoneyMethodLabel),
+              items: [
+                for (final e in moneyMethods.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              onChanged: (v) => setState(() => _method = v ?? _method),
+            ),
+            TextField(
+              controller: _reference,
+              decoration: InputDecoration(
+                labelText: kMoneyReferenceLabel,
+                errorText: _errs['reference'],
+              ),
+            ),
+            TextField(
+              controller: _paidAt,
+              decoration: InputDecoration(
+                labelText: kMoneyDateLabel,
+                errorText: _errs['paidAt'],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _busy ? null : () => Navigator.pop(context),
+        child: const Text(kAuditActionCancel),
+      ),
+      FilledButton(onPressed: _busy ? null : _save, child: const Text(kSave)),
+    ],
+  );
 }
 
 /// جسم الكشف: بيسكرول، ولما يفضل محتوى تحت بيظهر تلاشي وسهم صغير —
