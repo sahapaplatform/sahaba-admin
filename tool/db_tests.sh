@@ -19,6 +19,10 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v80 (١٣ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 28c38c3 — +ميجريشن 20261212120000_gateway_pct_3
+# (رسوم البوابة ٣٪، قرار أحمد ١٢ ديسمبر) · تيست 131 بقى يتوقع 3% والقيم المشتقة (6.00 · 4.00 · 5.70)
+# وseed/staging_seed.sql fees.gateway_pct = 3 · المانيفست من main · db/migration_versions.txt ١٩٢ سطر.
+# ده اللي بيرجّع db-tests أخضر بعد ما الميجريشن غيّر القيمة على الستيدج والتيست كان لسه على 2.75.
 # v79 (١٢ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 3fcaea3 — +ميجريشن 20261212100000_money_reports_exclude_test_orders
 # (أوردرات التجربة تخرج من تقارير الفلوس) · المانيفست من main (212 دالة، وproject_ref اتصحّح للإنتاج) · +تيست 136 و120 متولّد من المانيفست الجديد.
 # ده اللي بيرجّع 120_function_manifest_test أخضر: الستيدج كان مطابق للمانيفست الجديد والأرشيف كان لسه على القديم.
@@ -36,8 +40,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v74 (١٠ ديسمبر ٢٠٢٦): الأرشيف بقى فيه 20261209190000_merchant_reports_exclude_test_orders و 20261210010000_courier_documents،
 # والمانيفست اتولّد من main عند 210 دالة (شيل private.stamp_is_test_from_restaurant اللي مش موجود على الستيدج).
 # v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-12-v79.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-2ffb93265593fd4012a2c8e087d9581be0db950c3a1c376cf94262d2b9db5c5f}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-13-v80.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-9ab1e7cdd508e8f7a50367ba3f044d4c59b502d8b0b06677b842753e86ba8bf2}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
