@@ -61,17 +61,34 @@ jobs:
           api="${{ github.api_url }}/repos/${{ github.repository }}"
           main=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
           echo "main head: $main"
-          runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
-          echo "CI runs على $sha:"
-          jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
-          # أي ران CI success على نفس الـsha كفاية، حتى لو فيه ران أقدم فاشل أو ران لسه شغال.
-          # الفشل الصوتي بس لما مفيش ولا ران success على الـsha.
-          ok_id=$(jq -r '[.workflow_runs[] | select(.status=="completed" and .conclusion=="success")] | sort_by(.completed_at) | last | .id // empty' <<<"$runs")
-          echo "ران CI ناجح على $sha: id=${ok_id:-مفيش}"
-          if [ -z "$ok_id" ]; then
-            echo "::error::مفيش ولا ران CI ناجح على $sha (الرانات اللي فوق) — النشر اتمنع"
-            exit 1
-          fi
+          # 2026-12-13: البوابة كانت بتحكم من أول لحظة. النشر اتنادى والـCI بتاع نفس
+          # الـsha لسه شغال، فالبوابة قالت "مفيش ران ناجح" وقفلت النشر في ٩ ثواني،
+          # والـCI خلص ناجح بعدها بدقيقتين — والأدمن فضل على بيلد قديم من غير ما حد ياخد
+          # باله. دلوقتي بنستنى لحد ١٠ دقايق (كل ٣٠ ثانية) لحد ما الـCI يوصل لحالة نهائية:
+          #   - ران success على نفس الـsha  -> بنكمّل.
+          #   - الـCI خلص كله فاشل ومفيش حاجة شغالة -> بنفشل فورًا بدل ما نستنى ١٠ دقايق.
+          #   - مفيش أي ران خالص على الـsha -> بنستنى للآخر وبعدين نفشل بصوت عالي.
+          deadline=$((SECONDS + 600))
+          while :; do
+            runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/workflows/444092972/runs?head_sha=$sha&per_page=30")
+            ok_id=$(jq -r '[.workflow_runs[] | select(.status=="completed" and .conclusion=="success")] | sort_by(.completed_at) | last | .id // empty' <<<"$runs")
+            pending=$(jq -r '[.workflow_runs[] | select(.status != "completed")] | length' <<<"$runs")
+            failed=$(jq -r '[.workflow_runs[] | select(.status == "completed" and .conclusion != "success")] | length' <<<"$runs")
+            echo "استنى الـCI: success=${ok_id:-مفيش} شغال=$pending فاشل=$failed (متبقي $((deadline - SECONDS))ث)"
+            if [ -n "$ok_id" ]; then break; fi
+            if [ "$pending" -eq 0 ] && [ "$failed" -gt 0 ]; then
+              jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
+              echo "::error::الـCI على $sha خلص فاشل ومفيش ران ناجح — النشر اتمنع"
+              exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              jq -r '.workflow_runs | sort_by(.run_started_at) | .[] | "  \(.id) \(.event) \(.status)/\(.conclusion) started \(.run_started_at)"' <<<"$runs"
+              echo "::error::استنيت ١٠ دقايق ومفيش ران CI ناجح على $sha — النشر اتمنع"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "ران CI ناجح على $sha: id=$ok_id"
           if [ "$sha" != "$main" ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$sha مش رأس main ($main) — بنتخطى النشر؛ الـsha الأحدث هينشر لما الـCI بتاعه يخلص"
