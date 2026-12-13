@@ -296,6 +296,11 @@ const kClear = 'مسح';
 const kModEmptyModifiers = 'مفيش إضافات';
 const kModEmptyGroups = 'مفيش مجموعات إضافات';
 
+/// مجموعة إضافات إجبارية (min_select): العميل لازم يختار من المجموعة قبل ما يضيف الصنف.
+const kModRequiredGroup = 'إجبارية (العميل يختار ١ على الأقل)';
+const kModRequiredGroupHint = 'لو مفعّلة، الصنف مايتضافش للسلة من غير اختيار من المجموعة دي.';
+const kModRequiredChip = 'إجباري';
+
 // ===== features/settings =====
 const kSettingsAddGovernorate = 'إضافة محافظة';
 const kSettingsSaved = 'اتحفظت الإعدادات';
