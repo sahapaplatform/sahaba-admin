@@ -27,7 +27,7 @@ cdn = f'https://www.gstatic.com/flutter-canvaskit/{rev.group(1)}/'
 src, sw = re.subn(r',?\s*serviceWorkerSettings:\s*\{[^{}]*\}', '', src)
 
 # 2. CanvasKit from the CDN instead of our own copy.
-src, ck = re.subn(r'canvasKitBaseUrl:\s*"[^"]*"', f'canvasKitBaseUrl: "{cdn}"', src)
+src, ck = re.subn(r'canvasKitBaseUrl:\s*["`\'][^"`\']*["`\']', f'canvasKitBaseUrl: "{cdn}"', src)
 if ck == 0:
     src = src.replace(
         '_flutter.loader.load({',
