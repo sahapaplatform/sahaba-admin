@@ -16,6 +16,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  # تنظيم النشر (قرار صاحب المشروع ٢٠٢٦-١٢-١٤): نشرة واحدة كل ساعتين بدل نشرة على كل
+  # كوميت، عشان كل نشرة بتغيّر هاش main.dart.js فبتخلّي كل متصفح فعّال ينزّل 1.19 ميجا
+  # تاني من حد Firebase Hosting. الران المجدول بينشر أي كوميت لسه ما اتنشرش.
+  # ده تنظيم نشر مش تجميد: الإصلاح العاجل أو أي حاجة فلوس = workflow_dispatch بينزل فورًا.
+  schedule:
+    - cron: '20 */2 * * *'
 permissions:
   contents: read
   actions: read
@@ -33,13 +39,15 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
-      deploy: ${{ steps.gate.outputs.deploy }}
+      # تنظيم النشر: لو خطوة الخنق قالت false بنحترمها، وإلا قرار البوابة/الجدولة.
+      deploy: ${{ steps.throttle.outputs.deploy || steps.sched.outputs.deploy || steps.gate.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - name: Gate — الـCI بتاع نفس الـsha خلّص ناجح و الـsha هو رأس main
         id: gate
+        if: github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -95,6 +103,56 @@ jobs:
             exit 0
           fi
           echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      # ── تنظيم النشر: نشرة واحدة كل ساعتين (مش تجميد) ─────────────────────────
+      # كل نشرة بتغيّر هاش main.dart.js، وكل متصفح فعّال بينزّل 1.19 ميجا تاني من حد
+      # Firebase Hosting. النشرة المجدولة فوق بتاخد أي كوميت لسه ما اتنشرش، والإصلاح
+      # العاجل بينزل فورًا بـworkflow_dispatch. فشل الخطوة مش بيمنع النشر (fail-open).
+      - name: تنظيم نشر — آخر نشرة ناجحة أقل من ساعتين؟
+        id: throttle
+        if: github.event_name == 'workflow_run' && steps.gate.outputs.deploy == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="${{ github.api_url }}/repos/${{ github.repository }}"
+          last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            "$api/actions/workflows/firebase-live.yml/runs?branch=main&status=success&per_page=1" \
+            | jq -r '.workflow_runs[0].completed_at // empty')
+          if [ -z "$last" ]; then
+            echo "::notice::مفيش نشرة ناجحة سابقة — بننشر عادي"
+            exit 0
+          fi
+          mins=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s) ) / 60 ))
+          echo "آخر نشرة ناجحة: $last (من $mins دقيقة)"
+          if [ "$mins" -lt 120 ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::تنظيم نشر مش تجميد — آخر نشرة نجحت من $mins دقيقة، فالتغيير ده هينزل مع النشرة المجدولة خلال ساعتين. الإصلاح العاجل أو أي حاجة فلوس: شغّل workflow_dispatch بينزل فورًا."
+          else
+            echo "::notice::فاضل $((120 - mins)) دقيقة على نافذة الساعتين — بننشر"
+          fi
+
+      - name: نشر مجدول — ينشر رأس main لو لسه ما اتنشرش
+        id: sched
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="${{ github.api_url }}/repos/${{ github.repository }}"
+          head=$(git rev-parse HEAD)
+          last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            "$api/actions/workflows/firebase-live.yml/runs?branch=main&status=success&per_page=1" \
+            | jq -r '.workflow_runs[0].head_sha // empty')
+          echo "رأس main: $head — آخر منشور: ${last:-مفيش}"
+          if [ "$head" = "$last" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::مفيش كوميت جديد — رأس main هو آخر نسخة منشورة"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::نشرة مجدولة: بننشر $head"
+          fi
 
   deploy:
     needs: gate
