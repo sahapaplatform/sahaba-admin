@@ -117,9 +117,12 @@ jobs:
         run: |
           set -euo pipefail
           api="${{ github.api_url }}/repos/${{ github.repository }}"
+          # بنختار آخر ران ناجح من الليستة (فلتر status=success مع branch مابيرجعش الران
+          # الصح، وأول عنصر ممكن يكون ران شغال). الترتيب بـcreated_at لأن completed_at
+          # بيرجع null على الرانات اللي جاية من workflow_run.
           last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "$api/actions/workflows/firebase-live.yml/runs?branch=main&status=success&per_page=1" \
-            | jq -r '.workflow_runs[0].completed_at // empty')
+            "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=20" \
+            | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | last | .created_at // empty')
           if [ -z "$last" ]; then
             echo "::notice::مفيش نشرة ناجحة سابقة — بننشر عادي"
             exit 0
@@ -143,8 +146,8 @@ jobs:
           api="${{ github.api_url }}/repos/${{ github.repository }}"
           head=$(git rev-parse HEAD)
           last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "$api/actions/workflows/firebase-live.yml/runs?branch=main&status=success&per_page=1" \
-            | jq -r '.workflow_runs[0].head_sha // empty')
+            "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=20" \
+            | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | last | .head_sha // empty')
           echo "رأس main: $head — آخر منشور: ${last:-مفيش}"
           if [ "$head" = "$last" ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
