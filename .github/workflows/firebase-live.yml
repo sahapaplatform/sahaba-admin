@@ -145,9 +145,19 @@ jobs:
           set -euo pipefail
           api="${{ github.api_url }}/repos/${{ github.repository }}"
           head=$(git rev-parse HEAD)
-          last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=20" \
-            | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | last | .head_sha // empty')
+          # آخر كوميت وصل اللايف فعلاً: أول ران (من الأحدث) جوب الـdeploy بتاعه success
+          # مش skipped — لأن ران الـdeploy بتاعه skipped بيبقى conclusion=success برضه.
+          last=""
+          for rid in $(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+              "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=10" \
+              | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | reverse | .[].id'); do
+            dep=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid/jobs" \
+              | jq -r 'if ([.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length) > 0 then "yes" else "no" end')
+            if [ "$dep" = "yes" ]; then
+              last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid" | jq -r '.head_sha')
+              break
+            fi
+          done
           echo "رأس main: $head — آخر منشور: ${last:-مفيش}"
           if [ "$head" = "$last" ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
