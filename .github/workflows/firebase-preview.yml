@@ -3,9 +3,11 @@ name: Preview channel for PRs (admin web)
 # عشان أى حد يشوف الشاشات الجديدة بصريًا من غير ما يلمس الإنتاج.
 # نفس الـdart-defines بتاعة بناء الفرع فى firebase-live.yml، ومنها TILES_BASE
 # عشان البلاطات تيجى من مشروع الستيدج مش من الإنتاج.
+# 2026-12-14 (قرار صاحب المشروع): مفيش قناة preview تلقائية على الـPRs.
+# كل قناة كانت بتاكل من حد Firebase Hosting (١٠ جيجا/شهر) والحد قرب يخلص.
+# القناة بقت **يدوية بس** (workflow_dispatch) لما نحتاج فحص حي على نسخة منفصلة.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: write
