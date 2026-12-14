@@ -22,8 +22,6 @@ on:
   # كل نص ساعة (مش كل ساعتين) عشان أي كوميت اتمنع بالخنق ما يعلقش لو GitHub أخّر الكرون؛
   # والران المجدول مابينشرش غير لو رأس main مش آخر نسخة وصلت اللايف، فمفيش نشر زيادة.
   # ده تنظيم نشر مش تجميد: الإصلاح العاجل أو أي حاجة فلوس = workflow_dispatch بينزل فورًا.
-  schedule:
-    - cron: '*/30 * * * *'
 permissions:
   contents: read
   actions: read
@@ -42,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       # تنظيم النشر: لو خطوة الخنق قالت false بنحترمها، وإلا قرار البوابة/الجدولة.
-      deploy: ${{ steps.throttle.outputs.deploy || steps.sched.outputs.deploy || steps.gate.outputs.deploy }}
+      deploy: ${{ steps.throttle.outputs.deploy || steps.gate.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -122,9 +120,20 @@ jobs:
           # بنختار آخر ران ناجح من الليستة (فلتر status=success مع branch مابيرجعش الران
           # الصح، وأول عنصر ممكن يكون ران شغال). الترتيب بـcreated_at لأن completed_at
           # بيرجع null على الرانات اللي جاية من workflow_run.
-          last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=20" \
-            | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | last | .created_at // empty')
+          # آخر نشرة **وصلت اللايف فعلاً**: أول ران (من الأحدث) جوب الـdeploy بتاعه success
+          # مش skipped. من غير كده الران المتخطي كان بيصفّر النافذة، فأي كوميت جديد خلال
+          # ساعتين كان بيتخطى هو كمان والمعلّق ما ينزلش أبدًا.
+          last=""
+          for rid in $(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+              "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=10" \
+              | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | reverse | .[].id'); do
+            dep=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid/jobs" \
+              | jq -r 'if ([.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length) > 0 then "yes" else "no" end')
+            if [ "$dep" = "yes" ]; then
+              last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid" | jq -r '.created_at')
+              break
+            fi
+          done
           if [ -z "$last" ]; then
             echo "::notice::مفيش نشرة ناجحة سابقة — بننشر عادي"
             exit 0
@@ -136,37 +145,6 @@ jobs:
             echo "::notice::تنظيم نشر مش تجميد — آخر نشرة نجحت من $mins دقيقة، فالتغيير ده هينزل مع النشرة المجدولة خلال ساعتين. الإصلاح العاجل أو أي حاجة فلوس: شغّل workflow_dispatch بينزل فورًا."
           else
             echo "::notice::فاضل $((120 - mins)) دقيقة على نافذة الساعتين — بننشر"
-          fi
-
-      - name: نشر مجدول — ينشر رأس main لو لسه ما اتنشرش
-        id: sched
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          api="${{ github.api_url }}/repos/${{ github.repository }}"
-          head=$(git rev-parse HEAD)
-          # آخر كوميت وصل اللايف فعلاً: أول ران (من الأحدث) جوب الـdeploy بتاعه success
-          # مش skipped — لأن ران الـdeploy بتاعه skipped بيبقى conclusion=success برضه.
-          last=""
-          for rid in $(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-              "$api/actions/workflows/firebase-live.yml/runs?branch=main&per_page=10" \
-              | jq -r '[.workflow_runs[] | select(.conclusion=="success")] | sort_by(.created_at) | reverse | .[].id'); do
-            dep=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid/jobs" \
-              | jq -r 'if ([.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length) > 0 then "yes" else "no" end')
-            if [ "$dep" = "yes" ]; then
-              last=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/$rid" | jq -r '.head_sha')
-              break
-            fi
-          done
-          echo "رأس main: $head — آخر منشور: ${last:-مفيش}"
-          if [ "$head" = "$last" ]; then
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::مفيش كوميت جديد — رأس main هو آخر نسخة منشورة"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::نشرة مجدولة: بننشر $head"
           fi
 
   deploy:
