@@ -40,8 +40,11 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v74 (١٠ ديسمبر ٢٠٢٦): الأرشيف بقى فيه 20261209190000_merchant_reports_exclude_test_orders و 20261210010000_courier_documents،
 # والمانيفست اتولّد من main عند 210 دالة (شيل private.stamp_is_test_from_restaurant اللي مش موجود على الستيدج).
 # v73 (٩ ديسمبر ٢٠٢٦): ميجريشن 20261209180000 (اختيار الاشتراك الساري وقت الأوردر) غيّر book_order_billing_for → 489dbfae، والأرشيف v73 فيه القيمة الجديدة.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-13-v80.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-9ab1e7cdd508e8f7a50367ba3f044d4c59b502d8b0b06677b842753e86ba8bf2}"
+# v81 (١٤ ديسمبر ٢٠٢٦): مانيفست لكل بيئة (sahaba-db PR #151) — الأرشيف فيه db/functions/manifest.staging.json
+# وdb/tests/120_function_manifest_test.staging.sql، وdb/tests/run.sh بقى يختار مانيفست البيئة من SUPABASE_URL
+# ويقف بـMANIFEST_ENV_MISMATCH لو الملف بتاع بيئة تانية. مفيش ميجريشن جديد ومفيش تغيير في أي تيست تاني.
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-14-v81.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-606f258375e40b485b319fd91c6160bd6c5f752ba9f52dd6e02e428cd8ce8599}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
