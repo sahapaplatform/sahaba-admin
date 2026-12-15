@@ -185,6 +185,16 @@ jobs:
           echo "entrypoint: $entry"
           test -s "$entry"
           sha256sum "$entry" | tee dist-sha.txt
+      # إثبات إن اللايف مطابق لـmain: version.json فيه git_sha (الكوميت الكامل) وdeployed_at.
+      # الحقول القديمة (app_name/version/build_number/package_name) بتفضل زي ما هي.
+      - name: Stamp version.json with the commit sha
+        run: |
+          sha="$(git rev-parse HEAD)"
+          jq --arg sha "$sha" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '. + {git_sha: $sha, deployed_at: $at}' dist/version.json > dist/version.tmp
+          mv dist/version.tmp dist/version.json
+          cat dist/version.json
+          echo "::notice::deploying git_sha=$sha (first 12: ${sha:0:12})"
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
