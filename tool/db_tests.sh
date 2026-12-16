@@ -19,6 +19,8 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v87 (١٦ ديسمبر ٢٠٢٦): + التنضيف المضمون لهارنس db-e2e (sahaba-db#165): full_cleanup في أول كل ران
+# و--cleanup-only، شرط محافظة في اختيار المتجر، ونطاق التنضيف بقى أي متجر is_test.
 # v86 (١٦ ديسمبر ٢٠٢٦): + إصلاح هارنس db-e2e (sahaba-db#164): اختيار متجر can_take_orders وفيه ٣ أصناف،
 # تأمين اشتراك اختبار في الـpre-flight، وشيل probe الـGET على /api/quote (راوت مش موجود).
 # v85 (١٦ ديسمبر ٢٠٢٦): أول أرشيف متولّد من الريبو **بالكامل** — مساعدات db-e2e بقت في tests/e2e
@@ -58,8 +60,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v81 (١٤ ديسمبر ٢٠٢٦): مانيفست لكل بيئة (sahaba-db PR #151) — الأرشيف فيه db/functions/manifest.staging.json
 # وdb/tests/120_function_manifest_test.staging.sql، وdb/tests/run.sh بقى يختار مانيفست البيئة من SUPABASE_URL
 # ويقف بـMANIFEST_ENV_MISMATCH لو الملف بتاع بيئة تانية. مفيش ميجريشن جديد ومفيش تغيير في أي تيست تاني.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v86.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-e5047f90bed04cde57f27e9be692e620076eb0db726858429e6aca4d242824d8}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v87.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-1b7d4b5ecc09895acefa4770c7018ffb619c59947ad4df74aa856123dc246b44}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
