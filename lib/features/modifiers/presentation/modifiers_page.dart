@@ -31,23 +31,27 @@ class _ModifiersView extends StatelessWidget {
     final ok = await showForm(context, g == null ? kModNewGroup : kModEditGroup, [
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kModGroupNameHint)),
       numField(sort, kSortOrder),
-      ValueListenableBuilder<bool>(
-        valueListenable: required,
-        builder: (_, v, __) => SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: v,
-          onChanged: (x) => required.value = x,
-          title: const Text(kModRequiredGroup),
-          subtitle: const Text(kModRequiredGroupHint, style: TextStyle(color: kInkMuted)),
+      // مقفولة بـkRequiredModifierGroups لحد ما واجهة الموقع تنزل.
+      if (kRequiredModifierGroups)
+        ValueListenableBuilder<bool>(
+          valueListenable: required,
+          builder: (_, v, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: v,
+            onChanged: (x) => required.value = x,
+            title: const Text(kModRequiredGroup),
+            subtitle: const Text(kModRequiredGroupHint, style: TextStyle(color: kInkMuted)),
+          ),
         ),
-      ),
     ], check: () => name.text.trim().isEmpty ? kModGroupNameEmpty : null);
     if (!ok || name.text.trim().isEmpty) return;
-    final body = {
+    final body = <String, dynamic>{
       'name': name.text.trim(),
       'sort_order': int.tryParse(sort.text.trim()) ?? 0,
-      'min_select': required.value ? 1 : 0,
     };
+    // والخانة مقفولة منبعتش min_select خالص، عشان تعديل اسم مجموعة ميمسحش قيمة
+    // موجودة على السيرفر قبل ما الميزة تتفتح.
+    if (kRequiredModifierGroups) body['min_select'] = required.value ? 1 : 0;
     final res = await cubit.saveGroup(id: g?['id'] as String?, body: body);
     if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
@@ -145,7 +149,7 @@ class _ModifiersView extends StatelessWidget {
                                     Flexible(
                                         child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
                                             style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.bold))),
-                                    if ((num.tryParse('${g['min_select'] ?? 0}') ?? 0) > 0)
+                                    if (kRequiredModifierGroups && (num.tryParse('${g['min_select'] ?? 0}') ?? 0) > 0)
                                       Padding(
                                         padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
                                         child: Chip(
