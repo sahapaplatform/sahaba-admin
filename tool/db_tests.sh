@@ -19,6 +19,8 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v85 (١٦ ديسمبر ٢٠٢٦): أول أرشيف متولّد من الريبو **بالكامل** — مساعدات db-e2e بقت في tests/e2e
+# بعد sahaba-db#163، فمفيش carry من أرشيف قديم خلاص. 120 متولّد من مانيفست الريبو وقت البناء.
 # v84 (١٦ ديسمبر ٢٠٢٦): أول أرشيف سليم — v83 كان لسه بيحزم 120 متبدّل؛ #162 صلّح الملفين والبناء بقى يولّدهم.
 # v83 (١٦ ديسمبر ٢٠٢٦): الأرشيف اتولّد بالسكريبت الجديد sahaba-db/db/tools/build_archive.py من main cd5c32f
 # (بعد دمج sahaba-db#161). الفرق عن v82: اختبار 120 بيتولّد من مانيفست الريبو وقت البناء بدل نسخة محفوظة —
@@ -54,8 +56,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v81 (١٤ ديسمبر ٢٠٢٦): مانيفست لكل بيئة (sahaba-db PR #151) — الأرشيف فيه db/functions/manifest.staging.json
 # وdb/tests/120_function_manifest_test.staging.sql، وdb/tests/run.sh بقى يختار مانيفست البيئة من SUPABASE_URL
 # ويقف بـMANIFEST_ENV_MISMATCH لو الملف بتاع بيئة تانية. مفيش ميجريشن جديد ومفيش تغيير في أي تيست تاني.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v84.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-fa7aed5ab8a390e0c72752645d137f62af368e309289b52763894e92b51a918b}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v85.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-4fb0c45295379efd342b654ea1f869c1ae67c454787c51647e38edfbde1b6f28}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
