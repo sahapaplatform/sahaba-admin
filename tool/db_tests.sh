@@ -19,6 +19,17 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
+# v84 (١٦ ديسمبر ٢٠٢٦): أول أرشيف سليم — v83 كان لسه بيحزم 120 متبدّل؛ #162 صلّح الملفين والبناء بقى يولّدهم.
+# v83 (١٦ ديسمبر ٢٠٢٦): الأرشيف اتولّد بالسكريبت الجديد sahaba-db/db/tools/build_archive.py من main cd5c32f
+# (بعد دمج sahaba-db#161). الفرق عن v82: اختبار 120 بيتولّد من مانيفست الريبو وقت البناء بدل نسخة محفوظة —
+# v82 فشل بـDRIFT وهمي على private.public_restaurants بعد ما #156 غيّر المانيفست وما اتولّدش 120 تاني.
+# v82 كان من main 19fdc55
+# (حتمي: نفس الشجرة = نفس البايتات). فيه: تيستات 138/139 (حارس الفلوس) و120 متولّد من مانيفست main،
+# وrun_e2e.sh المصلَّح من الريبو، وdb/migration_versions.txt ١٩٣ سطر. 139 متعلّم `-- @skip` لحد ما
+# ميجريشن text_en (#155) ينزل، فالنتيجة على الستيدج: ok=52 · skip=2 · fail=0.
+# السبب: v80/v81 قعدوا من ١٣–١٤ ديسمبر، فجوب db-tests بقى يقيس بأرشيف قديم وفشل على كوميت مالوش
+# علاقة بالداتابيز وقفل بوابة النشر (١٦ ديسمبر).
+
 # v80 (١٣ ديسمبر ٢٠٢٦): الأرشيف اتعاد بناؤه من sahaba-db main 28c38c3 — +ميجريشن 20261212120000_gateway_pct_3
 # (رسوم البوابة ٣٪، قرار أحمد ١٢ ديسمبر) · تيست 131 بقى يتوقع 3% والقيم المشتقة (6.00 · 4.00 · 5.70)
 # وseed/staging_seed.sql fees.gateway_pct = 3 · المانيفست من main · db/migration_versions.txt ١٩٢ سطر.
@@ -43,8 +54,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v81 (١٤ ديسمبر ٢٠٢٦): مانيفست لكل بيئة (sahaba-db PR #151) — الأرشيف فيه db/functions/manifest.staging.json
 # وdb/tests/120_function_manifest_test.staging.sql، وdb/tests/run.sh بقى يختار مانيفست البيئة من SUPABASE_URL
 # ويقف بـMANIFEST_ENV_MISMATCH لو الملف بتاع بيئة تانية. مفيش ميجريشن جديد ومفيش تغيير في أي تيست تاني.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-14-v81.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-606f258375e40b485b319fd91c6160bd6c5f752ba9f52dd6e02e428cd8ce8599}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v84.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-fa7aed5ab8a390e0c72752645d137f62af368e309289b52763894e92b51a918b}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
