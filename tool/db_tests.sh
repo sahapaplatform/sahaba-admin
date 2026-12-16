@@ -19,7 +19,10 @@
 set -euo pipefail
 
 ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
-# v82 (١٦ ديسمبر ٢٠٢٦): الأرشيف اتولّد بالسكريبت الجديد sahaba-db/db/tools/build_archive.py من main 19fdc55
+# v83 (١٦ ديسمبر ٢٠٢٦): الأرشيف اتولّد بالسكريبت الجديد sahaba-db/db/tools/build_archive.py من main cd5c32f
+# (بعد دمج sahaba-db#161). الفرق عن v82: اختبار 120 بيتولّد من مانيفست الريبو وقت البناء بدل نسخة محفوظة —
+# v82 فشل بـDRIFT وهمي على private.public_restaurants بعد ما #156 غيّر المانيفست وما اتولّدش 120 تاني.
+# v82 كان من main 19fdc55
 # (حتمي: نفس الشجرة = نفس البايتات). فيه: تيستات 138/139 (حارس الفلوس) و120 متولّد من مانيفست main،
 # وrun_e2e.sh المصلَّح من الريبو، وdb/migration_versions.txt ١٩٣ سطر. 139 متعلّم `-- @skip` لحد ما
 # ميجريشن text_en (#155) ينزل، فالنتيجة على الستيدج: ok=52 · skip=2 · fail=0.
@@ -50,8 +53,8 @@ ARCHIVE_BUCKET="${DB_ARCHIVE_BUCKET:-db-tests}"
 # v81 (١٤ ديسمبر ٢٠٢٦): مانيفست لكل بيئة (sahaba-db PR #151) — الأرشيف فيه db/functions/manifest.staging.json
 # وdb/tests/120_function_manifest_test.staging.sql، وdb/tests/run.sh بقى يختار مانيفست البيئة من SUPABASE_URL
 # ويقف بـMANIFEST_ENV_MISMATCH لو الملف بتاع بيئة تانية. مفيش ميجريشن جديد ومفيش تغيير في أي تيست تاني.
-ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v82.zip}"
-ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-26b6d4bf7cddee4e4ad407daf2ab343baacc325196ee104b27e129e7d038d258}"
+ARCHIVE_OBJECT="${DB_ARCHIVE_OBJECT:-sahaba-admin-db-2026-12-16-v83.zip}"
+ARCHIVE_SHA256="${DB_ARCHIVE_SHA256:-631fccb9e1b6d631481a9c41ce5c0bdf6be2746e56a0f930e26de9a3926cdf4d}"
 STAGING_URL="https://pwwixjkpgworyhprkakh.supabase.co"
 STAGING_REF="pwwixjkpgworyhprkakh"
 WORK="${DB_TESTS_DIR:-${RUNNER_TEMP:-/tmp}/sahaba-db-tests}"
