@@ -26,12 +26,32 @@ class _ModifiersView extends StatelessWidget {
     final cubit = context.read<ModifiersCubit>();
     final name = TextEditingController(text: '${g?['name'] ?? ''}');
     final sort = TextEditingController(text: '${g?['sort_order'] ?? 0}');
+    // min_select = 0 اختيارى (الافتراضى)، 1 إجبارى: العميل لازم يختار من المجموعة.
+    final required = ValueNotifier<bool>((num.tryParse('${g?['min_select'] ?? 0}') ?? 0) > 0);
     final ok = await showForm(context, g == null ? kModNewGroup : kModEditGroup, [
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kModGroupNameHint)),
       numField(sort, kSortOrder),
+      // مقفولة بـkRequiredModifierGroups لحد ما واجهة الموقع تنزل.
+      if (kRequiredModifierGroups)
+        ValueListenableBuilder<bool>(
+          valueListenable: required,
+          builder: (_, v, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: v,
+            onChanged: (x) => required.value = x,
+            title: const Text(kModRequiredGroup),
+            subtitle: const Text(kModRequiredGroupHint, style: TextStyle(color: kInkMuted)),
+          ),
+        ),
     ], check: () => name.text.trim().isEmpty ? kModGroupNameEmpty : null);
     if (!ok || name.text.trim().isEmpty) return;
-    final body = {'name': name.text.trim(), 'sort_order': int.tryParse(sort.text.trim()) ?? 0};
+    final body = <String, dynamic>{
+      'name': name.text.trim(),
+      'sort_order': int.tryParse(sort.text.trim()) ?? 0,
+    };
+    // والخانة مقفولة منبعتش min_select خالص، عشان تعديل اسم مجموعة ميمسحش قيمة
+    // موجودة على السيرفر قبل ما الميزة تتفتح.
+    if (kRequiredModifierGroups) body['min_select'] = required.value ? 1 : 0;
     final res = await cubit.saveGroup(id: g?['id'] as String?, body: body);
     if (context.mounted) toast(context, res.$1!, error: res.$2);
   }
@@ -125,8 +145,20 @@ class _ModifiersView extends StatelessWidget {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(children: [
                                   Expanded(
-                                      child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
-                                          style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.bold))),
+                                      child: Row(children: [
+                                    Flexible(
+                                        child: Text('${g['name']}${g['is_active'] == false ? kHiddenSuffix : ''}',
+                                            style: const TextStyle(fontSize: AppText.sizeLg, fontWeight: FontWeight.bold))),
+                                    if (kRequiredModifierGroups && (num.tryParse('${g['min_select'] ?? 0}') ?? 0) > 0)
+                                      Padding(
+                                        padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+                                        child: Chip(
+                                          label: const Text(kModRequiredChip, style: TextStyle(fontSize: AppText.sizeSm)),
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                      ),
+                                  ])),
                                   IconButton(
                                       onPressed: () => _editOption(context, g),
                                       icon: const Icon(Icons.add_circle_outline),
