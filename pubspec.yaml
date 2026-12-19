@@ -34,17 +34,17 @@ dependencies:
   # تاني ولا tag ولا ref، فالمستودع بيتبني لوحده لو اتسحب من GitHub.
   sahaba_ui:
     path: packages/sahaba_ui
-  material_ui: 1.11.1
+  material_ui: 1.14.0
   # بديل GlobalCupertinoLocalizations اللى بقى deprecated فى flutter_localizations.
-  cupertino_ui: ^1.1.7
-  http: ^1.6.0
+  cupertino_ui: ^1.1.8
+  http: ^1.7.0
   shared_preferences: ^2.5.6
   intl: ^0.20.3
   image: ^4.5.4
   flutter_localizations:
     sdk: flutter
-  file_picker: ^13.4.1
-  flutter_map: ^8.3.2
+  file_picker: ^13.6.3
+  flutter_map: ^8.4.0
   latlong2: ^0.10.1
   url_launcher: ^6.3.3
   qr_flutter: ^4.1.0
@@ -62,7 +62,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  bloc_test: ^10.0.1
+  bloc_test: ^10.0.2
   mocktail: ^1.0.5
 
 # For information on the generic Dart part of this file, see the
