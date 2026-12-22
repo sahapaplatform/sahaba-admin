@@ -11,6 +11,24 @@ import 'concurrency_gate.dart';
 
 
 
+const _firebaseAdminOrigin = 'https://sahaba-admin-app.web.app';
+const _allowedPasswordResetOrigins = {
+  _firebaseAdminOrigin,
+  'https://sahaba-admin.pages.dev',
+};
+
+/// Recovery links go only to a known production admin origin. Keep the
+/// existing Firebase destination for local, preview and non-web callers.
+String passwordResetRedirectFor(Uri pageUri) {
+  if (pageUri.scheme == 'https' &&
+      pageUri.hasAuthority &&
+      pageUri.userInfo.isEmpty) {
+    final origin = pageUri.origin;
+    if (_allowedPasswordResetOrigins.contains(origin)) return '$origin/';
+  }
+  return '$_firebaseAdminOrigin/';
+}
+
 /// The "you can only request this after N seconds" wait Supabase sends with a
 /// 429, read from the body so the screen can name the exact time to wait.
 int? waitSecondsFrom(String body) {
@@ -196,8 +214,9 @@ class Api {
     http.Response r;
     try {
       r = await http.post(
-        Uri.parse(
-            '$supaUrl/auth/v1/recover?redirect_to=${Uri.encodeComponent('https://sahaba-admin-app.web.app/')}'),
+        Uri.parse('$supaUrl/auth/v1/recover').replace(
+          queryParameters: {'redirect_to': passwordResetRedirectFor(Uri.base)},
+        ),
         headers: {'apikey': anonKey, 'content-type': 'application/json'},
         body: jsonEncode({'email': mail.trim()}),
       );

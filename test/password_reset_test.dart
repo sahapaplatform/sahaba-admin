@@ -1,7 +1,54 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sahaba_admin/core/network/api.dart';
 
 void main() {
+  group('password reset redirect', () {
+    const pages = 'https://sahaba-admin.pages.dev/';
+    const firebase = 'https://sahaba-admin-app.web.app/';
+
+    test('returns only the exact Pages or Firebase origin', () {
+      expect(passwordResetRedirectFor(Uri.parse('${pages}login?ref=1#old')),
+          pages);
+      expect(passwordResetRedirectFor(Uri.parse('${firebase}login')), firebase);
+    });
+
+    test('falls back to Firebase for other origins and non-web callers', () {
+      for (final url in [
+        'http://sahaba-admin.pages.dev/',
+        'https://sahaba-admin.pages.dev:8443/',
+        'https://preview.sahaba-admin.pages.dev/',
+        'https://sahaba-admin.pages.dev.example.invalid/',
+        'https://sahaba-admin.pages.dev@example.invalid/',
+        'https://localhost:8080/',
+        'file:///tmp/',
+        '/login',
+      ]) {
+        expect(passwordResetRedirectFor(Uri.parse(url)), firebase, reason: url);
+      }
+    });
+  });
+
+  test('recovery request sends redirect_to without sending real mail', () async {
+    http.Request? request;
+    await http.runWithClient(
+      () => Api.i.requestPasswordReset('  qa@example.invalid  '),
+      () => MockClient((req) async {
+        request = req;
+        return http.Response('{}', 200);
+      }),
+    );
+    expect(request?.method, 'POST');
+    expect(request?.url.path, '/auth/v1/recover');
+    expect(request?.url.queryParameters, {
+      'redirect_to': 'https://sahaba-admin-app.web.app/',
+    });
+    expect(jsonDecode(request!.body), {'email': 'qa@example.invalid'});
+  });
+
   group('password reset response handling', () {
     test('200 is a success', () {
       expect(() => throwIfPasswordResetFailed(200, '{}'), returnsNormally);

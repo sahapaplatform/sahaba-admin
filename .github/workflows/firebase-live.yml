@@ -1,6 +1,6 @@
 name: Deploy admin web to Firebase Hosting
-# النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test
-# مابيوصلش للـlive. workflow_dispatch لسه بينشر يدوي لما نحتاج.
+# Firebase Hosting retired 2026-12-22 — moved to Cloudflare Pages.
+# Manual dispatch remains available for rollback; CI still runs separately.
 #
 # بوابة النشر (اتصلحت ٨/١٢): قبل كده الـDeploy كان بيتفتح من غير ما يتأكد إن
 # الـCI بتاع نفس الـsha خلّص ناجح — ران CI قديم يخلص بنجاح يفتح نشر، والنشر
@@ -11,17 +11,7 @@ name: Deploy admin web to Firebase Hosting
 #   ٣. الـsha ده هو رأس main دلوقتي — كوميت قديم ماينشرش فوق الأحدث.
 # أي واحد فيهم يفشل: النشر مابيحصلش، والسبب و أرقام الرانات بتتطبع في اللوج.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
-  # تنظيم النشر (قرار صاحب المشروع ٢٠٢٦-١٢-١٤): نشرة واحدة كل ساعتين بدل نشرة على كل
-  # كوميت، عشان كل نشرة بتغيّر هاش main.dart.js فبتخلّي كل متصفح فعّال ينزّل 1.19 ميجا
-  # تاني من حد Firebase Hosting. الران المجدول بينشر أي كوميت لسه ما اتنشرش.
-  # كل نص ساعة (مش كل ساعتين) عشان أي كوميت اتمنع بالخنق ما يعلقش لو GitHub أخّر الكرون؛
-  # والران المجدول مابينشرش غير لو رأس main مش آخر نسخة وصلت اللايف، فمفيش نشر زيادة.
-  # ده تنظيم نشر مش تجميد: الإصلاح العاجل أو أي حاجة فلوس = workflow_dispatch بينزل فورًا.
 permissions:
   contents: read
   actions: read
