@@ -22,18 +22,21 @@ class ModifiersPage extends StatelessWidget {
 class _ModifiersView extends StatelessWidget {
   const _ModifiersView();
 
-  Future<void> _editGroup(BuildContext context, [Map<String, dynamic>? g]) async {
+  Future<void> _editGroup(BuildContext context, {Map<String, dynamic>? g, List<Map<String, dynamic>> options = const []}) async {
     final cubit = context.read<ModifiersCubit>();
     final name = TextEditingController(text: '${g?['name'] ?? ''}');
     final sort = TextEditingController(text: '${g?['sort_order'] ?? 0}');
-    // min_select = أقل عدد اختيارات مطلوب من المجموعة (0 = اختيارى). نفس منطق لوحة التاجر بالحرف:
+    // min_select = أقل عدد اختيارات مطلوب من المجموعة (0 = اختيارى). نفس منطق لوحة التاجر:
     // حقل رقمى مش سويتش، والرقم مينفعش يزيد عن الخيارات المفعّلة فى المجموعة.
+    // الخيارات بتيجى فى قائمة منفصلة (ModifiersData.options) مش جوّه المجموعة، فبنعدّها من
+    // القائمة اللى الشاشة مستلمها. قبل كده كان العدّاد بيقرأ g['options'] اللى مش موجود فى
+    // رد الـAPI، فكان بيرجّع صفر دايمًا ويرفض أى رقم أكبر من صفر.
     final minSel = TextEditingController(text: '${numOf(g?['min_select'] ?? 0)}');
     final activeOptions = g == null
         ? 0
-        : (((g['options'] as List?) ?? const [])
-            .where((o) => (o as Map)['is_active'] != false)
-            .length);
+        : options
+            .where((o) => o['modifier_group_id'] == g['id'] && o['is_active'] != false)
+            .length;
     final ok = await showForm(context, g == null ? kModNewGroup : kModEditGroup, [
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kModGroupNameHint)),
       numField(sort, kSortOrder),
@@ -43,7 +46,8 @@ class _ModifiersView extends StatelessWidget {
       if (g == null) return null;
       final v = int.tryParse(minSel.text.trim());
       if (v == null || v < 0) return kModMinSelectInvalid;
-      if (v > activeOptions) return kModMinSelectTooBig;
+      if (activeOptions == 0) return kModMinSelectNoOptions;
+      if (v > activeOptions) return '$kModMinSelectTooBig ($activeOptions)';
       return null;
     });
     if (!ok || name.text.trim().isEmpty) return;
@@ -168,7 +172,7 @@ class _ModifiersView extends StatelessWidget {
                                     value: g['is_active'] == true,
                                     onChanged: (v) => _toggleGroup(context, g, v),
                                   ),
-                                  IconButton(onPressed: () => _editGroup(context, g), icon: const Icon(Icons.edit_outlined)),
+                                  IconButton(onPressed: () => _editGroup(context, g: g, options: d.options), icon: const Icon(Icons.edit_outlined)),
                                   IconButton(
                                       onPressed: () => _delGroup(context, g),
                                       icon: const Icon(Icons.delete_outline)),

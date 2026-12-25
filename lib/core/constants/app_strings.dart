@@ -302,6 +302,7 @@ const kModMinSelect = 'أقل عدد اختيارات مطلوب';
 const kModMinSelectTip = '0 = اختيارى. الرقم ميزيدش عن عدد الخيارات المفعّلة فى المجموعة.';
 const kModMinSelectInvalid = 'اكتب عدد صحيح (0 يعنى اختيارى)';
 const kModMinSelectTooBig = 'الرقم أكبر من عدد الخيارات المفعّلة فى المجموعة';
+const kModMinSelectNoOptions = 'المجموعة ملهاش خيارات مفعّلة، فمينفعش تطلب اختيار منها.';
 const kModRequiredChip = 'إجبارى';
 
 // ===== features/settings =====
