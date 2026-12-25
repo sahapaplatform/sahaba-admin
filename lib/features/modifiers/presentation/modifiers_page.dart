@@ -37,6 +37,10 @@ class _ModifiersView extends StatelessWidget {
         : options
             .where((o) => o['modifier_group_id'] == g['id'] && o['is_active'] != false)
             .length;
+    // رسالة «أكبر من عدد الخيارات» موجودة بنصين: نص الشاشة (فى) ونص خريطة أكواد
+    // السيرفر (في). المقارنة بالاتنين عشان لو السيرفر هو اللى رفض نعرض العدّ.
+    const tooBigTexts = {kModMinSelectTooBig, 'الرقم أكبر من عدد الخيارات المفعّلة في المجموعة'};
+    String? saved;
     final ok = await showForm(context, g == null ? kModNewGroup : kModEditGroup, [
       TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: kModGroupNameHint)),
       numField(sort, kSortOrder),
@@ -49,15 +53,34 @@ class _ModifiersView extends StatelessWidget {
       if (activeOptions == 0) return kModMinSelectNoOptions;
       if (v > activeOptions) return '$kModMinSelectTooBig ($activeOptions)';
       return null;
+    }, submit: () async {
+      final body = <String, dynamic>{
+        'name': name.text.trim(),
+        'sort_order': int.tryParse(sort.text.trim()) ?? 0,
+      };
+      if (g != null) body['min_select'] = int.tryParse(minSel.text.trim()) ?? 0;
+      final res = await cubit.saveGroup(id: g?['id'] as String?, body: body);
+      if (!res.$2) {
+        saved = res.$1; // kSaved — بيتقال بعد ما النافذة تقفل
+        return null;
+      }
+      // السيرفر رفض: النافذة تفضل مفتوحة، والقيمة زى ما المستخدم كتبها.
+      if (tooBigTexts.contains(res.$1)) {
+        // السيرفر عدّ الخيارات المفعّلة بنفسه، فبنعرض عدّه هو — الشاشة ممكن
+        // تكون فاكراها من وقت فتح النافذة (خيار اتقفل من تاب تانى مثلًا).
+        await cubit.reload();
+        final data = await cubit.state.future;
+        final fresh = data == null
+            ? activeOptions
+            : data.options
+                .where((o) => o['modifier_group_id'] == g!['id'] && o['is_active'] != false)
+                .length;
+        return '$kModMinSelectTooBig ($fresh)';
+      }
+      return res.$1;
     });
-    if (!ok || name.text.trim().isEmpty) return;
-    final body = <String, dynamic>{
-      'name': name.text.trim(),
-      'sort_order': int.tryParse(sort.text.trim()) ?? 0,
-    };
-    if (g != null) body['min_select'] = int.tryParse(minSel.text.trim()) ?? 0;
-    final res = await cubit.saveGroup(id: g?['id'] as String?, body: body);
-    if (context.mounted) toast(context, res.$1!, error: res.$2);
+    if (!ok) return;
+    if (context.mounted && saved != null) toast(context, saved!);
   }
 
   Future<void> _editOption(BuildContext context, Map<String, dynamic> g, [Map<String, dynamic>? o]) async {
