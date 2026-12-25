@@ -296,10 +296,13 @@ const kClear = 'مسح';
 const kModEmptyModifiers = 'مفيش إضافات';
 const kModEmptyGroups = 'مفيش مجموعات إضافات';
 
-/// مجموعة إضافات إجبارية (min_select): العميل لازم يختار من المجموعة قبل ما يضيف الصنف.
-const kModRequiredGroup = 'إجبارية (العميل يختار ١ على الأقل)';
-const kModRequiredGroupHint = 'لو مفعّلة، الصنف مايتضافش للسلة من غير اختيار من المجموعة دي.';
-const kModRequiredChip = 'إجباري';
+/// مجموعة إضافات إجبارية (min_select): العميل لازم يختار عدد معيّن من المجموعة قبل ما يضيف الصنف.
+/// 0 = اختيارى، وأى رقم أكبر = الحد الأدنى المطلوب (مش أكتر من عدد الخيارات المفعّلة).
+const kModMinSelect = 'أقل عدد اختيارات مطلوب';
+const kModMinSelectTip = '0 = اختيارى. الرقم ميزيدش عن عدد الخيارات المفعّلة فى المجموعة.';
+const kModMinSelectInvalid = 'اكتب عدد صحيح (0 يعنى اختيارى)';
+const kModMinSelectTooBig = 'الرقم أكبر من عدد الخيارات المفعّلة فى المجموعة';
+const kModRequiredChip = 'إجبارى';
 
 // ===== features/settings =====
 const kSettingsAddGovernorate = 'إضافة محافظة';

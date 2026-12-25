@@ -8,7 +8,6 @@ export 'theme/app_spacing.dart';
 export 'theme/app_colors.dart';
 export 'constants/app_strings.dart';
 export 'constants/coverage_strings.dart';
-export 'constants/feature_flags.dart';
 export 'utils/format.dart';
 export 'utils/offer_state.dart';
 export 'widgets/feedback.dart';
