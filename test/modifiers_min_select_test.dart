@@ -127,5 +127,9 @@ void main() {
     expect(repo.saves.length, 3);
     expect(repo.saves.last['id'], 'g4');
     expect(repo.saves.last['min_select'], 4);
+
+    // استنى شريط الرسالة يقفل (3.5 ثانية) عشان مايفضلش timer معلّق بعد الاختبار.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 5));
   });
 }
