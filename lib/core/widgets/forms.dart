@@ -122,18 +122,105 @@ Widget fieldLabel(String label, [String? tip]) => Row(mainAxisSize: MainAxisSize
       if (tip != null && tip.isNotEmpty) infoTip(tip),
     ]);
 
+/// نافذة تحقق + حفظ.
+///
+/// لو [submit] اتمرّرت، الإرسال للسيرفر بيحصل **جوّه** النافذة: لو رجّعت رسالة،
+/// النافذة تفضل مفتوحة، والقيمة اللى المستخدم كتبها تفضل زى ما هى، والرسالة
+/// تظهر جوّه النافذة. قبل كده النداء كان بيقفل النافذة الأول وبعدين يبعت، فأى
+/// رفض من السيرفر (مثلًا `MIN_SELECT_TOO_BIG`) كان بيضيّع الإدخال ويطلّع توست برّه.
 Future<bool> showForm(BuildContext context, String title, List<Widget> children,
-    {String ok = kSave, double width = 400, String? Function()? check}) async {
-  final r = await showDialogChecked(
-    check ?? () => null,
+    {String ok = kSave,
+    double width = 400,
+    String? Function()? check,
+    Future<String?> Function()? submit}) async {
+  if (submit == null) {
+    final r = await showDialogChecked(
+      check ?? () => null,
+      context: context,
+      builder: (c) => FormDialog(
+          title: title,
+          width: width,
+          scroll: true,
+          cancelLabel: kAuditActionCancel,
+          confirmLabel: ok,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children)),
+    );
+    return r == true;
+  }
+  final r = await showDialog<bool>(
     context: context,
-    builder: (c) => FormDialog(
-title: title,
-width: width,
-scroll: true,
-cancelLabel: kAuditActionCancel,
-confirmLabel: ok,
-child: Column(mainAxisSize: MainAxisSize.min, children: children)),
+    builder: (c) => _SubmittingForm(
+        title: title, width: width, ok: ok, check: check, submit: submit, children: children),
   );
   return r == true;
+}
+
+/// النافذة اللى بتحفظ جوّاها: تحقق محلى، وبعدين إرسال، والرسالة جوّه النافذة.
+class _SubmittingForm extends StatefulWidget {
+  final String title;
+  final double width;
+  final String ok;
+  final String? Function()? check;
+  final Future<String?> Function() submit;
+  final List<Widget> children;
+  const _SubmittingForm(
+      {required this.title,
+      required this.width,
+      required this.ok,
+      required this.check,
+      required this.submit,
+      required this.children});
+
+  @override
+  State<_SubmittingForm> createState() => _SubmittingFormState();
+}
+
+class _SubmittingFormState extends State<_SubmittingForm> {
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _send() async {
+    final local = widget.check?.call();
+    if (local != null) {
+      setState(() => _error = local);
+      return;
+    }
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+    final msg = await widget.submit();
+    if (!mounted) return;
+    if (msg != null) {
+      setState(() {
+        _error = msg;
+        _busy = false;
+      });
+      return;
+    }
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) => FormDialog(
+        title: widget.title,
+        width: widget.width,
+        scroll: true,
+        cancelLabel: kAuditActionCancel,
+        confirmLabel: widget.ok,
+        busy: _busy,
+        onConfirm: _send,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ...widget.children,
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(children: [
+                const Icon(Icons.error_outline, color: kDanger, size: 18),
+                const SizedBox(width: 6),
+                Flexible(child: Text(_error!, style: const TextStyle(color: kDanger))),
+              ]),
+            ),
+        ]),
+      );
 }
